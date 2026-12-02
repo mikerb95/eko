@@ -1,11 +1,11 @@
 /**
  * La sala en el celular, en dos momentos:
  *
- * 1. Registro (sin cuenta): primero solo el correo. Si ya se registró antes,
- *    le llega de una vez el enlace de entrada. Si es nuevo, aparecen nombres y
- *    apellidos (con la primera letra de cada palabra en mayúscula mientras se
- *    escribe) y área, que se piden solo esa vez. Al abrir el enlace queda la
- *    asistencia y entra a la sala.
+ * 1. Registro (sin cuenta): el código de la sala (si no vino en el QR) y el
+ *    correo. Si ya se registró antes, entra de una. Si es nuevo, aparecen
+ *    nombres y apellidos (con la primera letra de cada palabra en mayúscula
+ *    mientras se escribe) y área, que se piden solo esa vez. Al registrarse
+ *    queda la asistencia y la página recarga ya dentro de la sala.
  * 2. Sala: consulta cada 2 segundos qué pregunta está abierta y pinta sus
  *    opciones; al tocar una, la guarda (se puede cambiar mientras siga
  *    abierta). Avisa que sigue en la sala cada 30 segundos, que es lo que
@@ -124,38 +124,43 @@ function montarRegistro(form: HTMLFormElement) {
   const nuevo = form.querySelector<HTMLElement>('[data-sl-nuevo]')!
   const extras = [...nuevo.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')]
   const correo = form.querySelector<HTMLInputElement>('input[name="correo"]')!
+  // El código va oculto si vino en el QR; si no, es el primer campo.
+  const codigo = form.querySelector<HTMLInputElement>('input[name="codigo"]')!
+  const codigoVisible = codigo.type !== 'hidden'
+  if (codigoVisible) {
+    codigo.addEventListener('input', () => {
+      codigo.value = codigo.value.replace(/\D/g, '').slice(0, 4)
+    })
+  }
   const pedirDatos = (si: boolean) => {
     nuevo.hidden = !si
     for (const c of extras) c.disabled = !si
-    boton.textContent = si ? 'Enviarme el enlace' : 'Continuar'
   }
   // Si cambia el correo, se vuelve a preguntar si ya existe.
   let correoRevisado = ''
   correo.addEventListener('input', () => {
     if (!nuevo.hidden && correoValido(correo.value) !== correoRevisado) pedirDatos(false)
   })
+  const marcar = (c: HTMLElement, msg: string) => {
+    c.setAttribute('aria-invalid', 'true')
+    c.focus()
+    decir(msg, 'error')
+  }
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault()
-    if (!correo.checkValidity() || !correo.value.trim()) {
-      correo.setAttribute('aria-invalid', 'true')
-      correo.focus()
-      decir('Escriba un correo válido.', 'error')
-      return
-    }
-    const campos = [correo, ...(nuevo.hidden ? [] : extras)]
+    if (codigoVisible && !/^\d{4}$/.test(codigo.value)) return marcar(codigo, 'Escriba los cuatro números del código que está en la pantalla.')
+    if (!correo.checkValidity() || !correo.value.trim()) return marcar(correo, 'Escriba un correo válido.')
+    const campos = [codigo, correo, ...(nuevo.hidden ? [] : extras)]
     const vacio = campos.find((c) => !c.value.trim())
     if (vacio) {
-      vacio.setAttribute('aria-invalid', 'true')
-      vacio.focus()
       const nombre = vacio.closest('label')?.querySelector('span')?.textContent?.toLowerCase() ?? 'ese dato'
-      decir(vacio.tagName === 'SELECT' ? 'Elija su área.' : `Escriba su ${nombre === 'nombres' ? 'nombre' : nombre === 'apellidos' ? 'apellido' : nombre}.`, 'error')
-      return
+      return marcar(vacio, vacio.tagName === 'SELECT' ? 'Elija su área.' : `Escriba su ${nombre === 'nombres' ? 'nombre' : nombre === 'apellidos' ? 'apellido' : nombre}.`)
     }
     boton.disabled = true
-    decir(nuevo.hidden ? 'Revisando el correo…' : 'Enviando el enlace…')
+    decir('Entrando…')
     try {
-      const r = (await enviar({ accion: 'registrar', ...Object.fromEntries(campos.map((c) => [c.name, c.value])) })) as { correo?: string; enlace?: string; nuevo?: boolean }
+      const r = (await enviar({ accion: 'registrar', ...Object.fromEntries(campos.map((c) => [c.name, c.value])) })) as { ok?: boolean; nuevo?: boolean }
       if (r.nuevo) {
         correoRevisado = correoValido(correo.value)
         pedirDatos(true)
@@ -164,22 +169,13 @@ function montarRegistro(form: HTMLFormElement) {
         extras[0].focus()
         return
       }
-      // En desarrollo sin Resend el enlace vuelve en la respuesta: se abre directo.
-      if (r.enlace) return void location.assign(r.enlace)
-      const enviado = document.querySelector<HTMLElement>('[data-sl-enviado]')!
-      enviado.querySelector('[data-sl-correo]')!.textContent = r.correo ?? correo.value
-      form.hidden = true
-      enviado.hidden = false
-      enviado.querySelector<HTMLButtonElement>('[data-sl-otra]')!.onclick = () => {
-        enviado.hidden = true
-        form.hidden = false
-        pedirDatos(false)
-        boton.disabled = false
-        decir('')
-        correo.focus()
-      }
+      // El pase quedó en la cookie: al recargar ya está dentro de la sala.
+      location.replace('/academia/sala')
     } catch (err) {
-      decir(err instanceof Error ? err.message : 'No se pudo registrar. Intente de nuevo.', 'error')
+      const msg = err instanceof Error ? err.message : 'No se pudo entrar. Intente de nuevo.'
+      // Si el problema es el código, se señala ese campo.
+      if (codigoVisible && /código/i.test(msg)) marcar(codigo, msg)
+      else decir(msg, 'error')
       boton.disabled = false
     }
   })

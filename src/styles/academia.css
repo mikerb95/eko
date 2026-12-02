@@ -320,11 +320,9 @@
 .sl-practica textarea:focus { outline: 2px solid color-mix(in oklab, var(--deep) 35%, transparent); outline-offset: 1px; }
 .sl-nota { font-size: 13.5px; color: var(--mute); margin: 0; }
 /* Después de pedir el enlace: aviso de revisar el correo. */
-.sl-enviado { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 6px; padding: 20px; border-radius: var(--r-lg); background: color-mix(in oklab, var(--forest) 9%, #fff); }
-.sl-enviado[hidden] { display: none; }
-.sl-enviado h2 { margin: 0; font-size: 20px; }
-.sl-enviado p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
-.sl-enviado b { color: var(--ink); word-break: break-all; }
+/* Código de la sala: cuatro números grandes, como se ven en la pantalla. */
+.sl-form .sl-codigo { font: 600 28px/1 var(--font-mono); letter-spacing: .4em; text-align: center; padding: 14px 14px 14px calc(14px + .4em); }
+.sl-form .sl-codigo::placeholder { color: var(--line-2); }
 
 /* Ejemplo del área de la persona para la escena en curso: la pieza
    protagonista del celular (tarjeta de marca, con la etiqueta del área en una

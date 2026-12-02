@@ -1,33 +1,31 @@
 import type { APIRoute } from 'astro'
 import { fail, json } from '../../../lib/apiError'
-import { SALA_COOKIE, crearPaseSala } from '../../../lib/auth'
-import { enviarEnlaceSala, salaEmailConfigured } from '../../../lib/email'
-import { SITE_URL } from '../../../lib/site'
+import { SALA_COOKIE, codigoSala } from '../../../lib/auth'
 import { hoyEnBogota } from '../../../lib/agente/diasHabiles'
 import { AREA_IDS, nombreModulo } from '../../../lib/academia/reglas'
 import { MAX_INSTRUCCION, MIN_INSTRUCCION, PRACTICAS_DIA, validarInstruccion } from '../../../lib/academia/practica'
 import { practicar, PracticaNoDisponible } from '../../../lib/academia/motorPractica'
-import { correoValido, interaccionDe, interaccionPublica, PREGUNTAS_DIA, registroSala, validarPregunta, votoValido, MAX_PREGUNTA } from '../../../lib/talleres/reglas'
-import { avisoPublico, codigoPC, codigoVigente, MINUTOS_CODIGO_PC, guardarOpinion, guardarPracticaSala, guardarPregunta, marcarEnSala, misRespuestas, opinionDe, practicasSalaDeHoy, preguntasDeHoyDe, liberarEnlace, registrarAsistente, registroPorCorreo, reservarEnlace, votar } from '../../../lib/talleres/datos'
+import { correoValido, INTENTOS_CODIGO, interaccionDe, limpiarCodigoSala, interaccionPublica, PREGUNTAS_DIA, registroSala, validarPregunta, votoValido, MAX_PREGUNTA } from '../../../lib/talleres/reglas'
+import { avisoPublico, codigoPC, codigoVigente, MINUTOS_CODIGO_PC, guardarOpinion, guardarPracticaSala, guardarPregunta, marcarEnSala, misRespuestas, opinionDe, practicasSalaDeHoy, preguntasDeHoyDe, registroPorCorreo, votar } from '../../../lib/talleres/datos'
 import { validarOpinion } from '../../../lib/talleres/opinion'
 import { ACLARACION_HERRAMIENTAS, herramientasDe } from '../../../lib/talleres/herramientas'
-import { salaActual } from '../../../lib/talleres/sala'
-import { nombreTaller } from '../../../lib/talleres'
+import { entrarASala, salaActual } from '../../../lib/talleres/sala'
 import { avanceDe, filaDeHoy, guardarAvance } from '../../../lib/talleres/datos'
 import { avisoTurno, miTurno, validarCaso } from '../../../lib/talleres/turnos'
 import { MINUTOS_TURNO, rutaSkill, SKILL_AREA } from '../../../lib/talleres/retos2'
 import { anotar } from '../../../lib/bitacora'
-import { clientIp } from '../../../lib/rateLimit'
+import { checkRateLimit, clientIp, isRateLimited } from '../../../lib/rateLimit'
 import type { PasoGuiado } from '../../../lib/talleres/tipos'
 
 // La sala del celular (/academia/sala). Pública: se llega por el QR del
 // proyector y no pide usuario ni contraseña (excepción en src/middleware.ts).
-// La persona escribe su correo (y, solo la primera vez, nombre, apellido y
-// área) y le llega al correo un
-// enlace de entrada (Resend, dominio codebymike.net). El enlace lleva un pase
-// firmado que /academia/sala guarda como cookie (eko_sala) y que solo sirve
-// para votar en la capacitación en curso, ese día. Al mismo correo llegará
-// después el material. Fuera de una sesión en curso no se puede registrar ni votar.
+// Se entra con el código de cuatro números de la sala (va en el QR y en la
+// pantalla; cambia cada sábado) y el correo (y, solo la primera vez, nombre,
+// apellido y área). Al registrarse, la respuesta deja el pase firmado como
+// cookie (eko_sala), que solo sirve para la capacitación en curso ese día, y
+// otra que recuerda el correo para los sábados siguientes (eko_sala_yo). Al
+// correo llega después el material. Fuera de una sesión en curso no se puede
+// registrar ni votar.
 // Mientras el proyector está en la práctica guiada, la sala es el revisor de
 // instrucciones (mismo motor y tope de gasto que el de la academia).
 // En cada escena la persona ve la idea en palabras sencillas y un ejemplo de
@@ -35,7 +33,7 @@ import type { PasoGuiado } from '../../../lib/talleres/tipos'
 // puede enviarle una pregunta a quien dicta, que la ve en el presentador.
 //
 // GET           → capacitación en curso, si la persona ya está registrada, pregunta abierta, sus respuestas y si hay práctica
-// POST {accion} → registrar (solo correo: si es nuevo responde {nuevo}; si no, envía el enlace) | entrar | votar | practicar | preguntar | codigo_pc | opinion | reto | caso
+// POST {accion} → registrar (código y correo: si es nuevo responde {nuevo}; si no, deja el pase) | entrar | votar | practicar | preguntar | codigo_pc | opinion | reto | caso
 //
 // Capacitación 2: en las escenas de la práctica (consigna, retos) GET trae
 // `retos` (pasos y petición de su área, skill para descargar, los que ya hizo
@@ -116,7 +114,7 @@ export const GET: APIRoute = async ({ cookies }) => {
   }
 }
 
-export const POST: APIRoute = async ({ request, cookies, url, clientAddress }) => {
+export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   let b: any
   try {
     b = await request.json()
@@ -128,11 +126,21 @@ export const POST: APIRoute = async ({ request, cookies, url, clientAddress }) =
     if (!estado || !t) return json({ error: 'No hay una capacitación en curso. Intente de nuevo cuando empiece la sesión.' }, 409)
 
     if (b?.accion === 'registrar') {
-      // Primero llega solo el correo. Si ya se registró antes, entra con sus
-      // datos de esa vez; si no, el celular pide nombre, apellido y área (una
-      // sola vez) y los manda junto con el correo.
+      // Entrada con el código de la sala (Mike, 2026-12-02: el enlace por
+      // correo no funcionó bien en la capacitación 1). El código está en el QR
+      // y en la pantalla; sin él no se registra a nadie. Después llega el
+      // correo: si ya se registró antes, entra con sus datos de esa vez; si
+      // no, el celular pide nombre, apellido y área (una sola vez).
+      const ip = clientIp(request, clientAddress ?? '')
+      const intentos = `sala-codigo:${ip}`
+      if (isRateLimited(intentos, INTENTOS_CODIGO)) return json({ error: 'Demasiados códigos equivocados. Espere unos minutos o pídale ayuda a quien dicta.', campo: 'codigo' }, 429)
+      const codigo = limpiarCodigoSala(b?.codigo)
+      if (!codigo || codigo !== (await codigoSala(t.n, hoyEnBogota()))) {
+        checkRateLimit(intentos, INTENTOS_CODIGO)
+        return json({ error: codigo ? 'Ese no es el código de la sala. Mírelo en la pantalla.' : 'Escriba los cuatro números del código que está en la pantalla.', campo: 'codigo' }, 400)
+      }
       const correo = correoValido(b?.correo)
-      if (!correo) return json({ error: 'Escriba un correo válido.' }, 400)
+      if (!correo) return json({ error: 'Escriba un correo válido.', campo: 'correo' }, 400)
       let datos = b
       if (!b?.nombre && !b?.apellido) {
         const previo = await registroPorCorreo(correo)
@@ -141,28 +149,8 @@ export const POST: APIRoute = async ({ request, cookies, url, clientAddress }) =
       }
       const r = registroSala(datos, AREA_IDS)
       if ('error' in r) return json(r, 400)
-      const hoy = hoyEnBogota()
-      const { asistente: a, marcados } = await registrarAsistente(t, hoy, r)
-      await anotar('sala_registro', {
-        quien: `asistente:${a.id}`,
-        taller: t.n,
-        detalle: { nombre: r.nombre, apellido: r.apellido, correo: r.correo, area: r.area, cuenta: a.usuario_id, bloques: marcados },
-        ip: clientIp(request, clientAddress ?? ''),
-      })
-      // En desarrollo el enlace apunta al servidor local; en producción,
-      // siempre al dominio público (una URL de Vercel pediría su login).
-      const origen = import.meta.env.DEV ? url.origin : SITE_URL
-      const enlace = `${origen}/academia/sala?e=${encodeURIComponent(await crearPaseSala({ a: a.id, t: t.n, f: hoy }))}`
-      // Sin Resend en desarrollo, el enlace vuelve en la respuesta para probar sin buzón.
-      if (import.meta.env.DEV && !salaEmailConfigured()) return json({ ok: true, correo: r.correo, enlace })
-      if (!(await reservarEnlace(a.id))) return json({ error: 'Ya le enviamos el enlace. Revise su correo (también la carpeta de spam) y espere un minuto para pedirlo otra vez.' }, 429)
-      const envio = await enviarEnlaceSala({ to: r.correo, nombre: a.nombre, capacitacion: `${nombreTaller(t)} · ${t.titulo}`, url: enlace })
-      if (!envio.sent) {
-        console.error('[academia/sala] enlace sin enviar', envio.reason)
-        await liberarEnlace(a.id)
-        return json({ error: 'No pudimos enviar el correo. Revise que esté bien escrito o avísele a quien dicta.' }, 502)
-      }
-      return json({ ok: true, correo: r.correo })
+      await entrarASala(t, r, cookies, ip, 'formulario')
+      return json({ ok: true })
     }
 
     if (!asistente) return json({ error: 'Registre su nombre para participar.', registrar: true }, 401)

@@ -144,6 +144,44 @@ export async function crearPaseSala(p: PaseSala): Promise<string> {
   return `${payload}.${b64url(await hmac(payload))}`
 }
 
+/**
+ * Código de cuatro números de la sala (Mike, 2026-12-02: reemplaza el enlace
+ * por correo). Sale firmado de la capacitación y el día, así que cambia cada
+ * sábado sin guardar nada; la API además exige que la sesión esté en curso.
+ * Va en el QR (/sala/<código>) y se muestra en pantalla para escribirlo a mano.
+ */
+export async function codigoSala(taller: number, fecha: string): Promise<string> {
+  const h = await hmac(`sala-codigo:${taller}:${fecha}`)
+  const n = ((h[0]! << 24) | (h[1]! << 16) | (h[2]! << 8) | h[3]!) >>> 0
+  return String(n % 10000).padStart(4, '0')
+}
+
+/**
+ * El celular recuerda quién es la persona entre sábados (cookie eko_sala_yo
+ * con su correo, firmada). Con ella y el QR del día entra sin escribir nada.
+ * No da acceso por sí sola: sin el código de la sala no registra a nadie.
+ */
+export const SALA_YO_COOKIE = 'eko_sala_yo'
+export const SALA_YO_TTL_SECONDS = 60 * 60 * 24 * 120
+
+export async function crearYoSala(correo: string): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify({ k: 'sala-yo', c: correo, exp: Math.floor(Date.now() / 1000) + SALA_YO_TTL_SECONDS })))
+  return `${payload}.${b64url(await hmac(payload))}`
+}
+
+export async function verificarYoSala(token: string | undefined | null): Promise<string | null> {
+  if (!token || !token.includes('.')) return null
+  const [payload, sig] = token.split('.')
+  if (!timingSafeEqual(sig, b64url(await hmac(payload)))) return null
+  try {
+    const d = JSON.parse(new TextDecoder().decode(b64urlToBytes(payload)))
+    if (d.k !== 'sala-yo' || typeof d.exp !== 'number' || d.exp < Math.floor(Date.now() / 1000) || typeof d.c !== 'string') return null
+    return d.c
+  } catch {
+    return null
+  }
+}
+
 export async function verificarPaseSala(token: string | undefined | null): Promise<PaseSala | null> {
   if (!token || !token.includes('.')) return null
   const [payload, sig] = token.split('.')

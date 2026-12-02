@@ -240,6 +240,15 @@ export function correoValido(v: unknown): string {
   return c.length <= 120 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(c) ? c : ''
 }
 
+/** Código de la sala: solo los cuatro números (acepta espacios o guiones al escribirlo). */
+export function limpiarCodigoSala(v: unknown): string | null {
+  const c = String(v ?? '').replace(/[\s-]/g, '')
+  return /^\d{4}$/.test(c) ? c : null
+}
+
+/** Intentos fallidos de código por IP cada 10 minutos (toda la sala puede compartir la red). */
+export const INTENTOS_CODIGO = 30
+
 /** Valida lo que llega del formulario del celular. Devuelve los datos limpios o el error. */
 export function registroSala(b: any, areas: readonly string[]): RegistroSala | { error: string } {
   const nombre = capitalizarNombre(limpio(soloLetrasNombre(String(b?.nombre ?? '')), 60))

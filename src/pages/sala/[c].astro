@@ -1,0 +1,12 @@
+---
+// QR del proyector: /sala/<código de la sala> lleva a la sala con el código ya
+// puesto, para que nadie tenga que escribirlo. Corto a propósito: el QR queda
+// menos denso. Si el código no es de cuatro números, va a la sala sin él.
+// /sala a secas sigue siendo el atajo de astro.config.mjs.
+export const prerender = false
+import { limpiarCodigoSala } from '../../lib/talleres/reglas'
+
+const c = limpiarCodigoSala(Astro.params.c)
+Astro.response.headers.set('cache-control', 'no-store')
+return Astro.redirect(c ? `/academia/sala?c=${c}` : '/academia/sala', 302)
+---

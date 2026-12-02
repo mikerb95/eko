@@ -1,10 +1,12 @@
 ---
 // La sala: lo que cada participante abre en el celular durante una
 // capacitación presencial (se llega por el código QR del proyector). Es
-// pública: pide el correo (sin usuario ni contraseña); si es la primera vez
-// con ese correo pide también nombres, apellidos y área, y le envía al correo
-// el enlace de entrada. Al abrirlo (?e=<pase>) queda registrada su asistencia
-// y entra. Después muestra la pregunta
+// pública: se entra con el código de cuatro números de la sala y el correo,
+// sin usuario ni contraseña ni enlace por correo (Mike, 2026-12-02). El QR
+// trae el código (/sala/<código> → ?c=<código>); quien escribe la dirección a
+// mano lo copia de la pantalla. Si es la primera vez con ese correo pide
+// también nombres, apellidos y área. El celular queda recordado: los sábados
+// siguientes, con escanear el QR entra sin escribir nada. Después muestra la pregunta
 // abierta en cada momento y guarda sus respuestas. Cuando no hay nada que
 // votar, muestra la idea de la escena en palabras sencillas y un ejemplo de su
 // área (la tarjeta destacada). En "Lo que viene", las herramientas
@@ -14,11 +16,13 @@
 // Motor: src/scripts/taller/sala.ts. API: /api/academia/sala.
 export const prerender = false
 import AcademiaLayout from '../../layouts/AcademiaLayout.astro'
-import { SALA_COOKIE, SALA_TTL_SECONDS, verificarPaseSala } from '../../lib/auth'
-import { anotar } from '../../lib/bitacora'
+import { SALA_COOKIE, SALA_YO_COOKIE, codigoSala, verificarYoSala } from '../../lib/auth'
 import { clientIp } from '../../lib/rateLimit'
-import { AREAS_ACADEMIA } from '../../lib/academia/reglas'
-import { salaActual } from '../../lib/talleres/sala'
+import { AREAS_ACADEMIA, AREA_IDS } from '../../lib/academia/reglas'
+import { entrarASala, salaActual } from '../../lib/talleres/sala'
+import { limpiarCodigoSala, registroSala } from '../../lib/talleres/reglas'
+import { registroPorCorreo } from '../../lib/talleres/datos'
+import { hoyEnBogota } from '../../lib/agente/diasHabiles'
 import { TALLERES, nombreTaller } from '../../lib/talleres'
 import type { PasoGuiado } from '../../lib/talleres/tipos'
 import { SITE_URL } from '../../lib/site'
@@ -27,24 +31,25 @@ import '../../styles/maquetas.css'
 
 Astro.response.headers.set('cache-control', 'no-store')
 
-// Enlace del correo: guarda el pase como cookie y recarga sin él en la URL,
-// para que no quede en el historial ni se comparta por error al copiar la
-// dirección. salaActual decide si el pase sirve (capacitación en curso, hoy).
-const enlace = Astro.url.searchParams.get('e')
-let enlaceVencido = false
-if (enlace) {
-  const pase = await verificarPaseSala(enlace)
-  if (pase) {
-    await anotar('sala_entrada', { quien: `asistente:${pase.a}`, taller: pase.t, detalle: { agente: Astro.request.headers.get('user-agent') ?? '' }, ip: clientIp(Astro.request, Astro.clientAddress ?? '') })
-    Astro.cookies.set(SALA_COOKIE, enlace, { path: '/', httpOnly: true, sameSite: 'lax', secure: import.meta.env.PROD, maxAge: SALA_TTL_SECONDS })
+const { estado, t, asistente } = await salaActual(Astro.cookies.get(SALA_COOKIE)?.value)
+
+// Código de la sala que trae el QR. Si es el de hoy, no se pide en el formulario.
+const codigoUrl = limpiarCodigoSala(Astro.url.searchParams.get('c'))
+const codigoOk = !!(t && codigoUrl && codigoUrl === (await codigoSala(t.n, hoyEnBogota())))
+// Correo que recuerda este celular de un sábado anterior.
+const correoYo = await verificarYoSala(Astro.cookies.get(SALA_YO_COOKIE)?.value)
+
+// Celular recordado + QR del día: entra solo, sin escribir nada.
+if (!asistente && t && codigoOk && correoYo) {
+  const previo = await registroPorCorreo(correoYo)
+  const r = previo ? registroSala({ ...previo, correo: correoYo }, AREA_IDS) : null
+  if (r && !('error' in r)) {
+    await entrarASala(t, r, Astro.cookies, clientIp(Astro.request, Astro.clientAddress ?? ''), 'recordado')
     return Astro.redirect('/academia/sala')
   }
-  enlaceVencido = true
 }
-
-const { estado, t, asistente } = await salaActual(Astro.cookies.get(SALA_COOKIE)?.value)
-// Un pase válido pero de otro día u otra capacitación no deja entrar.
-if (!asistente && Astro.cookies.get(SALA_COOKIE)?.value) enlaceVencido = true
+// Un QR de otro día (o un código mal copiado en la dirección).
+const codigoViejo = !!(Astro.url.searchParams.get('c') && !codigoOk && estado)
 
 // Dirección corta que se escribe en el PC para ver la presentación (/pc).
 const dirPC = `${(import.meta.env.DEV ? Astro.url.origin : SITE_URL).replace(/^https?:\/\//, '')}/pc`
@@ -133,14 +138,24 @@ const maquetas = [
       <h1>Antes de empezar, ¿quién es usted?</h1>
       <p class="sl-sub">
         {estado
-          ? 'Escriba su correo y le enviamos el enlace para entrar. No necesita usuario ni contraseña.'
-          : 'La sesión todavía no ha empezado. Puede escribir su correo cuando quien dicta abra la presentación.'}
+          ? codigoOk
+            ? 'Escriba su correo y entra de una. No necesita usuario ni contraseña.'
+            : 'Escriba el código que está en la pantalla y su correo. No necesita usuario ni contraseña.'
+          : 'La sesión todavía no ha empezado. Puede entrar cuando quien dicta abra la presentación.'}
       </p>
-      {enlaceVencido && <p class="sl-estado error" role="alert">Ese enlace ya no sirve: es de otro día o de otra capacitación. Escriba su correo y le enviamos uno nuevo.</p>}
+      {codigoViejo && <p class="sl-estado error" role="alert">Ese código es de otra sesión. Escriba el que está hoy en la pantalla.</p>}
       <form class="sl-form" data-sl-registro novalidate>
+        {codigoOk ? (
+          <input type="hidden" name="codigo" value={codigoUrl} />
+        ) : (
+          <label>
+            <span>Código de la sala</span>
+            <input name="codigo" class="sl-codigo" required inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" />
+          </label>
+        )}
         <label>
           <span>Correo</span>
-          <input name="correo" type="email" required maxlength="120" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" />
+          <input name="correo" type="email" required maxlength="120" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value={correoYo ?? ''} />
         </label>
         <div class="sl-nuevo" data-sl-nuevo hidden>
           <p class="sl-nota">Es la primera vez que entra con este correo. Díganos quién es (solo se lo pedimos esta vez).</p>
@@ -162,15 +177,10 @@ const maquetas = [
             </select>
           </label>
         </div>
-        <button type="submit" class="ac-btn">Continuar</button>
+        <button type="submit" class="ac-btn">Entrar</button>
         <p class="sl-estado" data-sl-estado role="status"></p>
-        <p class="sl-nota">A este correo le llegará también el material de la capacitación: guías, plantillas y recursos visuales.</p>
+        <p class="sl-nota">A este correo le llegará el material de la capacitación: guías, plantillas y recursos visuales.</p>
       </form>
-      <div class="sl-enviado" data-sl-enviado hidden>
-        <h2>Revise su correo</h2>
-        <p>Le enviamos el enlace a <b data-sl-correo></b>. Ábralo desde este celular para entrar. Si no aparece en un minuto, mire en la carpeta de spam.</p>
-        <button type="button" class="ac-btn ac-btn-sec" data-sl-otra>Corregir el correo</button>
-      </div>
     </section>
   )}
   <script>
