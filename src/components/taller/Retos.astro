@@ -1,6 +1,6 @@
 ---
 // Escenas de la práctica con casos reales (capacitación 2): la consigna con
-// la ruta de los cinco retos, el tablero que se proyecta mientras trabajan
+// la ruta de los seis retos, el tablero que se proyecta mientras trabajan
 // (a quién acompaña quien dicta, quién sigue y cuántos llevan cada reto) y la
 // muestra final del avance del grupo. Los datos llegan por la API
 // (?que=turnos, solo admin); el motor está en escenas.ts.
@@ -15,7 +15,7 @@ interface Props {
 }
 const { e, t, ctx } = Astro.props
 const retos = t.retos ?? []
-const COLORES = ['#124E7D', '#179C91', '#00AA9F', '#B8926F', '#2E8B57']
+const COLORES = ['#0E1C26', '#124E7D', '#179C91', '#00AA9F', '#B8926F', '#2E8B57']
 ---
 
 {e.tipo === 'consigna' && (
@@ -83,7 +83,7 @@ const COLORES = ['#124E7D', '#179C91', '#00AA9F', '#B8926F', '#2E8B57']
       <b data-total>0</b>
       <span>retos completados hoy por el grupo</span>
     </div>
-    <ul class="mst-barras">
+    <ul class="mst-barras" style={`--n:${retos.length}`}>
       {retos.map((r, k) => (
         <li style={`--c:${COLORES[k % COLORES.length]}`} data-reto={r.id}>
           <span class="mst-col"><i data-col /></span>

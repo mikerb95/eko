@@ -64,7 +64,7 @@ interface Estado {
 }
 
 interface RetosSala {
-  items: { id: string; concepto: string; titulo: string; meta: string; pasos: string[]; peticion: string; planB: string }[]
+  items: { id: string; concepto: string; titulo: string; meta: string; pasos: string[]; peticion: string; planB: string; descarga: { url: string; nombre: string; para: string } | null }[]
   hechos: string[]
   caso: string
   skill: { id: string; nombre: string; para: string; url: string } | null
@@ -519,6 +519,20 @@ function montar(raiz: HTMLElement) {
         const pp = document.createElement('p')
         pp.className = 'sl-nota'
         pp.textContent = `${r.skill.para} En su PC: ${location.host}${r.skill.url}`
+        sk.append(a, pp)
+        det.append(sk)
+      }
+      if (x.descarga) {
+        const sk = document.createElement('div')
+        sk.className = 'sl-reto-skill'
+        const a = document.createElement('a')
+        a.className = 'ac-btn'
+        a.href = x.descarga.url
+        a.setAttribute('download', '')
+        a.textContent = `Descargar: ${x.descarga.nombre}`
+        const pp = document.createElement('p')
+        pp.className = 'sl-nota'
+        pp.textContent = `${x.descarga.para} En su PC: ${location.host}${x.descarga.url}`
         sk.append(a, pp)
         det.append(sk)
       }

@@ -206,6 +206,8 @@ export interface Reto {
   peticion: Record<string, string>
   /** Si no puede hacerlo en Claude Desktop o Cowork, qué hace. */
   planB?: string
+  /** Archivo que el reto pide descargar (botón en el celular). */
+  descarga?: { url: string; nombre: string; para: string }
 }
 
 /** Viñeta técnica de la vista de presentador: término opcional en negrilla y su explicación. */

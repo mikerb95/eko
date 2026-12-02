@@ -101,7 +101,7 @@ export const GET: APIRoute = async ({ cookies }) => {
       retos:
         conRetos && avance
           ? {
-              items: t.retos!.map((r) => ({ id: r.id, concepto: r.concepto, titulo: r.titulo, meta: r.meta, pasos: r.pasos, peticion: r.peticion[asistente.area] ?? '', planB: r.planB ?? '' })),
+              items: t.retos!.map((r) => ({ id: r.id, concepto: r.concepto, titulo: r.titulo, meta: r.meta, pasos: r.pasos, peticion: r.peticion[asistente.area] ?? '', planB: r.planB ?? '', descarga: r.descarga ?? null })),
               hechos: avance.retos,
               caso: avance.caso,
               skill: SKILL_AREA[asistente.area] ? { ...SKILL_AREA[asistente.area]!, url: rutaSkill(asistente.area) } : null,

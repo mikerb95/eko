@@ -10,7 +10,7 @@
  */
 import type { Reto } from './tipos.ts'
 
-/** Skill que se instala en el reto 2, por área: id del archivo y nombre visible. */
+/** Skill que se instala en el reto 3, por área: id del archivo y nombre visible. */
 export const SKILL_AREA: Record<string, { id: string; nombre: string; para: string }> = {
   operaciones: { id: 'revision-autos-ekosolv', nombre: 'Revisión de autos', para: 'Saca de un auto cada obligación con su artículo, plazo, responsable y acción sugerida.' },
   logistica: { id: 'cruce-certificados-ekosolv', nombre: 'Cruce de certificados', para: 'Compara el certificado del gestor con la recolección y señala lo que no cuadra.' },
@@ -22,7 +22,42 @@ export const SKILL_AREA: Record<string, { id: string; nombre: string; para: stri
 
 export const rutaSkill = (area: string) => (SKILL_AREA[area] ? `/skills/${SKILL_AREA[area]!.id}.zip` : '')
 
+/**
+ * Reglas de diseño de Ekosolv que cada persona sube a su proyecto en el reto
+ * de configuración. Fuente: docs/reglas-diseno-ekosolv.md (copia servida en
+ * public/recursos; si cambia una, copiar a la otra).
+ */
+export const REGLAS_DISENO = '/recursos/reglas-diseno-ekosolv.md'
+
 export const RETOS_TALLER2: Reto[] = [
+  {
+    id: 'configurar',
+    concepto: 'Configuración',
+    titulo: 'Configure su Claude: preferencias, proyecto y reglas',
+    meta: 'Que Claude ya sepa quién es usted y cómo trabaja Ekosolv antes de la primera petición.',
+    pasos: [
+      'Abra Claude con la cuenta de Ekosolv y entre a Configuración > General. En "Preferencias personales" pegue el texto de su área que está abajo y ajústelo con su cargo y lo que hace.',
+      'Descargue el archivo de reglas de diseño de Ekosolv con el botón de abajo (en su PC: el mismo enlace).',
+      'En el menú lateral entre a Proyectos > Crear proyecto. Póngale "Ekosolv · " y el nombre de su área.',
+      'En Conocimiento del proyecto (Project knowledge) suba el archivo de reglas de diseño.',
+      'En Instrucciones del proyecto escriba: "Todo lo que hagas en este proyecto sigue el archivo reglas-diseno-ekosolv.md: colores, tipografía, tono y lo prohibido. No inventes cifras."',
+      'Pruébelo: dentro del proyecto pida una pieza corta de su área (un correo, una tabla, un título para Canva) y revise que respete las reglas.',
+    ],
+    peticion: {
+      operaciones: 'Soy consultor de Operaciones en Ekosolv, consultora ambiental colombiana. Reviso autos de la ANLA y de las CAR, licencias y obligaciones de clientes. Escríbeme en español de Colombia, con trato de usted, en tablas cuando haya obligaciones o plazos, y cita siempre el artículo o la fuente. Si un dato no aparece, dilo; nunca lo inventes.',
+      logistica: 'Soy de Logística en Ekosolv, consultora ambiental colombiana. Coordino recolecciones de residuos, gestores y certificados de disposición final. Escríbeme en español de Colombia, con trato de usted, directo y en listas o tablas. Si un dato no aparece en lo que te doy, dilo; nunca lo inventes.',
+      ventas: 'Soy comercial de Ekosolv, consultora ambiental colombiana. Armo propuestas a partir de los Brief de Zoho y hago seguimiento a prospectos. Escríbeme en español de Colombia, con trato de usted. Los textos para clientes van con la voz de Ekosolv: experta, cercana y sin promesas legales. Nunca inventes precios ni cifras.',
+      mercadeo: 'Soy de Mercadeo en Ekosolv, consultora ambiental colombiana. Hago publicaciones de LinkedIn e Instagram y piezas en Canva. Escríbeme en español de Colombia, con trato de usted. Todo lo visual sigue las reglas de diseño de Ekosolv. Nunca inventes cifras, clientes ni testimonios.',
+      gerencia: 'Soy gerente de Ekosolv, consultora ambiental colombiana. Reviso el embudo comercial, las propuestas y los indicadores del equipo. Escríbeme en español de Colombia, con trato de usted, breve: primero la conclusión y después el detalle. Si un dato no está confirmado, márcalo.',
+      finanzas: 'Soy de Finanzas en Ekosolv, consultora ambiental colombiana. Trabajo con Siigo, balances, pagos y obligaciones tributarias. Escríbeme en español de Colombia, con trato de usted, con cifras en tablas. No calcules impuestos sin decirme de dónde sale cada tarifa y verifica las fechas en la fuente oficial.',
+    },
+    planB: 'Si no ve Proyectos o Preferencias, avísele a quien dicta. Mientras tanto, pegue el texto de su área y el archivo de reglas al inicio de cada conversación.',
+    descarga: {
+      url: REGLAS_DISENO,
+      nombre: 'Reglas de diseño Ekosolv',
+      para: 'Colores, tipografía, logo, tono y lo prohibido, para que todo lo que haga con Claude salga con la identidad de Ekosolv.',
+    },
+  },
   {
     id: 'modelo',
     concepto: 'Modelo',
@@ -74,7 +109,7 @@ export const RETOS_TALLER2: Reto[] = [
       'Elija una tarea que repita cada semana y que siempre haga de la misma forma.',
       'Escríbale a Claude la petición de abajo, cambiando lo que va entre corchetes. Claude trae su propia skill para crear skills y le hará preguntas.',
       'Respóndale con detalle: cómo lo hace usted, qué revisa, cómo debe quedar y qué nunca debe pasar.',
-      'Pídale el archivo de la skill, descárguelo y súbalo como en el reto 2.',
+      'Pídale el archivo de la skill, descárguelo y súbalo como en el reto 3.',
       'Pruébela con su caso en una conversación nueva. Si algo no sale, dígale a Claude qué cambiar y vuelva a subirla.',
     ],
     peticion: {

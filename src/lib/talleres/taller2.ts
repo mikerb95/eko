@@ -141,7 +141,7 @@ export const TALLER_2: Taller = {
       pasos: 0,
       notas: [
         'Mientras escanean: quien ya se registró el sábado pasado solo escribe su correo y entra de una vez. Quien es nuevo escribe nombre, apellido y área.',
-        'Explique qué cambia hoy en el celular: además de votar, en la práctica ahí salen los cinco retos con los pasos y un ejemplo de su área, y ahí les avisa cuando llegue su turno de acompañamiento de 15 minutos.',
+        'Explique qué cambia hoy en el celular: además de votar, en la práctica ahí salen los seis retos con los pasos y un ejemplo de su área, y ahí les avisa cuando llegue su turno de acompañamiento de 15 minutos.',
         'Pida que también abran la presentación en el PC con "Abrir en mi PC": hoy el PC es la herramienta de trabajo.',
       ],
     },
@@ -425,16 +425,16 @@ export const TALLER_2: Taller = {
       bloque: 'practica',
       tipo: 'consigna',
       kicker: 'Práctica con su caso',
-      titulo: 'Cinco retos, su caso y 15 minutos con quien dicta',
+      titulo: 'Seis retos, su caso y 15 minutos con quien dicta',
       minutos: 5,
       pasos: 0,
       notas: [
-        'Explique la dinámica en tres frases: cada uno trabaja a su ritmo los cinco retos con el caso que trajo; los pasos y la petición de ejemplo de su área están en el celular; y al terminar cada reto lo marca como hecho.',
+        'Explique la dinámica en tres frases: cada uno trabaja a su ritmo los seis retos con el caso que trajo; los pasos y la petición de ejemplo de su área están en el celular; y al terminar cada reto lo marca como hecho.',
         'Turnos: usted va a estar 15 minutos con cada persona en su puesto. El orden sale en la pantalla y a cada uno le llega al celular "Le sigue a usted" cuando falta poco. Mientras no sea su turno, sigue con los retos. Pida que cada uno escriba en el celular en una línea qué caso trajo: así usted llega sabiendo.',
         'Quien no tenga Claude Desktop: todo menos la tarea programada sale en claude.ai; para la tarea, el reto trae un plan B con Zoho. Arme los turnos desde el presentador antes de pasar a la siguiente escena.',
       ],
       siPreguntan: [
-        { p: '¿Tengo que hacer los cinco?', r: 'La meta es salir con al menos la skill de su área instalada y una tarea programada. Si su caso da para profundizar en uno, mejor uno bien hecho que cinco a medias.' },
+        { p: '¿Tengo que hacer los cinco?', r: 'La meta es salir con su Claude configurado (preferencias y proyecto con las reglas de diseño), la skill de su área instalada y una tarea programada. Si su caso da para profundizar en uno, mejor uno bien hecho que cinco a medias.' },
       ],
     },
     {
@@ -449,7 +449,7 @@ export const TALLER_2: Taller = {
         'Empiece los turnos apenas pase a esta escena: en el presentador, "Empezar" en la primera persona. El cronómetro marca 15 minutos y avisa cuando se pasa. Al terminar, "Terminar y seguir" llama a la siguiente.',
         'En cada acompañamiento: primero que le muestre el caso y qué reto lleva. Ayúdele a escribir la petición con las cuatro partes, a elegir el modelo y a dejar la skill de su área funcionando con su caso real. Lo que más rinde es que salga con una cosa que use el lunes.',
         'Errores comunes que va a ver: la skill subida pero apagada; pedir con la skill pero sin adjuntar el documento; el conector de Zoho desconectado por vencimiento de la sesión; tareas programadas con instrucciones de una línea. Si ve el mismo error en varios, dígalo en voz alta para todos.',
-        'Mire el avance en la pantalla: cuántos llevan cada reto. Si casi nadie pasa del reto 2 a los 40 minutos, explique a todos en dos minutos cómo subir una skill.',
+        'Mire el avance en la pantalla: cuántos llevan cada reto. Si casi nadie pasa del reto 3 a los 40 minutos, explique a todos en dos minutos cómo subir una skill.',
       ],
       siPreguntan: [
         { p: 'No me aparece la opción de Skills.', r: 'Puede que esté desactivada en la administración del plan o que su versión de la app esté desactualizada. Mientras se revisa, copie el SKILL.md al inicio de la conversación o déjelo como instrucciones de un proyecto: el reto sale igual.' },
@@ -479,7 +479,7 @@ export const TALLER_2: Taller = {
       minutos: 70,
       pasos: 0,
       notas: [
-        'Siga con los turnos donde quedaron. En esta parte empuje hacia el reto 5: dejar una tarea programada que corra la próxima semana.',
+        'Siga con los turnos donde quedaron. En esta parte empuje hacia el reto 6: dejar una tarea programada que corra la próxima semana.',
         'Si alguien terminó todo, pídale que ayude a un compañero de su misma área o que cree una segunda skill. Los que tienen Desktop pueden explorar los plugins de su oficio en Cowork.',
         'A diez minutos del final, pida dos voluntarios de áreas distintas para mostrar su skill o su tarea en el cierre. Elija casos concretos, no los más vistosos.',
       ],

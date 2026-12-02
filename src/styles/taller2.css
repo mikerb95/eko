@@ -261,6 +261,8 @@
 .cns { display: grid; gap: 20px; }
 .tl-on .cns { grid-template-columns: 1fr 380px; gap: 64px; align-items: center; }
 .cns-ruta { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; position: relative; }
+/* Seis retos: en el proyector van en dos columnas de tres, leídas de arriba abajo. */
+.tl-on .cns-ruta { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; }
 .cns-ruta li { display: flex; align-items: center; gap: 18px; background: #fff; border-radius: 16px; padding: 12px 18px; position: relative; }
 .cns-n { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in oklab, var(--c) 14%, #fff); color: var(--c); font: 600 .7em/1 var(--font-mono); flex: none; }
 .cns-ruta small { font: 500 .46em/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
@@ -315,7 +317,7 @@
 .mst-total b { font: 600 3em/1 var(--font-display); color: var(--c-deep); font-variant-numeric: tabular-nums; }
 .tl-on .mst-total b { font-size: 200px; letter-spacing: -.04em; }
 .mst-total span { font-size: .7em; max-width: 16ch; }
-.mst-barras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; align-items: end; height: 260px; }
+.mst-barras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); gap: 20px; align-items: end; height: 260px; }
 .tl-on .mst-barras { height: 460px; gap: 32px; }
 .mst-barras li { display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; justify-content: flex-end; }
 .mst-col { width: 100%; flex: 1; display: flex; align-items: flex-end; }

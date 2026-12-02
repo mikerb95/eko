@@ -87,7 +87,7 @@ export const CELULAR_TALLER2: Record<string, GuiaCelular> = {
     },
   },
   consigna: {
-    idea: 'Trabaje los cinco retos a su ritmo con el caso que trajo. Marque cada reto al terminarlo. Quien dicta lo acompaña 15 minutos: aquí le avisamos cuando le toque.',
+    idea: 'Trabaje los seis retos a su ritmo con el caso que trajo. Marque cada reto al terminarlo. Quien dicta lo acompaña 15 minutos: aquí le avisamos cuando le toque.',
   },
   'retos-a': {
     idea: 'Siga los retos con su caso. Cuando falte poco para su turno, aquí le aparece el aviso.',
