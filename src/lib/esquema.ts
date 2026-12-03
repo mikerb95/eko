@@ -905,6 +905,74 @@ export const TABLAS: readonly string[] = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  // Pagos a proveedores (src/lib/finanzas/pagosProveedor.ts). Proveedor con su
+  // teléfono de confirmación (para llamar ante un cambio de cuenta).
+  `CREATE TABLE IF NOT EXISTS fin_proveedores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nit TEXT UNIQUE NOT NULL,
+    nombre TEXT NOT NULL DEFAULT '',
+    telefono TEXT NOT NULL DEFAULT '',
+    correo TEXT NOT NULL DEFAULT '',
+    activo INTEGER NOT NULL DEFAULT 1,
+    creado_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  // Cuentas bancarias de cada proveedor. Nunca se borran: una cuenta cambiada
+  // queda 'reemplazada' con su historial. confirmacion = JSON de la llamada.
+  `CREATE TABLE IF NOT EXISTS fin_prov_cuentas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    proveedor_id INTEGER NOT NULL,
+    banco TEXT NOT NULL DEFAULT '',
+    tipo TEXT NOT NULL DEFAULT '',
+    numero TEXT NOT NULL DEFAULT '',
+    titular TEXT NOT NULL DEFAULT '',
+    titular_doc TEXT NOT NULL DEFAULT '',
+    tercero_motivo TEXT NOT NULL DEFAULT '',
+    certificado_ruta TEXT NOT NULL DEFAULT '',
+    certificado_nombre TEXT NOT NULL DEFAULT '',
+    certificado_mime TEXT NOT NULL DEFAULT '',
+    estado TEXT NOT NULL DEFAULT 'por_verificar',
+    es_cambio INTEGER NOT NULL DEFAULT 0,
+    confirmacion TEXT NOT NULL DEFAULT '',
+    cargada_por TEXT NOT NULL DEFAULT '',
+    verificada_por TEXT NOT NULL DEFAULT '',
+    verificada_at TEXT NOT NULL DEFAULT '',
+    motivo_rechazo TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_prov_cuentas_proveedor ON fin_prov_cuentas (proveedor_id)`,
+  // Pagos a proveedores: los aprueba Gerencia; sobre el tope, con factura y
+  // verificación de Siigo (siigo = JSON). El dinero lo mueve Finanzas en el banco.
+  `CREATE TABLE IF NOT EXISTS fin_prov_pagos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    proveedor_id INTEGER NOT NULL,
+    cuenta_destino_id INTEGER,
+    cuenta_origen_id INTEGER,
+    valor INTEGER NOT NULL DEFAULT 0,
+    factura TEXT NOT NULL DEFAULT '',
+    concepto TEXT NOT NULL DEFAULT '',
+    estado TEXT NOT NULL DEFAULT 'por_aprobar',
+    preparado_por TEXT NOT NULL DEFAULT '',
+    preparado_at TEXT NOT NULL DEFAULT '',
+    aprobado_por TEXT NOT NULL DEFAULT '',
+    aprobado_at TEXT NOT NULL DEFAULT '',
+    motivo_rechazo TEXT NOT NULL DEFAULT '',
+    chequeos TEXT NOT NULL DEFAULT '[]',
+    siigo TEXT NOT NULL DEFAULT '',
+    factura_ruta TEXT NOT NULL DEFAULT '',
+    factura_nombre TEXT NOT NULL DEFAULT '',
+    factura_mime TEXT NOT NULL DEFAULT '',
+    comprobante_ruta TEXT NOT NULL DEFAULT '',
+    comprobante_nombre TEXT NOT NULL DEFAULT '',
+    comprobante_mime TEXT NOT NULL DEFAULT '',
+    verificacion TEXT NOT NULL DEFAULT '[]',
+    pagado_at TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_prov_pagos_proveedor ON fin_prov_pagos (proveedor_id)`,
 ]
 
 /**
@@ -918,6 +986,9 @@ export const COLUMNAS: readonly (readonly [tabla: string, columna: string])[] = 
   // Finanzas: cuándo se cambió a mano la fecha de una obligación. Si es
   // después de la revisión del contador, el panel lo marca (revision.ts).
   ['fin_obligaciones', 'fecha_cambiada_at'],
+  // Eventos de pagos a proveedores: id del proveedor y del pago (texto, '' si no aplica).
+  ['fin_eventos', 'proveedor_id'],
+  ['fin_eventos', 'prov_pago_id'],
   ['posts', 'image'],
   ['contacts', 'consent_at'],
   ['contacts', 'consent_version'],
@@ -1005,6 +1076,9 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_eventos',
   'fin_obligaciones',
   'fin_pagos',
+  'fin_prov_cuentas',
+  'fin_prov_pagos',
+  'fin_proveedores',
   'fin_soportes',
   'normativas',
   'order_events',

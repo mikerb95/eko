@@ -140,10 +140,10 @@ export async function personas(): Promise<Persona[]> {
 
 // ------------------------------------------------------------------ eventos
 
-export async function anotarEvento(e: { obligacion_id?: number | null; pago_id?: number | null; accion: string; detalle?: string; usuario: string; rol: string }): Promise<void> {
+export async function anotarEvento(e: { obligacion_id?: number | null; pago_id?: number | null; proveedor_id?: number | null; prov_pago_id?: number | null; accion: string; detalle?: string; usuario: string; rol: string }): Promise<void> {
   await db().execute({
-    sql: `INSERT INTO fin_eventos (obligacion_id, pago_id, accion, detalle, usuario, rol, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    args: [e.obligacion_id ?? null, e.pago_id ?? null, e.accion, e.detalle ?? '', e.usuario, e.rol, ahora()],
+    sql: `INSERT INTO fin_eventos (obligacion_id, pago_id, proveedor_id, prov_pago_id, accion, detalle, usuario, rol, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [e.obligacion_id ?? null, e.pago_id ?? null, e.proveedor_id ? String(e.proveedor_id) : '', e.prov_pago_id ? String(e.prov_pago_id) : '', e.accion, e.detalle ?? '', e.usuario, e.rol, ahora()],
   })
 }
 
@@ -151,6 +151,9 @@ export interface Evento {
   id: number
   obligacion_id: number | null
   pago_id: number | null
+  /** Pagos a proveedores: ids del proveedor y del pago (null si no aplica). */
+  proveedor_id: number | null
+  prov_pago_id: number | null
   accion: string
   detalle: string
   usuario: string
@@ -164,6 +167,8 @@ export async function eventosRecientes(limite = 300): Promise<Evento[]> {
     id: Number(f.id),
     obligacion_id: f.obligacion_id == null ? null : Number(f.obligacion_id),
     pago_id: f.pago_id == null ? null : Number(f.pago_id),
+    proveedor_id: Number(f.proveedor_id) || null,
+    prov_pago_id: Number(f.prov_pago_id) || null,
     accion: String(f.accion),
     detalle: String(f.detalle),
     usuario: String(f.usuario),

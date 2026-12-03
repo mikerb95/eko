@@ -175,6 +175,15 @@ export async function pagoDecidido(p: { to: string[]; pagoId: number; obligacion
   return enviar(p.to, `${p.aprobado ? 'Pago aprobado' : 'Pago devuelto'}: ${p.obligacion.concepto}`, plantilla(titulo, intro, filas, p.aprobado ? 'Ver la lista de verificación' : 'Abrir el pago', href, NOTA_LIMITE, p.aprobado ? '#2f7d4f' : '#b4442f'), plano(titulo, intro, filas, href, NOTA_LIMITE))
 }
 
+/**
+ * Aviso de pagos a proveedores (cuenta por verificar, pago por aprobar, decisión).
+ * `query` abre el panel en lo que corresponde (por ejemplo `?ppago=3`).
+ */
+export async function avisoProveedores(p: { to: string[]; asunto: string; titulo: string; intro: string; filas: Fila[]; boton: string; query: string; alerta?: boolean }): Promise<Envio> {
+  const href = url(p.query)
+  return enviar(p.to, p.asunto, plantilla(p.titulo, p.intro, p.filas, p.boton, href, NOTA_LIMITE, p.alerta ? '#b4442f' : '#2f7d4f'), plano(p.titulo, p.intro, p.filas, href, NOTA_LIMITE))
+}
+
 export interface LineaResumen {
   concepto: string
   periodo: string
