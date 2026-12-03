@@ -2,7 +2,6 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { GUIAS, ESCENAS, ICONOS, guiasPara, type Guia } from './guias.ts'
-// @ts-expect-error: módulo JS del navegador, sin tipos.
 import * as L from '../../public/admin/guia-logica.js'
 
 const raiz = new URL('../../', import.meta.url)
