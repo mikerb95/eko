@@ -22,13 +22,15 @@ export function pasoInicial(guia, lugar) {
 /**
  * El paso que corresponde mostrar. Si la persona ya llegó al lugar de un paso siguiente (tocó el
  * botón que se le pidió y se abrió el panel), la guía avanza sola. Puede saltarse los pasos que
- * quedaban en el mismo lugar de antes, pero nunca los de otro lugar.
+ * quedaban en el mismo lugar de antes, pero nunca los de otro lugar. Si la persona sigue donde
+ * estaba el paso anterior (tocó «Siguiente» sin abrir el panel), no avanza: espera a que llegue.
  */
 export function resolverPaso(guia, i, lugar) {
   const actual = guia.pasos[i]
   if (!actual || enLugar(actual, lugar)) return i
+  const anterior = i > 0 ? clave(guia.pasos[i - 1]) : null
   for (let k = i + 1; k < guia.pasos.length; k++) {
-    if (enLugar(guia.pasos[k], lugar)) return k
+    if (enLugar(guia.pasos[k], lugar)) return clave(guia.pasos[k]) === anterior ? i : k
     if (clave(guia.pasos[k]) !== clave(actual)) break
   }
   return i

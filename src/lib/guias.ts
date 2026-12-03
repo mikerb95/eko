@@ -218,7 +218,7 @@ export const GUIAS: readonly Guia[] = [
     icono: 'escudo',
     roles: ['gerencia'],
     pasos: [
-      { pagina: FIN, tab: 'ppagos', objetivo: '#pv-chips', titulo: 'Cuentas por verificar', escena: 'filtrar', texto: '«Cuenta por verificar» muestra los proveedores que esperan su revisión. También le llega un correo.' },
+      { pagina: FIN, tab: 'ppagos', objetivo: '#pv-chips [data-chip=porverificar]', comoLlegar: 'Ahora no hay cuentas esperando su revisión.', tocar: true, titulo: 'Cuentas por verificar', escena: 'filtrar', texto: 'Toque «Cuenta por verificar»: quedan solo los proveedores que esperan su revisión. También le llega un correo con el enlace.' },
       { pagina: FIN, tab: 'ppagos', objetivo: '#pv-list tbody tr', titulo: 'Abra el proveedor', escena: 'tocar', tocar: true, texto: 'Toque el proveedor para ver la cuenta.' },
       { ...PROV, objetivo: '#pv-cuerpo .fin-pp-cuenta.por_verificar dl', comoLlegar: 'Abra un proveedor con una cuenta «Por verificar».', titulo: 'Abra el certificado', escena: 'leer', texto: 'Toque el certificado y compare el banco, el número y el titular con lo que cargó Finanzas. Si es un cambio, revise también la llamada.' },
       { ...PROV, objetivo: '#pv-cuerpo .fin-pp-cuenta.por_verificar .fin-chequeos', comoLlegar: 'Abra un proveedor con una cuenta «Por verificar».', titulo: 'Lo que ya revisó el panel', escena: 'revisar', texto: 'Que tenga certificado, que el titular sea el proveedor y que usted no sea quien la cargó.' },
@@ -290,9 +290,9 @@ export const GUIAS: readonly Guia[] = [
     icono: 'siigo',
     roles: TODOS,
     pasos: [
-      { pagina: FIN, tab: 'proveedores', objetivo: '#sg-estado', titulo: 'Siigo conectado', escena: 'leer', texto: 'Aquí ve si Siigo está conectado. El panel solo lee: no registra ni paga nada en Siigo.' },
-      { pagina: FIN, tab: 'proveedores', objetivo: '#sg-verificar', titulo: 'Proveedor, factura y valor', escena: 'escribir', ejemplo: 'FE-1234', texto: 'Escriba el NIT del proveedor, el número de la factura y el valor que va a pagar.' },
-      { pagina: FIN, tab: 'proveedores', objetivo: '#sg-verificar [type=submit]', titulo: 'Verifique', escena: 'revisar', tocar: true, texto: 'Toque «Verificar en Siigo». Revisa que la factura esté registrada una vez, que tenga saldo, que el valor no lo supere y que no haya un pago igual reciente.' },
+      { pagina: FIN, tab: 'proveedores', objetivo: '#sg-estado', titulo: 'Siigo conectado', escena: 'leer', texto: 'Aquí ve si Siigo está conectado. Sin conexión, la verificación no aparece y la guía salta esos pasos. El panel solo lee: no registra ni paga nada en Siigo.' },
+      { pagina: FIN, tab: 'proveedores', objetivo: '#sg-verificar', opcional: true, titulo: 'Proveedor, factura y valor', escena: 'escribir', ejemplo: 'FE-1234', texto: 'Escriba el NIT del proveedor, el número de la factura y el valor que va a pagar.' },
+      { pagina: FIN, tab: 'proveedores', objetivo: '#sg-verificar [type=submit]', opcional: true, titulo: 'Verifique', escena: 'revisar', tocar: true, texto: 'Toque «Verificar en Siigo». Revisa que la factura esté registrada una vez, que tenga saldo, que el valor no lo supere y que no haya un pago igual reciente.' },
       { pagina: FIN, tab: 'proveedores', objetivo: '#sg-alertas', titulo: 'Las alertas', escena: 'filtrar', texto: 'Facturas registradas dos veces, pagos repetidos y lo vencido. Primero lo que puede ser un pago doble.' },
     ],
   },

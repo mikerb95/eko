@@ -105,6 +105,9 @@ test('resolverPaso avanza solo al abrir el panel, pero no se salta otro lugar', 
   assert.equal(L.resolverPaso(G, 1, en('t1')), 1)
   // Desde el panel llegó a la pestaña del paso 5: se salta el 4, que era del mismo panel.
   assert.equal(L.resolverPaso(G, 2, en('t2')), 4)
+  // Tocó «Siguiente» en el 2 sin abrir el panel: sigue en la pestaña del paso 2, no salta al 5.
+  const H = { ...G, pasos: [G.pasos[0], G.pasos[2], G.pasos[3], G.pasos[0]] }
+  assert.equal(L.resolverPaso(H, 1, en('t1')), 1)
   // Desde el paso 1 saltó a la pestaña del 5: en medio hay pasos de otro lugar (el panel), no salta.
   assert.equal(L.resolverPaso(G, 0, en('t2')), 0)
 })

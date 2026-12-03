@@ -145,7 +145,7 @@ function iniciar({ guias, usuario }) {
       if (b) { const g = guias.find((x) => x.id === b.dataset.guia); if (g) empezar(g) }
     })
     document.body.append(panel)
-    panel.querySelector('.guia-item, button')?.focus()
+    (panel.querySelector('.guia-item') || panel.querySelector('button'))?.focus()
   }
   function cerrarPanel(devolverFoco) {
     if (!panel) return
