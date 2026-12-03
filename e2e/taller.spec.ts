@@ -51,7 +51,7 @@ test('presentación, sala, votos y asistencia', async ({ browser }) => {
   await expect(presentador.locator('[data-titulo]')).toHaveText('Por qué estamos aquí')
   await presentador.keyboard.press('ArrowLeft')
   await expect(proyector.locator('.tl-escena.activa')).toHaveAttribute('data-escena', 'pre')
-  await presentador.locator('summary').click()
+  await presentador.locator('summary').first().click()
   await presentador.keyboard.press('ArrowRight')
   await expect(proyector.locator('.tl-escena.activa')).toHaveAttribute('data-escena', 'diagnostico')
   await presentador.keyboard.press('ArrowLeft')

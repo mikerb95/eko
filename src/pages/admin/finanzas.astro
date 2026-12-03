@@ -29,6 +29,8 @@ const cuentas = {
   finanzasAvisos: abiertas.filter((o) => o.nivel === 'urgente' || o.nivel === 'vencida').length,
 }
 const porAprobar = estado ? estado.pagos.filter((p) => p.estado === 'por_aprobar').length : 0
+const pp = estado?.proveedoresPago
+const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').length + pp.proveedores.reduce((n, p) => n + p.porVerificar, 0) : 0
 ---
 
 <AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css']} cuentas={cuentas}>
@@ -49,7 +51,8 @@ const porAprobar = estado ? estado.pagos.filter((p) => p.estado === 'por_aprobar
   <nav class="subtabs" aria-label="Secciones de Finanzas">
     <button class="subtab is-active" data-tab="calendario">Calendario <span class="count" data-cuenta="calendario">{abiertas.length}</span></button>
     <button class="subtab" data-tab="pagos">Pagos <span class="count" data-cuenta="pagos">{porAprobar}</span></button>
-    <button class="subtab" data-tab="proveedores">Proveedores <span class="count" data-cuenta="proveedores" hidden></span></button>
+    <button class="subtab" data-tab="ppagos">Pagos a proveedores <span class="count" data-cuenta="ppagos">{pendientesProv}</span></button>
+    <button class="subtab" data-tab="proveedores">Siigo <span class="count" data-cuenta="proveedores" hidden></span></button>
     <button class="subtab" data-tab="documentos">Documentos</button>
     <button class="subtab" data-tab="resumenes">Resúmenes</button>
     <button class="subtab" data-tab="ajustes">Ajustes</button>
@@ -70,6 +73,32 @@ const porAprobar = estado ? estado.pagos.filter((p) => p.estado === 'por_aprobar
     <p class="fin-intro">Cada pago pasa por el control antes de pagar: que no esté pagado ya, que el valor sea el del borrador, que la entidad, la referencia y la cuenta estén autorizadas, y que Gerencia dé el visto bueno. Quien prepara no aprueba.</p>
     <div class="chips" id="pago-chips"></div>
     <div id="pago-list"></div>
+  </section>
+
+  <!-- PAGOS A PROVEEDORES -->
+  <section id="panel-ppagos" class="panel">
+    <p class="fin-intro">Cada proveedor tiene una cuenta verificada por Gerencia con el certificado bancario. Un cambio de cuenta exige además la llamada al teléfono que ya estaba en la ficha. Gerencia aprueba todos los pagos; por encima del tope, el pago lleva la factura y la verificación en Siigo. El panel no mueve dinero: Finanzas paga en el banco y compara con la lista antes de confirmar.</p>
+    <div class="fin-pp-barra">
+      <div id="pp-tope"></div>
+      <div class="fin-pp-botones">
+        <button type="button" class="btn-ghost" id="pp-nuevo-prov" hidden>+ Proveedor</button>
+        <button type="button" class="btn-primary" id="pp-nuevo-pago" hidden>+ Preparar pago</button>
+      </div>
+    </div>
+    <div id="pp-avisos"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Pagos</h3><p>Primero lo que espera a Gerencia y lo aprobado que falta pagar.</p></div></header>
+      <div class="chips" id="pp-chips"></div>
+      <div id="pp-list"></div>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Proveedores y cuentas</h3><p>La cuenta verificada es la única a la que se puede pagar.</p></div></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="pv-q" placeholder="Buscar por nombre o NIT" aria-label="Buscar proveedores" /></label>
+        <div class="chips" id="pv-chips"></div>
+      </div>
+      <div id="pv-list"></div>
+    </article>
   </section>
 
   <!-- PROVEEDORES (SIIGO) -->
@@ -241,9 +270,43 @@ const porAprobar = estado ? estado.pagos.filter((p) => p.estado === 'por_aprobar
       </div>
     </div>
 
+    <!-- PROVEEDOR -->
+    <div class="drawer" id="pv-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Proveedor</p><h3 id="pv-titulo">Proveedor</h3><p class="fin-sub" id="pv-sub"></p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <div class="drawer-body" id="pv-cuerpo"></div>
+      </div>
+    </div>
+
+    <!-- PAGO A PROVEEDOR -->
+    <div class="drawer" id="pp-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Pago a proveedor</p><h3 id="pp-titulo">Pago</h3><p class="fin-sub" id="pp-sub"></p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <div class="drawer-body" id="pp-cuerpo"></div>
+      </div>
+    </div>
+
+    <!-- NUEVO PROVEEDOR / PREPARAR PAGO -->
+    <div class="drawer" id="pn-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel">
+        <div class="drawer-head"><div><p class="drawer-kicker">Pagos a proveedores</p><h3 id="pn-titulo">Nuevo</h3></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+        <form id="pn-form" class="drawer-body fin-form"></form>
+      </div>
+    </div>
+
     <script is:inline define:vars={{ estado }}>
       window.__FIN__ = estado
     </script>
     <script src="/admin/finanzas.js" type="module"></script>
+    <script src="/admin/finanzas-proveedores.js" type="module"></script>
   </Fragment>
 </AdminLayout>

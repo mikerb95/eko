@@ -28,6 +28,7 @@ import { FECHA_QUE_VALE, motivosFecha, resumenRevision } from './revision.ts'
 import * as Siigo from './siigo.ts'
 import { pesosTxt } from './proveedores.ts'
 import { cifrasDelMes } from './zohoBooks.ts'
+import { ACCIONES_PROVEEDORES, estadoProveedores } from './accionesProveedores.ts'
 
 function env(key: string): string {
   return (import.meta.env as any)?.[key] || (process.env as any)?.[key] || ''
@@ -105,6 +106,7 @@ export async function cargarEstado(s: Sesion, hoy = hoyEnBogota()) {
     }
   })
   const ctx = { otros, cuentas, entidades, config }
+  const proveedoresPago = await estadoProveedores(s)
   const pagosVista = await Promise.all(
     pagos.map(async (p) => {
       const ob = obligaciones.find((o) => o.id === p.obligacion_id)
@@ -120,6 +122,7 @@ export async function cargarEstado(s: Sesion, hoy = hoyEnBogota()) {
     personas,
     obligaciones: obs,
     pagos: pagosVista,
+    proveedoresPago,
     cuentas,
     entidades,
     destinos: D.resolverDestinos(personas, destinatarios),
@@ -502,7 +505,7 @@ export const ACCIONES: Record<string, Accion> = {
 }
 
 export async function ejecutar(s: Sesion, accion: string, b: any): Promise<unknown> {
-  const fn = ACCIONES[accion]
+  const fn = ACCIONES[accion] ?? ACCIONES_PROVEEDORES[accion]
   if (!fn) throw new UserError('Acción desconocida.')
   await D.sembrarEntidades()
   return fn(s, b ?? {})

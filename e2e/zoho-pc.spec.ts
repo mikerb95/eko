@@ -35,7 +35,8 @@ test('PC vinculado con el código del celular sigue la práctica guiada', async 
   await expect(cel.locator('[data-sl-escena]')).toHaveText('Práctica final · antes de empezar')
   await expect(cel.locator('.sl-guia .mq-objetivo')).toBeVisible()
 
-  // Abrir en mi PC: código de dos números.
+  // Abrir en mi PC: va plegado en la barra de abajo; se despliega y da un código de dos números.
+  await cel.locator('[data-sl-pc-toggle]').click()
   await cel.getByRole('button', { name: 'Abrir en mi PC' }).click()
   const codigo = cel.locator('[data-sl-pc-codigo]')
   await expect(codigo).toHaveText(/^\d{2}$/)

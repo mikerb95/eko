@@ -771,7 +771,12 @@ function renderTodo() {
   renderRevision()
   if (abierto.ob) renderOb()
   if (abierto.pago) renderPago()
+  for (const f of ganchos) f()
 }
+// Otras pantallas del módulo (finanzas-proveedores.js) se repintan con cada
+// estado nuevo y usan el mismo envío.
+const ganchos = []
+window.FIN = { estado: () => E, enviar, subir, irA, conBoton, confirmar, avisoOk, avisoError, chequeosHtml, pesos, soloDigitos, opciones, alRepintar: (f) => ganchos.push(f) }
 renderTodo()
 // Gerencia entra a revisar pagos; Finanzas, al calendario.
 if (E.sesion.rol === 'gerencia' && E.pagos.some((p) => p.estado === 'por_aprobar')) { irA('pagos') }
