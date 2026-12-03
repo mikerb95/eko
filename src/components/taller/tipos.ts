@@ -8,7 +8,10 @@ export interface Diagnostico {
 
 export interface Contexto {
   admin: boolean
+  /** QR de la sala con el código del día ya puesto (/sala/<código>). */
   qrSala: string
+  /** Código de cuatro números de la sala, para escribirlo a mano. */
+  codigoSala: string
   qrResumen: string
   urlSala: string
   urlResumen: string

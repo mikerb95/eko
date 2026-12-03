@@ -291,6 +291,10 @@
    escanear y la escribe) y la ruta corta es lo que se lee de un vistazo. */
 .url-dom { color: #56687a; font-weight: 500; }
 .url-ruta { color: var(--c-deep); font-weight: 600; font-size: 1.5em; }
+/* Código de la sala: para quien escribe la dirección a mano en vez de escanear. */
+.codigo-sala { display: flex; align-items: baseline; gap: 18px; }
+.codigo-sala span { font: 500 .62em/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.codigo-sala b { font: 600 2em/1 var(--font-mono); letter-spacing: .18em; color: var(--c-deep); font-variant-numeric: tabular-nums; }
 .esc-sala ol, .esc-practica ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; counter-reset: p; }
 .esc-sala li, .esc-practica li { counter-increment: p; display: flex; gap: 16px; align-items: baseline; }
 .esc-sala li::before, .esc-practica li::before { content: counter(p, decimal-leading-zero); font: 500 .7em/1 var(--font-mono); color: var(--c-forest); }
@@ -703,6 +707,8 @@
 .tl-espera-qr svg { display: block; width: 100%; height: auto; }
 .tl-espera-sala-txt { font: 600 28px/1.15 var(--font-display); letter-spacing: -0.01em; text-align: center; }
 .tl-espera-url { font: 500 19px/1.2 var(--font-mono); color: #4d6170; display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; }
+.tl-espera-codigo { display: flex; align-items: baseline; gap: 12px; font: 500 15px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: #4d6170; }
+.tl-espera-codigo b { font: 600 34px/1 var(--font-mono); letter-spacing: .16em; color: var(--c-deep); }
 /* Clawd de pie sobre el borde de arriba de la tarjeta; el globo del saludo
    sale a su izquierda, hacia la cuenta regresiva. */
 .tl-espera .clawd { position: absolute; right: 34px; bottom: calc(100% - 17px); width: 204px; --globo: 26px; }

@@ -11,8 +11,9 @@ const PUBLIC_ADMIN_PATHS = new Set(['/admin/login'])
 // Las dos de GitHub son el acceso de desarrollo (src/lib/github.ts): solo deja
 // entrar a la cuenta autorizada por id.
 const PUBLIC_API_PATHS = new Set(['/api/admin/login', '/api/admin/logout', '/api/admin/github', '/api/admin/github/callback'])
-// La sala de la capacitación (QR del proyector): se entra con nombre, correo y
-// área, sin cuenta (el enlace de entrada llega al correo). Su API valida un pase firmado propio (src/lib/talleres/sala.ts)
+// La sala de la capacitación (QR del proyector): se entra con el código de la
+// sala y el correo (la primera vez, también nombre y área), sin cuenta. Su API
+// valida un pase firmado propio (src/lib/talleres/sala.ts)
 // que solo sirve para votar en la capacitación en curso.
 // Regla: ningún QR de las capacitaciones lleva a un login. La tarjeta resumen
 // (QR del cierre) también es pública; solo tiene el contenido de la capacitación.

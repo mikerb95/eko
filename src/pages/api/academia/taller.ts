@@ -4,7 +4,7 @@ import { hoyEnBogota } from '../../../lib/agente/diasHabiles'
 import { nombreModulo } from '../../../lib/academia/reglas'
 import { tallerDe } from '../../../lib/talleres'
 import { compararEvaluacion, contarVotos, interaccionDe } from '../../../lib/talleres/reglas'
-import { asistentesDeHoy, avisoPublico, enEscena, enSala, fijarAviso, fijarEstado, fijarOrden, leerEstado, guardarRespuestaIA, marcarRespondida, preguntaSala, preguntasPendientes, respuestas, sesionesDeHoy } from '../../../lib/talleres/datos'
+import { asistentesDeHoy, avisoPublico, enEscena, enSala, fijarAviso, fijarEstado, fijarOrden, leerEstado, guardarRespuestaIA, marcarRespondida, preguntaSala, preguntasPendientes, quitarAsistente, respuestas, sesionesDeHoy } from '../../../lib/talleres/datos'
 import { correrModelo, preguntarDemo, responderPregunta } from '../../../lib/talleres/motorIA'
 import { armarTurnos, avancesDeHoy, moverTurno, turnosDeHoy } from '../../../lib/talleres/datos'
 import { conteoRetos } from '../../../lib/talleres/turnos'
@@ -83,7 +83,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
         aviso: avisoPublico(estado),
         sala,
         asistentes: asistentes.length,
-        lista: asistentes.map((a) => ({ nombre: `${a.nombre} ${a.apellido}`, correo: a.correo, area: nombreModulo(a.area), cuenta: a.usuario_id > 0 })),
+        lista: asistentes.map((a) => ({ id: a.id, nombre: `${a.nombre} ${a.apellido}`, correo: a.correo, area: nombreModulo(a.area), cuenta: a.usuario_id > 0 })),
         sesiones: sesiones.map((s) => s.titulo),
         preguntas: preguntas.map((p) => ({
           id: p.id,
@@ -199,6 +199,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const id = Number(b.id)
         if (!Number.isInteger(id) || id <= 0) return json({ error: 'Pregunta inválida' }, 400)
         await marcarRespondida(t.n, id)
+        return json({ ok: true })
+      }
+
+      // Sacar de la sala a alguien que no debía estar (lista de registrados).
+      case 'quitar': {
+        if (!esAdmin(locals)) return json({ error: 'Solo administradores' }, 403)
+        const id = Number(b.id)
+        if (!Number.isInteger(id) || id <= 0) return json({ error: 'Registro inválido' }, 400)
+        const a = await quitarAsistente(t, id)
+        if (!a) return json({ error: 'Esa persona ya no está en la lista' }, 404)
+        await anotar('sala_quitar', { quien: String(locals.username ?? ''), taller: t.n, detalle: { nombre: `${a.nombre} ${a.apellido}`, correo: a.correo, cuenta: a.usuario_id } })
         return json({ ok: true })
       }
 

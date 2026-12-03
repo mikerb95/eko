@@ -211,29 +211,6 @@ export async function registroPorCorreo(correo: string): Promise<Pick<RegistroSa
   return f ? { nombre: str(f.nombre), apellido: str(f.apellido), area: str(f.area) } : null
 }
 
-/**
- * Reserva el envío del enlace de entrada: no más de uno por persona cada
- * SEGUNDOS_ENTRE_ENLACES (quien toca dos veces el botón no recibe dos correos
- * y el formulario público no sirve para llenar buzones ajenos). Devuelve
- * false si hay que esperar.
- */
-export const SEGUNDOS_ENTRE_ENLACES = 60
-export async function reservarEnlace(asistente_id: number): Promise<boolean> {
-  const c = await db()
-  const limite = new Date(Date.now() - SEGUNDOS_ENTRE_ENLACES * 1000).toISOString()
-  const r = await c.execute({
-    sql: `UPDATE ac_taller_asistentes SET enlace_at = ? WHERE id = ? AND (enlace_at = '' OR enlace_at < ?)`,
-    args: [ahora(), asistente_id, limite],
-  })
-  return r.rowsAffected > 0
-}
-
-/** Si el correo no salió, la persona puede volver a intentarlo de inmediato. */
-export async function liberarEnlace(asistente_id: number): Promise<void> {
-  const c = await db()
-  await c.execute({ sql: `UPDATE ac_taller_asistentes SET enlace_at = '' WHERE id = ?`, args: [asistente_id] })
-}
-
 export async function asistenteDe(id: number): Promise<Asistente | null> {
   const c = await db()
   const r = await c.execute({ sql: 'SELECT * FROM ac_taller_asistentes WHERE id = ?', args: [id] })
@@ -255,6 +232,37 @@ async function marcarAsistenciaAcademia(t: Taller, usuario_id: number, hoy: stri
     'write',
   )
   return sesiones.length
+}
+
+/**
+ * Quien dicta saca de la sala a alguien que no debía estar (la entrada ya no
+ * verifica el correo: Mike, 2026-12-02). Se borra su registro de hoy y todo
+ * lo que dejó en esta capacitación (votos, preguntas, avance, turno), así que
+ * su pase deja de servir y los conteos del proyector quedan limpios. Si
+ * quedó vinculado a una cuenta, se le quita la asistencia de hoy. Devuelve el
+ * registro borrado (para la bitácora) o null si no era de esta capacitación.
+ */
+export async function quitarAsistente(t: Taller, id: number): Promise<Asistente | null> {
+  const a = await asistenteDe(id)
+  if (!a || a.taller !== t.n) return null
+  const c = await db()
+  const sesiones = a.usuario_id > 0 ? await sesionesDeHoy(t, a.fecha) : []
+  await c.batch(
+    [
+      { sql: 'DELETE FROM ac_taller_respuestas WHERE taller = ? AND usuario_id = ?', args: [t.n, id] },
+      { sql: 'DELETE FROM ac_taller_sala WHERE taller = ? AND usuario_id = ?', args: [t.n, id] },
+      { sql: 'DELETE FROM ac_taller_preguntas WHERE taller = ? AND asistente_id = ?', args: [t.n, id] },
+      { sql: 'DELETE FROM ac_taller_practicas WHERE taller = ? AND asistente_id = ?', args: [t.n, id] },
+      { sql: 'DELETE FROM ac_taller_codigos_pc WHERE taller = ? AND asistente_id = ?', args: [t.n, id] },
+      { sql: 'DELETE FROM ac_taller_opiniones WHERE asistente_id = ?', args: [id] },
+      { sql: 'DELETE FROM ac_taller_turnos WHERE taller = ? AND asistente_id = ?', args: [t.n, id] },
+      { sql: 'DELETE FROM ac_taller_avance WHERE taller = ? AND asistente_id = ?', args: [t.n, id] },
+      ...sesiones.map((s) => ({ sql: 'DELETE FROM ac_asistencia WHERE sesion_id = ? AND usuario_id = ?', args: [s.id, a.usuario_id] })),
+      { sql: 'DELETE FROM ac_taller_asistentes WHERE id = ?', args: [id] },
+    ],
+    'write',
+  )
+  return a
 }
 
 /** El celular sigue abierto en la sala: alimenta el contador del proyector. */

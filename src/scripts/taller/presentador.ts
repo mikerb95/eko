@@ -457,23 +457,72 @@ function montar(d: DatosPr) {
     )
   }
 
+  // Quiénes se registraron. La entrada ya no verifica el correo (código de
+  // sala, 2026-12-02): quien no tiene cuenta inscrita en la academia sale
+  // marcado, y "Quitar" lo saca de la sala. Pide un segundo toque en vez de un
+  // diálogo del navegador; el panel repinta cada 5 s, así que lo "armado" vive
+  // fuera de la lista y se desarma solo a los 4 s.
+  type Registro = { id: number; nombre: string; correo: string; area: string; cuenta: boolean }
+  let ultimaLista: Registro[] = []
+  let armado = 0
+  let desarmar = 0
+  const pintarLista = (lista: Registro[]) => {
+    ultimaLista = lista
+    $('[data-lista]').replaceChildren(
+      ...lista.map((a) => {
+        const li = document.createElement('li')
+        li.classList.toggle('sin-cuenta', !a.cuenta)
+        const txt = document.createElement('div')
+        const b = document.createElement('b')
+        b.textContent = a.nombre
+        const sp = document.createElement('span')
+        sp.textContent = `${a.area} · ${a.correo}`
+        txt.append(b, sp)
+        if (!a.cuenta) {
+          const marca = document.createElement('small')
+          marca.textContent = 'Sin cuenta inscrita en la academia'
+          txt.append(marca)
+        }
+        const quitar = document.createElement('button')
+        quitar.type = 'button'
+        quitar.className = 'pr-quitar'
+        quitar.textContent = armado === a.id ? '¿Seguro? Quitar' : 'Quitar'
+        quitar.classList.toggle('armado', armado === a.id)
+        quitar.addEventListener('click', async () => {
+          if (armado !== a.id) {
+            armado = a.id
+            clearTimeout(desarmar)
+            desarmar = window.setTimeout(() => {
+              armado = 0
+              pintarLista(ultimaLista)
+            }, 4000)
+            return pintarLista(ultimaLista)
+          }
+          armado = 0
+          clearTimeout(desarmar)
+          quitar.disabled = true
+          try {
+            await enviar({ accion: 'quitar', taller: d.n, id: a.id })
+            pintarLista(ultimaLista.filter((x) => x.id !== a.id))
+            $('[data-asistentes]').textContent = String(ultimaLista.length)
+          } catch (err) {
+            quitar.disabled = false
+            quitar.textContent = err instanceof Error ? err.message : 'No se pudo'
+          }
+        })
+        li.append(txt, quitar)
+        return li
+      }),
+    )
+  }
+
   const panel = () => {
     const version = avisoVersion
     return consultar({ que: 'panel', n: d.n })
       .then((r) => {
         $('[data-sala]').textContent = String(r.sala)
         $('[data-asistentes]').textContent = String(r.asistentes)
-        $('[data-lista]').replaceChildren(
-          ...(r.lista as { nombre: string; correo: string; area: string; cuenta: boolean }[]).map((a) => {
-            const li = document.createElement('li')
-            const b = document.createElement('b')
-            b.textContent = a.nombre
-            const sp = document.createElement('span')
-            sp.textContent = `${a.area} · ${a.correo}${a.cuenta ? ' · con cuenta en la academia' : ''}`
-            li.append(b, sp)
-            return li
-          }),
-        )
+        pintarLista(r.lista)
         pintarDudas(r.preguntas ?? [])
         if (!avisoOcupado && version === avisoVersion) {
           aviso = avisoLocal(r.aviso, aviso)

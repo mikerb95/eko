@@ -79,9 +79,16 @@
 .pr-lista { display: block; }
 .pr-lista summary { cursor: pointer; font-size: 14px; color: var(--pr-suave); }
 .pr-lista ol { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow: auto; }
-.pr-lista li { display: flex; flex-direction: column; gap: 2px; }
+.pr-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px; border-radius: 10px; }
+.pr-lista li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pr-lista li b { font: 600 15px/1.25 var(--font-sans); }
-.pr-lista li span { font-size: 13px; }
+.pr-lista li span { font-size: 13px; overflow-wrap: anywhere; }
+/* Sin cuenta inscrita: tinte cálido y la nota debajo, para revisarlo de un vistazo. */
+.pr-lista li.sin-cuenta { background: color-mix(in oklab, #B8926F 16%, transparent); }
+.pr-lista li small { font: 500 11.5px/1.2 var(--font-mono); letter-spacing: .04em; color: var(--pr-aviso-tinta); }
+.pr-quitar { flex: none; font: 500 12.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 999px; border: 1px solid color-mix(in oklab, currentColor 30%, transparent); background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.pr-quitar:hover { opacity: 1; }
+.pr-quitar.armado { opacity: 1; background: var(--pr-tinta); border-color: var(--pr-tinta); color: var(--pr-fondo); }
 .pr-dudas .pr-dudas-vacio { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--pr-suave); }
 .pr-dudas ol { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 560px; overflow: auto; }
 .pr-dudas li { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: var(--pr-hundido); }
