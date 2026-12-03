@@ -5,6 +5,7 @@
 // demás páginas son enlaces a /admin?tab=<sección>.
 import { ROLE_LABELS, type Role } from '../lib/users'
 import { ico } from '../lib/admin/iconos'
+import { guiasPara } from '../lib/guias'
 
 interface Cuentas {
   ordenes?: number
@@ -38,6 +39,9 @@ const role = String(Astro.locals.role || '')
 const isAdmin = role === 'admin'
 // Finanzas (impuestos y pagos): solo estos roles ven la sección.
 const veFinanzas = ['admin', 'finanzas', 'gerencia'].includes(role)
+// Guía paso a paso (public/admin/guia.js): solo las guías del rol de quien entró.
+const guias = guiasPara(role)
+const datosGuia = guias.length ? { guias, usuario: String(Astro.locals.username || user) } : null
 const rolTexto = ROLE_LABELS[role as Role] ?? role
 const iniciales = user.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || 'A'
 const hoyTexto = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
@@ -87,6 +91,7 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
     <link rel="stylesheet" href="/admin/admin.css" />
     {css.map((h) => <link rel="stylesheet" href={h} />)}
     <link rel="stylesheet" href="/admin/crm.css" />
+    {datosGuia && <link rel="stylesheet" href="/admin/guia.css" />}
   </head>
   <body class="crm">
     <div class="crm-shell">
@@ -111,6 +116,7 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
             </>
           ))}
         </nav>
+        {datosGuia && <button type="button" class="side-guia" id="guia-lanzador" aria-haspopup="dialog" hidden><span class="lbl">Guía del panel</span></button>}
         <div class="side-user">
           <span class="avatar" aria-hidden="true">{iniciales}</span>
           <span class="side-user-txt">
@@ -139,6 +145,9 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
     </div>
 
     <slot name="fuera" />
+
+    {datosGuia && <script is:inline define:vars={{ datosGuia }}>window.__GUIAS__ = datosGuia</script>}
+    {datosGuia && <script src="/admin/guia.js" type="module"></script>}
 
     <script is:inline>
       document.getElementById('logout')?.addEventListener('click', async () => {
