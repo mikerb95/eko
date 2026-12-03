@@ -29,7 +29,7 @@ function renderBarra() {
   const P = pp.puede
   $('#pp-nuevo-prov').hidden = !(P.preparar || P.autorizar)
   $('#pp-nuevo-pago').hidden = !P.preparar
-  $('#pp-tope').innerHTML = `<span class="fin-pp-tope">Tope: <b>${esc(pp.tope ? pesos(pp.tope) : 'sin tope')}</b><small>Sobre este valor el pago exige factura y Siigo</small></span>${P.autorizar ? '<button type="button" class="link-btn" id="pp-tope-editar">Cambiar</button>' : ''}`
+  $('#pp-tope').innerHTML = `<span class="fin-pp-tope"><span>Tope: <b>${esc(pp.tope ? pesos(pp.tope) : 'sin tope')}</b></span><small>Sobre este valor el pago exige factura y Siigo</small></span>${P.autorizar ? '<button type="button" class="link-btn" id="pp-tope-editar">Cambiar</button>' : ''}`
   const av = []
   const porVerificar = pp.proveedores.filter((p) => p.porVerificar)
   if (porVerificar.length) av.push(['warn', `${porVerificar.length} cuenta${porVerificar.length === 1 ? '' : 's'} de proveedor esperando a Gerencia: ${porVerificar.map((p) => p.nombre).join(', ')}.`])
