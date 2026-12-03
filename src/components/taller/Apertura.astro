@@ -34,7 +34,7 @@ const maxTarea = Math.max(1, ...(d?.tareas.map((x) => x.n) ?? [1]))
     <div class="qr" set:html={ctx.qrSala} role="img" aria-label={`Código QR de ${ctx.urlSala}`} />
     <div style="display:flex;flex-direction:column;gap:28px">
       <p class="url"><span class="url-dom">{new URL(ctx.urlSala).host}</span><b class="url-ruta">{new URL(ctx.urlSala).pathname}</b></p>
-      <p class="codigo-sala"><span>Código de la sala</span><b>{ctx.codigoSala}</b></p>
+      <p class="codigo-sala"><span>Código de la sala</span><b data-codigo-sala>{ctx.codigoSala}</b></p>
       <ol>
         <li>Escanee el QR con la cámara del celular. Si no lo lee, escriba la dirección y el código.</li>
         <li>Escriba su correo. La primera vez también su nombre y área, y queda dentro.</li>

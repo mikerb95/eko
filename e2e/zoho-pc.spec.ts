@@ -25,12 +25,13 @@ test('PC vinculado con el código del celular sigue la práctica guiada', async 
   await proyector.waitForTimeout(1500)
   await proyector.screenshot({ path: 'test-results/zoho-proyector-0.png' })
 
-  // Celular: registro (en desarrollo el enlace vuelve en la respuesta).
+  // Celular: registro con el código de la sala que muestra la pantalla.
   const ctxCel = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const cel = await ctxCel.newPage()
-  const r = await cel.request.post('/api/academia/sala', { data: { accion: 'registrar', nombre: 'Ana', apellido: 'Rojas', correo: 'ana.rojas@ekosolv.com', area: 'logistica' } })
+  const codigoSala = await proyector.locator('[data-codigo-sala]').first().textContent()
+  const r = await cel.request.post('/api/academia/sala', { data: { accion: 'registrar', codigo: codigoSala, nombre: 'Ana', apellido: 'Rojas', correo: 'ana.rojas@ekosolv.com', area: 'logistica' } })
   expect(r.ok(), await r.text()).toBeTruthy()
-  await cel.goto((await r.json()).enlace)
+  await cel.goto('/academia/sala')
   await expect(cel.locator('[data-sl-escena]')).toHaveText('Práctica final · antes de empezar')
   await expect(cel.locator('.sl-guia .mq-objetivo')).toBeVisible()
 

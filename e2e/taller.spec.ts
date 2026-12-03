@@ -3,8 +3,8 @@ import { CELULAR_TALLER1 } from '../src/lib/talleres/ejemplos1'
 
 // Capacitación en vivo de punta a punta: quien dicta mueve la presentación
 // (proyector y vista de presentador sincronizados), una persona entra a la
-// sala desde el celular con nombre, correo y área (sin contraseña), abre el
-// enlace de entrada (en desarrollo vuelve en la respuesta, sin Resend), queda en la
+// sala desde el celular con el código de la sala y su correo (la primera vez,
+// nombre y área; sin contraseña ni enlace por correo), queda en la
 // lista de registrados, responde la evaluación y su voto llega al proyector. La demo con IA cae en la respuesta guardada
 // (modelo simulado), y fuera del ancho de proyector la página es un documento.
 
@@ -57,28 +57,44 @@ test('presentación, sala, votos y asistencia', async ({ browser }) => {
   await presentador.keyboard.press('ArrowLeft')
   await expect(proyector.locator('.tl-escena.activa')).toHaveAttribute('data-escena', 'pre')
 
-  // Celular: el QR abre la sala sin usuario ni contraseña. Nombres y
+  // Celular: se entra con el código de la sala (en el QR y en la pantalla),
+  // sin usuario, contraseña ni enlace por correo. Aquí la persona escribe la
+  // dirección a mano, así que el formulario le pide el código. Nombres y
   // apellidos quedan con mayúscula inicial mientras se escriben.
+  const codigoSala = (await proyector.locator('[data-codigo-sala]').first().textContent())!
+  expect(codigoSala).toMatch(/^\d{4}$/)
   const ctxCel = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const cel = await ctxCel.newPage()
   await cel.goto('/academia/sala')
   await expect(cel).toHaveURL(/\/academia\/sala$/)
   await expect(cel.getByRole('heading', { name: 'Antes de empezar, ¿quién es usted?' })).toBeVisible()
-  await cel.getByRole('button', { name: 'Enviarme el enlace' }).click()
+  await cel.getByRole('button', { name: 'Entrar' }).click()
+  await expect(cel.locator('[data-sl-estado]')).toHaveText('Escriba los cuatro números del código que está en la pantalla.')
+  // Un código equivocado lo rechaza el servidor y señala ese campo.
+  const otroCodigo = String((Number(codigoSala) + 1) % 10000).padStart(4, '0')
+  await cel.getByLabel('Código de la sala').fill(otroCodigo)
+  await cel.getByLabel('Correo').fill('Luis.Mora@ekosolv.com')
+  await cel.getByRole('button', { name: 'Entrar' }).click()
+  await expect(cel.locator('[data-sl-estado]')).toHaveText('Ese no es el código de la sala. Mírelo en la pantalla.')
+  await expect(cel.getByLabel('Código de la sala')).toHaveAttribute('aria-invalid', 'true')
+  await cel.getByLabel('Código de la sala').fill(codigoSala)
+  await cel.getByLabel('Correo').fill('luis.mora@ekosolv')
+  await cel.getByRole('button', { name: 'Entrar' }).click()
+  await expect(cel.locator('[data-sl-estado]')).toHaveText('Escriba un correo válido.')
+  await cel.getByLabel('Correo').fill('Luis.Mora@ekosolv.com')
+  // Correo nuevo: pide nombre, apellido y área una sola vez.
+  await cel.getByRole('button', { name: 'Entrar' }).click()
+  await expect(cel.getByLabel('Nombres')).toBeVisible()
+  await cel.getByRole('button', { name: 'Entrar' }).click()
   await expect(cel.locator('[data-sl-estado]')).toHaveText('Escriba su nombre.')
   await cel.getByLabel('Nombres').pressSequentially('luis')
   await expect(cel.getByLabel('Nombres')).toHaveValue('Luis')
   await cel.getByLabel('Apellidos').pressSequentially('MORA')
   await expect(cel.getByLabel('Apellidos')).toHaveValue('Mora')
-  await cel.getByLabel('Correo').fill('luis.mora@ekosolv')
   await cel.getByLabel('Área').selectOption('operaciones')
-  await cel.getByRole('button', { name: 'Enviarme el enlace' }).click()
-  await expect(cel.locator('[data-sl-estado]')).toHaveText('Escriba un correo válido.')
-  await cel.getByLabel('Correo').fill('Luis.Mora@ekosolv.com')
   await cel.screenshot({ path: 'test-results/taller-registro-celular.png', fullPage: true })
   expect(await cel.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await cel.getByRole('button', { name: 'Enviarme el enlace' }).click()
-  // El enlace del correo deja el pase en la cookie y se quita de la URL.
+  await cel.getByRole('button', { name: 'Entrar' }).click()
   await expect(cel).toHaveURL(/\/academia\/sala$/)
 
   await expect(cel.locator('[data-sl-kicker]')).toHaveText('Asistencia registrada · Luis Mora')
@@ -95,27 +111,60 @@ test('presentación, sala, votos y asistencia', async ({ browser }) => {
   const panel = await (await proyector.request.get('/api/academia/taller?que=panel&n=1')).json()
   expect(panel).toMatchObject({ sala: 1, asistentes: 1, lista: [{ nombre: 'Luis Mora', correo: 'luis.mora@ekosolv.com', area: 'Operaciones', cuenta: true }] })
 
-  // Registrarse otra vez con el mismo nombre (otro celular) no duplica.
+  // Otro celular con el mismo correo entra con los datos de antes y no duplica:
+  // su voto reemplaza, no suma.
   const otro = await browser.newContext()
-  const r2 = await otro.request.post('/api/academia/sala', { data: { accion: 'registrar', nombre: 'LUIS', apellido: 'mora', correo: 'luis.mora@ekosolv.com', area: 'operaciones' } })
-  expect(r2.ok()).toBeTruthy()
-  // Pedir el enlace no deja entrar: hay que abrirlo.
-  expect((await otro.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'pre', pregunta: 'e1', valor: 'b' } })).status()).toBe(401)
-  const enlace = new URL((await r2.json()).enlace)
-  await otro.request.get(enlace.pathname + enlace.search)
+  const r2 = await otro.request.post('/api/academia/sala', { data: { accion: 'registrar', codigo: codigoSala, correo: 'luis.mora@ekosolv.com' } })
+  expect(r2.ok(), await r2.text()).toBeTruthy()
   expect((await (await proyector.request.get('/api/academia/taller?que=panel&n=1')).json()).asistentes).toBe(1)
-  // Ese segundo celular queda con el mismo registro: su voto reemplaza, no suma.
   expect((await otro.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'pre', pregunta: 'e1', valor: 'b' } })).status()).toBe(200)
-  await otro.close()
   await expect(proyector.locator('.activa [data-respondieron]')).toHaveText('1')
-  // Sin registro no se vota, y el pase de la sala no abre nada más.
+
+  // Celular recordado: sin el pase del día (como el sábado siguiente), el QR
+  // basta para entrar, sin escribir nada.
+  await otro.clearCookies({ name: 'eko_sala' })
+  const qr = await otro.newPage()
+  await qr.goto(`/sala/${codigoSala}`)
+  await expect(qr).toHaveURL(/\/academia\/sala$/)
+  await expect(qr.locator('[data-sl-kicker]')).toHaveText('Asistencia registrada · Luis Mora')
+  // Un QR de otro día (código viejo) no deja entrar y lo dice.
+  await otro.clearCookies({ name: 'eko_sala' })
+  await qr.goto(`/sala/${otroCodigo}`)
+  await expect(qr.getByRole('alert')).toContainText('Ese código es de otra sesión')
+  await expect(qr.getByLabel('Código de la sala')).toBeVisible()
+  await otro.close()
+
+  // Sin registro no se vota; sin el código de la sala no se registra nadie.
   const anonimo = await browser.newContext()
   expect((await anonimo.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'pre', pregunta: 'e1', valor: 'b' } })).status()).toBe(401)
-  // Un enlace adulterado no deja entrar y lo dice.
+  expect((await anonimo.request.post('/api/academia/sala', { data: { accion: 'registrar', correo: 'luis.mora@ekosolv.com' } })).status()).toBe(400)
+  // Un pase adulterado en la cookie no deja entrar: vuelve al formulario.
+  await anonimo.addCookies([{ name: 'eko_sala', value: 'eyJrIjoic2FsYSJ9.xx', url: proyector.url() }])
   const falso = await anonimo.newPage()
-  await falso.goto(`/academia/sala?e=${encodeURIComponent(enlace.searchParams.get('e')!.replace(/.$/, 'x'))}`)
-  await expect(falso.getByRole('alert')).toContainText('Ese enlace ya no sirve')
+  await falso.goto('/academia/sala')
+  await expect(falso.getByRole('heading', { name: 'Antes de empezar, ¿quién es usted?' })).toBeVisible()
   await anonimo.close()
+
+  // Alguien sin cuenta inscrita sale marcado en el presentador, y "Quitar"
+  // (con un segundo toque) lo saca: su pase deja de servir y su voto no cuenta.
+  const intruso = await browser.newContext()
+  const ri = await intruso.request.post('/api/academia/sala', { data: { accion: 'registrar', codigo: codigoSala, nombre: 'Pedro', apellido: 'Gómez', correo: 'pedro.gomez@gmail.com', area: 'ventas' } })
+  expect(ri.ok(), await ri.text()).toBeTruthy()
+  expect((await intruso.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'pre', pregunta: 'e1', valor: 'a' } })).status()).toBe(200)
+  await expect(proyector.locator('.activa [data-respondieron]')).toHaveText('2', { timeout: 8000 })
+  await presentador.bringToFront()
+  await presentador.locator('.pr-lista summary').click()
+  const fila = presentador.locator('.pr-lista li', { hasText: 'Pedro Gómez' })
+  await expect(fila).toHaveClass(/sin-cuenta/, { timeout: 8000 })
+  await expect(fila).toContainText('Sin cuenta inscrita en la academia')
+  await expect(presentador.locator('.pr-lista li', { hasText: 'Luis Mora' })).not.toHaveClass(/sin-cuenta/)
+  await fila.getByRole('button', { name: 'Quitar' }).click()
+  await fila.getByRole('button', { name: '¿Seguro? Quitar' }).click()
+  await expect(fila).toHaveCount(0)
+  expect((await intruso.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'pre', pregunta: 'e1', valor: 'a' } })).status()).toBe(401)
+  await expect(proyector.locator('.activa [data-respondieron]')).toHaveText('1', { timeout: 8000 })
+  expect((await (await proyector.request.get('/api/academia/taller?que=panel&n=1')).json()).asistentes).toBe(1)
+  await intruso.close()
   const cerrada = await cel.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'post', pregunta: 'e1', valor: 'b' } })
   expect(cerrada.status()).toBe(409)
   expect((await cel.request.get('/api/academia/taller?que=resultados&n=1&i=pre')).status()).toBe(401)

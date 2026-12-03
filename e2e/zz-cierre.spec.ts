@@ -20,9 +20,11 @@ test('al final de la presentación cada celular va al formulario de su área', a
 
   const ctxCel = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const cel = await ctxCel.newPage()
-  const r = await cel.request.post('/api/academia/sala', { data: { accion: 'registrar', nombre: 'Marta', apellido: 'Díaz', correo: 'marta.diaz@ekosolv.com', area: 'finanzas' } })
+  // El código de la sala se lee de la pantalla, como lo haría quien está en la sala.
+  const codigo = await proyector.locator('[data-codigo-sala]').first().textContent()
+  const r = await cel.request.post('/api/academia/sala', { data: { accion: 'registrar', codigo, nombre: 'Marta', apellido: 'Díaz', correo: 'marta.diaz@ekosolv.com', area: 'finanzas' } })
   expect(r.ok(), await r.text()).toBeTruthy()
-  await cel.goto((await r.json()).enlace)
+  await cel.goto('/academia/sala')
   await expect(cel).toHaveURL(/\/academia\/sala$/)
   await expect(cel.locator('[data-sl-kicker]')).toContainText('Marta Díaz')
 
