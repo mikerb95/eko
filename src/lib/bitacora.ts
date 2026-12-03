@@ -13,8 +13,9 @@ export type TipoBitacora =
   | 'login' // entró al panel o a la academia con usuario y contraseña
   | 'login_fallido'
   | 'logout'
-  | 'sala_registro' // se registró desde el QR (nombre, correo y área tal como los escribió)
-  | 'sala_entrada' // abrió el enlace del correo en el celular
+  | 'sala_registro' // entró a la sala con el código (correo y, la primera vez, nombre y área; via: formulario o recordado)
+  | 'sala_entrada' // abrió el enlace del correo en el celular (hasta 2026-12-02; ya no se anota)
+  | 'sala_quitar' // quien dicta sacó a alguien de la sala desde el presentador
   | 'pc_vinculado' // abrió la presentación en su PC con el código
   | 'voto' // cada respuesta, también las que luego cambió
   | 'opinion' // envió (o corrigió) el formulario de cierre de su área
