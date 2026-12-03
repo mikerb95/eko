@@ -935,8 +935,9 @@ export const COLUMNAS: readonly (readonly [tabla: string, columna: string])[] = 
   // columna). Los borradores los crea el asistente del panel (docs/plan-asistente.md).
   ['posts', 'estado'],
   ['normativas', 'estado'],
-  // Sala de la capacitación: el enlace de entrada llega a este correo, y
-  // después el material. enlace_at frena reenvíos seguidos.
+  // Sala de la capacitación: a este correo llega el material. enlace_at era
+  // del enlace de entrada por correo (ya no se usa desde 2026-12-02; la
+  // columna queda para no migrar).
   ['ac_taller_asistentes', 'correo'],
   ['ac_taller_asistentes', 'enlace_at'],
   // Respuesta que la IA le prepara a quien dicta para cada pregunta de la
