@@ -153,7 +153,8 @@ test('presentación, sala, votos y asistencia', async ({ browser }) => {
   expect((await intruso.request.post('/api/academia/sala', { data: { accion: 'votar', interaccion: 'pre', pregunta: 'e1', valor: 'a' } })).status()).toBe(200)
   await expect(proyector.locator('.activa [data-respondieron]')).toHaveText('2', { timeout: 8000 })
   await presentador.bringToFront()
-  await presentador.locator('.pr-lista summary').click()
+  // La lista ya puede estar abierta (la abre un paso anterior): solo se asegura.
+  await presentador.locator('.pr-lista').evaluate((d) => ((d as HTMLDetailsElement).open = true))
   const fila = presentador.locator('.pr-lista li', { hasText: 'Pedro Gómez' })
   await expect(fila).toHaveClass(/sin-cuenta/, { timeout: 8000 })
   await expect(fila).toContainText('Sin cuenta inscrita en la academia')
@@ -197,7 +198,7 @@ test('presentación, sala, votos y asistencia', async ({ browser }) => {
   // Ejemplo del área en el celular según la escena, y preguntas a quien dicta.
   await proyector.request.post('/api/academia/taller', { data: { accion: 'estado', taller: 1, escena: 'tokens' } })
   await cel.goto('/academia/sala')
-  await expect(cel.locator('[data-sl-ej-area]')).toHaveText('En su área · Operaciones', { timeout: 8000 })
+  await expect(cel.locator('[data-sl-ej-area]')).toHaveText('Operaciones', { timeout: 8000 })
   await expect(cel.locator('[data-sl-ej-titulo]')).toHaveText(CELULAR_TALLER1.tokens!.areas!.operaciones!.titulo)
   await expect(cel.locator("[data-sl-titulo]")).toHaveText("La IA no lee letras ni palabras: lee tokens")
   await cel.getByLabel('¿Tiene una pregunta?').fill('¿Un auto escaneado también se parte en tokens?')

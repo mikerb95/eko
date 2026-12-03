@@ -36,7 +36,8 @@ test('PC vinculado con el código del celular sigue la práctica guiada', async 
   await expect(cel.locator('.sl-guia .mq-objetivo')).toBeVisible()
 
   // Abrir en mi PC: va plegado en la barra de abajo; se despliega y da un código de dos números.
-  await cel.locator('[data-sl-pc-toggle]').click()
+  // A la izquierda: en desarrollo la barra de Astro tapa el centro de abajo.
+  await cel.locator('[data-sl-pc-toggle]').click({ position: { x: 40, y: 20 } })
   await cel.getByRole('button', { name: 'Abrir en mi PC' }).click()
   const codigo = cel.locator('[data-sl-pc-codigo]')
   await expect(codigo).toHaveText(/^\d{2}$/)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { TALLERES, tallerDe } from './index.ts'
 import { TALLER_1 } from './taller1.ts'
 import {
+  limpiarCodigoSala,
   aplicarTemperatura,
   capitalizarNombre,
   soloLetrasNombre,
@@ -258,4 +259,11 @@ test('herramientas: las seis áreas tienen recomendaciones, ordenadas y sin guio
   }
   assert.match(ACLARACION_HERRAMIENTAS, /las debemos crear/)
   assert.ok(TALLER_1.celular?.sigue?.herramientas, 'la escena "sigue" debe mostrar las herramientas')
+})
+
+test('código de la sala: solo cuatro números, acepta espacios y guiones al escribirlo', () => {
+  assert.equal(limpiarCodigoSala('1483'), '1483')
+  assert.equal(limpiarCodigoSala(' 14-83 '), '1483')
+  assert.equal(limpiarCodigoSala('0042'), '0042')
+  for (const malo of ['148', '14830', 'abcd', '', null, undefined, 1483]) assert.equal(limpiarCodigoSala(malo), malo === 1483 ? '1483' : null, String(malo))
 })
