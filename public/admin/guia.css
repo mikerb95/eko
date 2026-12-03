@@ -16,6 +16,7 @@
   margin: 0 0 8px; padding: 9px 10px; border: 0; border-radius: 10px;
   background: transparent; color: var(--ink-2, #4a534f); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
 }
+.side-guia[hidden] { display: none; }
 .side-guia:hover { background: var(--hover, rgba(31, 138, 138, 0.06)); color: var(--g-ink); }
 .side-guia:focus-visible, .guia-ayuda:focus-visible, .guia-item:focus-visible, .guia-x:focus-visible, .guia-sig:focus-visible, .guia-atras:focus-visible, .guia-llevar:focus-visible { outline: 2px solid var(--g-deep); outline-offset: 2px; }
 .side-guia .lbl { flex: 1; }

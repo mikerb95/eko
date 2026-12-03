@@ -414,4 +414,4 @@ const q = new URLSearchParams(location.search)
 if (q.get('ppago')) { F.irA('ppagos'); abrirPago(Number(q.get('ppago'))) }
 if (q.get('pcuenta')) { const x = cuentaDe(q.get('pcuenta')); if (x) { F.irA('ppagos'); abrirProv(x.p.id) } }
 // Gerencia con algo esperando entra directo a esta pestaña.
-if (E().sesion.rol === 'gerencia' && !q.get('pago') && !q.get('ob') && (PP().pagos.some((p) => p.estado === 'por_aprobar') || PP().proveedores.some((p) => p.porVerificar))) F.irA('ppagos')
+if (E().sesion.rol === 'gerencia' && !q.get('pago') && !q.get('ob') && !q.get('tab') && (PP().pagos.some((p) => p.estado === 'por_aprobar') || PP().proveedores.some((p) => p.porVerificar))) F.irA('ppagos')

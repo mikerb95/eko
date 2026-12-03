@@ -781,5 +781,7 @@ renderTodo()
 // Gerencia entra a revisar pagos; Finanzas, al calendario.
 if (E.sesion.rol === 'gerencia' && E.pagos.some((p) => p.estado === 'por_aprobar')) { irA('pagos') }
 const q = new URLSearchParams(location.search)
+// ?tab= abre una pestaña (lo usa la guía paso a paso al llegar desde otra página).
+if (q.get('tab')) irA(q.get('tab'))
 if (q.get('ob')) abrirOb(Number(q.get('ob')))
 if (q.get('pago')) { irA('pagos'); abrirPago(Number(q.get('pago'))) }
