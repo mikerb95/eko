@@ -104,8 +104,10 @@ test('resolverPaso avanza solo al abrir el panel, pero no se salta otro lugar', 
   assert.equal(L.resolverPaso(G, 0, en('t1', 'd')), 2)
   // Sigue en su lugar: no se mueve.
   assert.equal(L.resolverPaso(G, 1, en('t1')), 1)
-  // Desde el panel cambió de pestaña: el paso 5 está después de otro lugar, no salta.
-  assert.equal(L.resolverPaso(G, 2, en('t2')), 2)
+  // Desde el panel llegó a la pestaña del paso 5: se salta el 4, que era del mismo panel.
+  assert.equal(L.resolverPaso(G, 2, en('t2')), 4)
+  // Desde el paso 1 saltó a la pestaña del 5: en medio hay pasos de otro lugar (el panel), no salta.
+  assert.equal(L.resolverPaso(G, 0, en('t2')), 0)
 })
 
 test('queFalta resuelve en orden: página, cerrar, pestaña, abrir', () => {
