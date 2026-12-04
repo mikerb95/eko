@@ -38,7 +38,8 @@ const { titulo, activo, enPanel = false, css = [], cuentas = {} } = Astro.props
 const user = String(Astro.locals.user || 'admin')
 const role = String(Astro.locals.role || '')
 const isAdmin = role === 'admin'
-// Finanzas (impuestos y pagos): solo estos roles ven la sección.
+// Finanzas (impuestos y pagos): solo estos roles ven la sección y la campana
+// de notificaciones (cuentas de cobro: public/admin/notificaciones.js).
 const veFinanzas = ['admin', 'finanzas', 'gerencia'].includes(role)
 // Control de conectores (/admin/conectores): admin y gerencia.
 const veConectores = ['admin', 'gerencia'].includes(role)
@@ -61,7 +62,7 @@ const grupos: { titulo: string; items: Item[] }[] = [
     ],
   },
   ...(veFinanzas
-    ? [{ titulo: 'Finanzas', items: [{ id: 'finanzas', lbl: 'Finanzas', href: '/admin/finanzas', n: cuentas.finanzas, alerta: cuentas.finanzasAvisos, alertaTitulo: 'Obligaciones que vencen en 3 días hábiles o menos, o vencidas' }, { id: 'entregas', lbl: 'Documentos pendientes', href: '/admin/finanzas/entregas', n: cuentas.entregas }] }]
+    ? [{ titulo: 'Finanzas', items: [{ id: 'finanzas', lbl: 'Finanzas', href: '/admin/finanzas', n: cuentas.finanzas, alerta: cuentas.finanzasAvisos, alertaTitulo: 'Obligaciones que vencen en 3 días hábiles o menos, o vencidas' }, { id: 'cuentas-cobro', lbl: 'Cuentas de cobro', href: '/admin/finanzas/cuentas-cobro' }, { id: 'entregas', lbl: 'Documentos pendientes', href: '/admin/finanzas/entregas', n: cuentas.entregas }] }]
     : []),
   {
     titulo: 'Contenido del sitio',
@@ -96,6 +97,7 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
     <link rel="stylesheet" href="/admin/admin.css" />
     {css.map((h) => <link rel="stylesheet" href={h} />)}
     <link rel="stylesheet" href="/admin/crm.css" />
+    {veFinanzas && <link rel="stylesheet" href="/admin/notificaciones.css" />}
     {datosGuia && <link rel="stylesheet" href="/admin/guia.css" />}
   </head>
   <body class="crm">
@@ -139,6 +141,14 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
           <div class="crm-crumb"><span>Panel</span><span class="sep">/</span><b id="crm-crumb">{crumb}</b></div>
           <div class="crm-top-right">
             <span class="crm-fecha">{hoyTexto}</span>
+            {veFinanzas && (
+              <div class="notif" id="notif">
+                <button type="button" class="notif-btn" id="notif-btn" aria-haspopup="true" aria-expanded="false" aria-label="Notificaciones">
+                  <Fragment set:html={ico('campana')} /><span class="notif-n" id="notif-n" hidden></span>
+                </button>
+                <div class="notif-panel" id="notif-panel" hidden></div>
+              </div>
+            )}
             <a href="/" class="btn-ghost btn-sm" target="_blank">Ver sitio<Fragment set:html={ico('externo', 'ext')} /></a>
           </div>
         </header>
@@ -151,6 +161,7 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
 
     <slot name="fuera" />
 
+    {veFinanzas && <script src="/admin/notificaciones.js" type="module"></script>}
     {datosGuia && <script is:inline define:vars={{ datosGuia }}>window.__GUIAS__ = datosGuia</script>}
     {datosGuia && <script src="/admin/guia.js" type="module"></script>}
 
