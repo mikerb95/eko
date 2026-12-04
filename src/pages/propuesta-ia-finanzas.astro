@@ -78,6 +78,16 @@ const CONDICIONES = [
 ]
 
 const maxConstruccion = Math.max(...BLOQUES.map((b) => b.construccion))
+
+// Referencia de mercado (verificada el 2026-12-04; TRM $3.517,43). Fuentes en
+// oferta_finanzas_fase2_ekosolv.md, sección 8. Sin tarifa ni horas propias.
+const MERCADO_MAX = 60_000_000
+const MERCADO = [
+  { t: 'Esta propuesta, los tres bloques', d: 'Construcción completa', desde: TOTAL_CONSTRUCCION, hasta: TOTAL_CONSTRUCCION, propia: true },
+  { t: 'Desarrollador independiente senior en Colombia', d: 'Mismo alcance, tarifa de mercado', desde: 20_300_000, hasta: 26_000_000, propia: false },
+  { t: 'Agencia o equipo pequeño', d: 'Mismo alcance, tarifa de mercado', desde: 25_300_000, hasta: 57_000_000, propia: false },
+]
+const millones = (n: number) => `$${(n / 1_000_000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} millones`
 ---
 
 <!doctype html>
@@ -281,6 +291,38 @@ const maxConstruccion = Math.max(...BLOQUES.map((b) => b.construccion))
             </div>
           </div>
           <p class="pf-nota">Además del control, el área deja de digitar dos veces los terceros, de preparar pagos uno por uno y de conciliar a mano: unas 8 a 10 horas al mes.</p>
+
+          <h3 class="pf-sub">Cómo se compara con el mercado</h3>
+          <div class="pf-card pf-mercado">
+            <p class="pf-mercado-t">Lo que costaría construir este mismo alcance a tarifas de mercado en Colombia</p>
+            {MERCADO.map((m) => (
+              <div class={`pf-mk${m.propia ? ' is-propia' : ''}`}>
+                <div class="pf-mk-l"><b>{m.t}</b><span>{m.d}</span></div>
+                <div class="pf-mk-pista">
+                  <i style={`left:${(m.desde / MERCADO_MAX) * 100}%;width:${Math.max(((m.hasta - m.desde) / MERCADO_MAX) * 100, 2)}%`} />
+                </div>
+                <b class="pf-mk-v">{m.propia ? millones(m.desde) : `${millones(m.desde)} a ${millones(m.hasta)}`}</b>
+              </div>
+            ))}
+          </div>
+          <div class="pf-tres">
+            <div class="pf-card pf-valor">
+              <span>Automatización por proyecto</span>
+              <b>Desde $8 millones cada una</b>
+              <p>Es lo que cuesta en Colombia una sola automatización con IA que conecta varios sistemas, con una operación de $100.000 a $400.000 al mes. Esta propuesta reúne 13 módulos sobre Books, Siigo, WorkDrive, la DIAN y dos bancos.</p>
+            </div>
+            <div class="pf-card pf-valor">
+              <span>Software por suscripción</span>
+              <b>Hay que adaptarse a él</b>
+              <p>Se paga una suscripción mensual y el proceso se ajusta a la plataforma. Algunas, como Payana, pagan desde un saldo que la empresa les carga primero; otros programas traen conciliación automática, pero dentro de un software contable distinto de Siigo.</p>
+            </div>
+            <div class="pf-card pf-valor">
+              <span>Esta propuesta</span>
+              <b>Sobre lo que Ekosolv ya usa</b>
+              <p>Sin cambiar Books ni Siigo, sin migrar datos y sin que el dinero pase por un tercero. La construcción se paga una vez y la operación es de {pesos(TOTAL_OPERACION)} al mes.</p>
+            </div>
+          </div>
+          <p class="pf-nota pf-fuentes">Referencias consultadas en diciembre de 2026, con el dólar a $3.517: tarifas de desarrolladores senior en Colombia (<a href="https://lemon.io/rate-calculator/colombia/">Lemon.io</a>) y de agencias en Latinoamérica (<a href="https://falctec.com/blog/cuanto-cobra-un-desarrollador-web-latam-2026">FALC Tecnologías</a>), costos de automatización con IA en Colombia (<a href="https://www.pivotilabs.com/blog/automatizacion-ia-costos">Pivoti Labs</a>) y pago desde saldo en plataformas de pagos (<a href="https://docs.payana.la/pagos/realizar-pago">documentación de Payana</a>). Son valores de referencia, no cotizaciones.</p>
         </div>
       </section>
 
@@ -387,6 +429,18 @@ const maxConstruccion = Math.max(...BLOQUES.map((b) => b.construccion))
       .pf-sec h2 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.1; max-width: 24ch; }
       .pf-intro { color: var(--ink-2); max-width: 66ch; margin: 14px 0 28px; font-size: 16.5px; }
       .pf-sub { font-size: 21px !important; margin: 40px 0 14px !important; }
+      .pf-mercado { display: grid; gap: 14px; margin-bottom: 14px; }
+      .pf-mercado-t { margin: 0; font-size: 14px; color: var(--mute); }
+      .pf-mk { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+      .pf-mk-l b { display: block; font-size: 15px; }
+      .pf-mk-l span { font-size: 13px; color: var(--mute); }
+      .pf-mk-pista { position: relative; height: 14px; border-radius: 7px; background: color-mix(in oklab, var(--line) 60%, transparent); }
+      .pf-mk-pista i { position: absolute; top: 0; bottom: 0; border-radius: 7px; background: color-mix(in oklab, var(--deep) 55%, #fff); }
+      .pf-mk.is-propia .pf-mk-pista i { background: var(--forest); }
+      .pf-mk.is-propia .pf-mk-l b, .pf-mk.is-propia .pf-mk-v { color: var(--forest); }
+      .pf-mk-v { font-size: 14.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .pf-fuentes a { color: var(--deep); }
+      @media (max-width: 700px) { .pf-mk { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
       .pf-card { background: var(--card); border-radius: var(--r-md); padding: 22px; box-shadow: var(--sombra); }
       .pf-card h3 { font-size: 18px; }
       .pf-tres { display: grid; gap: 14px; }
