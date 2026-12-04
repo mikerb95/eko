@@ -776,7 +776,13 @@ function renderTodo() {
 // Otras pantallas del módulo (finanzas-proveedores.js) se repintan con cada
 // estado nuevo y usan el mismo envío.
 const ganchos = []
-window.FIN = { estado: () => E, enviar, subir, irA, conBoton, confirmar, avisoOk, avisoError, chequeosHtml, pesos, soloDigitos, opciones, alRepintar: (f) => ganchos.push(f) }
+// Vuelve a pedir el estado (después de algo que no pasa por enviar, como descargar un archivo).
+async function recargar() {
+  const res = await fetch(API)
+  const r = await res.json().catch(() => null)
+  if (res.ok && r) { E = r; renderTodo() }
+}
+window.FIN = { estado: () => E, enviar, subir, recargar, irA, conBoton, confirmar, avisoOk, avisoError, chequeosHtml, pesos, soloDigitos, opciones, alRepintar: (f) => ganchos.push(f) }
 renderTodo()
 // Gerencia entra a revisar pagos; Finanzas, al calendario.
 if (E.sesion.rol === 'gerencia' && E.pagos.some((p) => p.estado === 'por_aprobar')) { irA('pagos') }

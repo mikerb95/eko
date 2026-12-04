@@ -108,6 +108,12 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
       </div>
       <div id="pv-list"></div>
     </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Archivo para el banco</h3><p>Con los pagos aprobados se arma el Excel del Conversor de pagos PAB de Bancolombia. Finanzas lo pasa por el Conversor, lo sube al banco y lo autoriza con su token. Después registra cada pago aquí, como siempre.</p></div>
+        <button type="button" class="btn-primary btn-sm" id="ab-nuevo" hidden>Armar archivo</button></header>
+      <div id="ab-avisos"></div>
+      <div id="ab-list"></div>
+    </article>
   </section>
 
   <!-- PROVEEDORES (SIIGO) -->
@@ -486,6 +492,27 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
       </div>
     </div>
 
+    <!-- ARCHIVO PARA EL BANCO -->
+    <div class="drawer" id="ab-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Pagos a proveedores</p><h3>Archivo para el banco</h3><p class="fin-sub">Formato del Conversor PAB de Bancolombia, por validar con el banco antes del primer pago real.</p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <form class="drawer-body fin-form" id="ab-form" autocomplete="off">
+          <div class="grid2">
+            <label>Cuenta de origen<select name="cuenta_origen_id" required></select></label>
+            <label>Fecha de aplicación<input type="date" name="fecha" required /></label>
+          </div>
+          <label>Número completo de la cuenta a debitar<input name="cuenta_completa" inputmode="numeric" autocomplete="off" required /><small class="muted">No se guarda: el panel solo conoce los últimos 4 dígitos. Debe terminar en ellos.</small></label>
+          <label>Descripción del pago (opcional, máximo 10)<input name="descripcion" maxlength="10" placeholder="PROV 1226" /></label>
+          <div id="ab-pagos"></div>
+          <div class="drawer-actions"><p class="form-error" id="ab-err"></p><button type="submit" class="btn-primary">Armar y descargar</button></div>
+        </form>
+      </div>
+    </div>
+
     <!-- PAGO A PROVEEDOR -->
     <div class="drawer" id="pp-drawer" hidden>
       <div class="drawer-bg" data-close></div>
@@ -548,5 +575,6 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <script src="/admin/finanzas-control.js" type="module"></script>
     <script src="/admin/finanzas-books.js" type="module"></script>
     <script src="/admin/finanzas-soportes.js" type="module"></script>
+    <script src="/admin/finanzas-archivo.js" type="module"></script>
   </Fragment>
 </AdminLayout>

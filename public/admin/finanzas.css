@@ -237,3 +237,18 @@
 .fin-wd-quitar { margin-top: 6px; font-size: 12.5px; }
 .fin-wd-carpetas { display: flex; flex-wrap: wrap; gap: 8px; }
 .fin-wd-nota { margin-top: 10px; font-size: 13px; }
+
+/* Archivo para el banco (finanzas-archivo.js) */
+.fin-ab-lotes, .fin-ab-pagos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fin-ab-lotes li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; padding: 10px 12px; border-radius: 9px; background: var(--paper-2); font-size: 13.5px; }
+.fin-ab-lotes li.anulado { opacity: .65; }
+.fin-ab-lotes small, .fin-ab-pagos small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 3px; line-height: 1.4; }
+.fin-ab-acc { display: flex; gap: 12px; }
+.fin-ab-extra { flex-basis: 100%; }
+.fin-ab-extra:empty { display: none; }
+.fin-ab-mini { margin-top: 4px; }
+.fin-ab-pagos li label { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; font-size: 13.5px; font-weight: 400; cursor: pointer; }
+.fin-ab-pagos li.bloqueado label { cursor: default; opacity: .8; }
+.fin-ab-pagos input[type=checkbox] { flex: none; width: auto; margin-top: 3px; }
+.fin-ab-total { margin: 10px 0 0; font-weight: 600; font-size: 14px; }
+#ab-nuevo[hidden] { display: none; }
