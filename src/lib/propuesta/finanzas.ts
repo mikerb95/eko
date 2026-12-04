@@ -2,9 +2,9 @@
 // (/propuesta-ia-finanzas). Fuente única: si cambia un valor o un módulo,
 // se cambia aquí. Plan interno y horas en oferta_finanzas_fase2_ekosolv.md.
 //
-// Valores preliminares (2026-12-03) hasta que Mike los valide: la construcción
-// sale de la tarifa de la fase 1 ($60.000 por hora) sobre el punto medio de las
-// horas estimadas de cada bloque, redondeado a cien mil.
+// Valores (2026-12-04): la construcción salió de $60.000 por hora sobre el punto
+// medio de las horas de cada bloque; Mike la bajó un 10% y se redondeó hacia
+// abajo a cien mil (A 2,6 M, B 3,7 M, C 3,3 M; total 9,6 M).
 
 export interface Modulo {
   titulo: string
@@ -38,7 +38,7 @@ export const BLOQUES: Bloque[] = [
     nombre: 'Pagar sin errores',
     lema: 'Cada pago aprobado, a la cuenta correcta, avisado y con su soporte.',
     color: 'var(--deep)',
-    construccion: 2_900_000,
+    construccion: 2_600_000,
     operacion: 50_000,
     semanas: 3,
     resuelve: 'Pagos repetidos, cuentas cambiadas por fraude, proveedores que llaman a preguntar si ya se les pagó y soportes que hay que buscar a mano en el cierre.',
@@ -93,7 +93,7 @@ export const BLOQUES: Bloque[] = [
     nombre: 'Un solo dato',
     lema: 'Lo que está en Books llega igual a Siigo, y lo que ve la DIAN cuadra con los dos.',
     color: '#1f8a8a',
-    construccion: 4_200_000,
+    construccion: 3_700_000,
     operacion: 90_000,
     semanas: 4,
     resuelve: 'La doble digitación entre Books y Siigo, documentos que se quedan sin registrar, terceros con datos distintos en cada sistema y diferencias con la DIAN que nadie ve hasta que alguien las pregunta.',
@@ -157,7 +157,7 @@ export const BLOQUES: Bloque[] = [
     nombre: 'Caja real y cierre',
     lema: 'Saber cuánto dinero hay de verdad, en qué se va y cuánto ya está comprometido.',
     color: '#46a85b',
-    construccion: 3_700_000,
+    construccion: 3_300_000,
     operacion: 40_000,
     semanas: 4,
     resuelve: 'Un flujo de caja que se arma con lo que dicen los registros y no con lo que pasó en el banco, gastos bancarios revueltos con todo lo demás y provisiones calculadas sin mirar la caja.',
