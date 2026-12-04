@@ -256,7 +256,7 @@ const hoy = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)
       .pesos i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--mute); font-weight: 600; }
       .pesos input { padding-left: 28px !important; font-variant-numeric: tabular-nums; font-weight: 600; }
       .sep { height: 1px; background: var(--line); margin: 6px 0; }
-      .archivo { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; border: 1.5px dashed color-mix(in oklab, var(--deep) 45%, white); background: color-mix(in oklab, var(--deep) 5%, white); cursor: pointer; transition: background .15s, border-color .15s; }
+      .archivo { position: relative; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; border: 1.5px dashed color-mix(in oklab, var(--deep) 45%, white); background: color-mix(in oklab, var(--deep) 5%, white); cursor: pointer; transition: background .15s, border-color .15s; }
       .archivo.opcional { border-color: var(--line); background: var(--fondo); }
       .archivo:hover { background: color-mix(in oklab, var(--deep) 10%, white); }
       .archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

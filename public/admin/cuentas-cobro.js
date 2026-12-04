@@ -240,6 +240,8 @@ function bloqueAcciones(c) {
   if (p.aprobar) botones.push(`<button type="button" class="btn-primary" data-panel="aprobar">Aprobar pago</button>`)
   if (p.devolver) botones.push(`<button type="button" class="btn-ghost" data-panel="devolver">Devolver a Finanzas</button>`)
   if (p.rechazar) botones.push(`<button type="button" class="btn-ghost es-peligro" data-panel="rechazar">Rechazar</button>`)
+  if (!botones.length && ['recibida', 'devuelta'].includes(c.estado) && E.yo.rol === 'gerencia') partes.push('<div class="cc-caja t-neutro"><b>La está revisando Finanzas</b><span>Si necesita su visto bueno, le llega un aviso.</span></div>')
+  if (!botones.length && c.estado === 'aprobada' && E.yo.rol === 'gerencia') partes.push('<div class="cc-caja t-neutro"><b>Finanzas debe registrar el pago</b><span>Lo verá aquí cuando quede pagada.</span></div>')
   if (botones.length) partes.push(`<div class="cc-botones">${botones.join('')}</div><div class="cc-subpanel" id="cc-subpanel"></div>`)
   return partes.join('')
 }

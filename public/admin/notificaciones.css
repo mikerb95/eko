@@ -11,6 +11,7 @@
   background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center;
   box-shadow: 0 0 0 2px var(--paper);
 }
+.notif-n[hidden] { display: none; }
 .notif-panel {
   position: absolute; right: 0; top: calc(100% + 8px); width: min(380px, 92vw); max-height: 70vh; overflow-y: auto; z-index: 70;
   background: var(--paper); border-radius: 14px; border: 1px solid #e3e7e5;
