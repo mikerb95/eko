@@ -64,7 +64,7 @@ Crear `src/lib/talleres/tallerN.ts` con la misma forma (bloques, escenas, intera
 | Tres modelos | 14 | `modelos` (Opus, Sonnet, Haiku con medidas animadas), `carrera` (la misma petición a los tres a la vez, en vivo), votación "¿a cuál se lo mandaría?" |
 | Skills, conectores y plugins | 26 | `orbita` (las cuatro piezas), `skill` (SKILL.md por dentro, cómo la elige, sin y con), `enchufe` (sin conector usted es el cable; MCP; permisos), `plugin` (la caja), votación de clasificar |
 | Tareas automatizadas | 12 | `reloj` (tarea programada de Cowork, corre en la nube), `flujo` (regla de Zoho contra Claude) |
-| Práctica | 165 | `consigna`, `retos` (80), descanso (10), `retos` (70) |
+| Práctica | 165 | `consigna`, `retos` (80), `retos` (80), sin descanso |
 | Cierre | 15 | `muestra` (avance del grupo), sigue, cierre |
 
 - **Carrera en vivo** (`correrModelo` en motorIA.ts): Opus 5.5, Sonnet 5.5 y Haiku 5.5 con esfuerzo bajo, cada uno suma su costo real al tope diario (unos 3 centavos de dólar por carrera). Se lanza con el botón del proyector o "Correr la carrera" del presentador (orden `correr`). Si un modelo falla, sale su respuesta guardada con tiempo de referencia, marcada como tal.

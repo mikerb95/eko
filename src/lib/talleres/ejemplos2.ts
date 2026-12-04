@@ -92,9 +92,6 @@ export const CELULAR_TALLER2: Record<string, GuiaCelular> = {
   'retos-a': {
     idea: 'Siga los retos con su caso. Cuando falte poco para su turno, aquí le aparece el aviso.',
   },
-  descanso: {
-    idea: 'Diez minutos de descanso. Si está en su turno de acompañamiento, puede seguir.',
-  },
   'retos-b': {
     idea: 'Vaya por la tarea programada: que Claude haga solo, cada semana, algo que hoy usted hace a mano.',
   },
