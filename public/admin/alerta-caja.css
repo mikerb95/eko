@@ -57,3 +57,15 @@
   .ac-acciones { grid-column: 1 / -1; flex-wrap: wrap; }
   .ac-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Tarjeta "¿Alcanza la caja?" en Finanzas > Flujo de caja (finanzas-caja.js). */
+.fc-alerta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.fc-alerta-linea { --c: var(--forest); border-radius: 12px; padding: 14px 16px; background: color-mix(in oklab, var(--c) 7%, var(--paper)); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fc-alerta-linea.es-grave { --c: var(--danger); }
+.fc-alerta-linea.es-aviso { --c: var(--clay); }
+.fc-alerta-tit { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.fc-alerta-punto { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.fc-alerta-res { margin: 0; font-size: 15px; color: color-mix(in oklab, var(--c) 60%, var(--ink)); }
+.fc-alerta-linea .fin-dl { margin: 0; }
+.fc-alerta-linea .t2 { margin: 0; }
+@media (max-width: 860px) { .fc-alerta { grid-template-columns: 1fr; } }

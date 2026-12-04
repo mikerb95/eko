@@ -156,6 +156,52 @@ $('#fc-mes-rapido').addEventListener('click', () => { const f = $('#fc-form'); f
 const catNombre = (id) => K().flujo.categorias.find((c) => c.id === id)?.nombre || id
 let semanaAbierta = null
 
+/* -------- ¿Alcanza la caja? (alerta de falta de caja, src/lib/finanzas/alertaCaja.ts) */
+
+const LINEA = { con: ['Contando los cobros esperados', 'Saldo en bancos + lo que los clientes deben pagar − lo que hay que pagar.'], sin: ['Solo con lo que hay en el banco', 'Saldo en bancos − lo que hay que pagar. No cuenta con plata que no ha entrado.'] }
+const conSigno = (n) => `${n < 0 ? '− ' : ''}${pesos(Math.abs(n))}`
+
+function renderAlerta() {
+  const a = K().flujo.alerta
+  const P = K().puede
+  if (!a) { $('#fl-alerta').innerHTML = ''; $('#fl-alerta-cfg').innerHTML = ''; return }
+  let html
+  if (!a.saldo) html = avisos([['warn', 'Sin saldo en bancos registrado no se puede saber si alcanza la plata. Regístrelo en "Provisiones".']])
+  else {
+    html = `<div class="fc-alerta">${['con', 'sin'].map((l) => {
+      const h = a.huecos.find((x) => x.linea === l)
+      const [tit, ayuda] = LINEA[l]
+      if (!h) return `<div class="fc-alerta-linea es-ok"><p class="fc-alerta-tit"><span class="fc-alerta-punto"></span>${esc(tit)}</p><p class="fc-alerta-res">Alcanza hasta el ${esc(fmtCorto(a.hasta))}${a.colchon ? ` sin bajar del colchón de ${esc(pesos(a.colchon))}` : ''}.</p><p class="t2">${esc(ayuda)}</p></div>`
+      return `<div class="fc-alerta-linea ${l === 'con' ? 'es-grave' : 'es-aviso'}"><p class="fc-alerta-tit"><span class="fc-alerta-punto"></span>${esc(tit)}</p>
+        <p class="fc-alerta-res">No alcanza el <b>${esc(fmtCorto(h.fecha))}</b>: faltan <b>${esc(pesos(h.falta))}</b>${h.colchon ? ` para el colchón de ${esc(pesos(h.colchon))}` : ''}.</p>
+        <dl class="fin-dl"><dt>Se debe hasta ese día</dt><dd>${esc(pesos(h.debe))}</dd><dt>Caja con la que se cuenta</dt><dd>${esc(pesos(h.caja))}</dd><dt>Queda ese día</dt><dd class="${h.queda < 0 ? 'fin-mal' : ''}">${esc(conSigno(h.queda))}</dd>${h.peor.fecha !== h.fecha ? `<dt>Peor día</dt><dd>${esc(fmtCorto(h.peor.fecha))}: faltan ${esc(pesos(h.peor.falta))}</dd>` : ''}</dl>
+        ${h.delDia.length ? `<ul class="fc-items">${h.delDia.slice(0, 6).map((it) => `<li class="${it.vencida ? 'is-vencido' : ''}"><span class="fc-it-f">${esc(fmtCorto(it.fecha))}${it.vencida ? ' · vencido' : ''}</span><span class="fc-it-c">${esc(it.concepto)}<small>${esc(catNombre(it.categoria))} · ${esc(it.origen)}</small></span><span class="fc-it-v fc-sale">− ${esc(pesos(it.valor))}</span></li>`).join('')}</ul>` : ''}
+        <p class="t2">${esc(ayuda)}</p></div>`
+    }).join('')}</div>`
+    if (a.saldoViejo) html = avisos([['info', `El saldo de partida es del ${fmtCorto(a.saldo.fecha)}: actualícelo en "Provisiones" para que la alerta sea confiable.`]]) + html
+  }
+  $('#fl-alerta').innerHTML = html
+  const ed = P.colchon ? '' : 'disabled'
+  $('#fl-alerta-cfg').innerHTML = `<div class="grid2">
+      <label>Colchón mínimo en caja<input name="colchon" inputmode="numeric" value="${a.colchon ? Number(a.colchon).toLocaleString('es-CO') : '0'}" ${ed} /><small class="muted">Por debajo de este saldo hay alerta. 0 = solo cuando la caja queda en negativo.</small></label>
+      <label>Días para pagar una cuenta de cobro<input name="plazoPago" type="number" min="0" max="120" value="${a.plazoPago}" ${ed} /><small class="muted">Se suman a la fecha de la cuenta (o de la orden, si no tiene fecha de pago) para saber cuándo sale la plata.</small></label>
+    </div>${P.colchon ? '<div class="fin-accion"><button class="btn-primary btn-sm">Guardar</button><p class="form-error" id="fl-alerta-err"></p></div>' : '<p class="muted fin-nota">Solo Gerencia cambia el colchón y el plazo.</p>'}`
+}
+$('#fl-alerta-cfg').addEventListener('submit', (e) => {
+  e.preventDefault()
+  const f = e.currentTarget
+  F.conBoton(f.querySelector('button'), $('#fl-alerta-err'), async () => {
+    await F.enviar('alerta_caja_config', { colchon: f.colchon.value, plazoPago: Number(f.plazoPago.value) })
+    window.alertaCaja?.refrescar()
+    F.avisoOk('Alerta de caja guardada')
+  })
+})
+$('#fl-alerta-cfg').addEventListener('input', (e) => {
+  if (e.target.name !== 'colchon') return
+  const d = e.target.value.replace(/\D/g, '').slice(0, 12)
+  e.target.value = d ? Number(d).toLocaleString('es-CO') : ''
+})
+
 function renderFlujo() {
   const f = K().flujo
   const P = K().puede
@@ -168,6 +214,7 @@ function renderFlujo() {
   if (f.sinValor.length) av.push(['warn', `${f.sinValor.length} impuesto${f.sinValor.length === 1 ? '' : 's'} del calendario sin valor del borrador (no suman en la proyección): ${f.sinValor.slice(0, 4).map((x) => `${x.concepto}, vence ${fmtCorto(x.vence)}`).join('; ')}${f.sinValor.length > 4 ? '…' : ''}.`])
   if (!f.nomina.personas) av.push(['info', 'Sin empleados con salario en Talento Humano: la nómina no entra en la proyección.'])
   $('#fl-avisos').innerHTML = avisos(av)
+  renderAlerta()
 
   const ss = f.semanas
   const entra = ss.reduce((a, s) => a + s.entradas, 0)
@@ -187,7 +234,7 @@ function renderFlujo() {
       ${semanaAbierta === s.inicio ? `<tr class="fc-detalle"><td colspan="4" class="fc-colspan">${s.items.length ? `<ul class="fc-items">${s.items.map((it) => `<li class="${it.vencido ? 'is-vencido' : ''}"><span class="fc-it-f">${esc(fmtCorto(it.fecha))}${it.vencido ? ' · vencido' : ''}</span><span class="fc-it-c">${esc(it.concepto)}<small>${esc(catNombre(it.categoria))} · ${esc(it.origen)}</small></span><span class="fc-it-v ${it.sentido === 'entrada' ? 'fc-entra' : 'fc-sale'}">${it.sentido === 'entrada' ? '+' : '−'} ${esc(pesos(it.valor))}</span></li>`).join('')}</ul>` : '<p class="muted">Nada proyectado esta semana.</p>'}</td></tr>` : ''}`).join('')}
   </tbody></table></div>`
 
-  $('#fl-fuentes').textContent = `${f.externos.at ? `Cuentas por cobrar de ${f.externos.fuenteCxc || 'ninguna fuente'} (${f.externos.cxc}) y por pagar de ${f.externos.fuenteCxp || 'ninguna fuente'} (${f.externos.cxp}), traídas el ${fechaHora(f.externos.at)}.` : 'Sin cuentas por cobrar ni por pagar de Books o Siigo todavía.'} Siempre incluye los pagos a proveedores aprobados en el panel, los impuestos del calendario con valor y la nómina estimada con Talento Humano.`
+  $('#fl-fuentes').textContent = `${f.externos.at ? `Cuentas por cobrar de ${f.externos.fuenteCxc || 'ninguna fuente'} (${f.externos.cxc}) y por pagar de ${f.externos.fuenteCxp || 'ninguna fuente'} (${f.externos.cxp}), traídas el ${fechaHora(f.externos.at)}.` : 'Sin cuentas por cobrar ni por pagar de Books o Siigo todavía.'} Siempre incluye las cuentas de cobro sin pagar (${f.portal?.cuentas ?? 0}) y las órdenes de compra abiertas del panel (${f.portal?.ordenes ?? 0})${f.portal?.ocBooks ? ` y de Books (${f.portal.ocBooks})` : ''}, los pagos a proveedores aprobados en el panel, los impuestos del calendario con valor y la nómina estimada con Talento Humano.`
   $('#fl-actualizar').hidden = !P.preparar
 
   const cmp = f.comparacion
@@ -235,7 +282,7 @@ $('#fl-csv').addEventListener('click', () => {
 })
 $('#fl-semanas').addEventListener('click', (e) => { const tr = e.target.closest('[data-semana]'); if (tr) { semanaAbierta = semanaAbierta === tr.dataset.semana ? null : tr.dataset.semana; renderFlujo() } })
 $('#fl-semanas').addEventListener('keydown', (e) => { const tr = e.target.closest('[data-semana]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tr.click() } })
-$('#fl-actualizar').addEventListener('click', (e) => F.conBoton(e.currentTarget, null, async () => { const r = (await F.enviar('flujo_actualizar')).resultado; F.avisoOk(`Listo: ${r.cxc} por cobrar y ${r.cxp} por pagar`) }))
+$('#fl-actualizar').addEventListener('click', (e) => F.conBoton(e.currentTarget, null, async () => { const r = (await F.enviar('flujo_actualizar')).resultado; window.alertaCaja?.refrescar(); F.avisoOk(`Listo: ${r.cxc} por cobrar y ${r.cxp} por pagar`) }))
 $('#fl-param').addEventListener('submit', (e) => {
   e.preventDefault()
   const f = e.currentTarget
