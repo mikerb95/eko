@@ -1,0 +1,115 @@
+/* Control de conectores (/admin/conectores). Se apoya en admin.css, crm.css
+   y automatizaciones.css (au-grupo, au-card). El color de estado va en un
+   punto junto al título y en una pastilla, nunca en una franja de borde. */
+
+.cx-punto, .cx-luz { --c: var(--forest); }
+.is-verde { --c: var(--forest); }
+.is-amarillo { --c: var(--clay); }
+.is-rojo { --c: var(--danger); }
+.is-gris { --c: var(--mute); }
+
+.cx-punto { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 18%, transparent); }
+.cx-estado {
+  flex: none; font-size: 11.5px; font-weight: 500; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  color: color-mix(in oklab, var(--c) 75%, var(--ink)); background: color-mix(in oklab, var(--c) 12%, transparent);
+}
+
+/* ---------- Semáforo general ---------- */
+.cx-semaforo {
+  --c: var(--forest);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px;
+  margin-bottom: 28px; padding: 20px 24px; border-radius: 16px; border: 1px solid var(--line);
+  background: linear-gradient(120deg, color-mix(in oklab, var(--c) 9%, var(--paper)), var(--paper) 60%);
+  box-shadow: var(--shadow-1);
+}
+.cx-luces { display: flex; flex-direction: column; gap: 7px; padding: 9px 8px; border-radius: 14px; background: #1d2622; }
+.cx-luz { width: 22px; height: 22px; border-radius: 50%; background: color-mix(in oklab, var(--c) 22%, #1d2622); transition: background .3s, box-shadow .3s; }
+.cx-luz.is-on { background: var(--c); box-shadow: 0 0 14px 2px color-mix(in oklab, var(--c) 70%, transparent); }
+.cx-sem-txt h3 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
+.cx-sem-txt p { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); max-width: 560px; }
+.cx-sem-cifras { display: flex; gap: 22px; margin: 0; }
+.cx-sem-cifras div { text-align: right; }
+.cx-sem-cifras dt { font-size: 11.5px; color: var(--mute); }
+.cx-sem-cifras dd { margin: 2px 0 0; font: 600 24px/1 var(--font); font-variant-numeric: tabular-nums; }
+.cx-sem-cifras small { font-size: 14px; font-weight: 500; color: var(--mute); }
+
+/* ---------- Encabezados con botón ---------- */
+.cx-grupo-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; max-width: none; }
+.cx-grupo-head > div { max-width: 760px; }
+
+/* ---------- Automatizaciones ---------- */
+.cx-autos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.cx-lista { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px; box-shadow: var(--shadow-1); }
+.cx-sub { margin: 6px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.cx-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 11px; padding: 10px 12px; border-radius: 10px; }
+.cx-fila:hover { background: color-mix(in oklab, var(--c, var(--forest)) 5%, transparent); }
+.cx-fila .cx-punto { margin-top: 5px; }
+.cx-fila-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cx-fila-txt b { font-size: 13.5px; font-weight: 600; }
+.cx-fila-txt > span { font-size: 12.5px; color: var(--mute); }
+.cx-fila-acc { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cx-fila.is-pausada { opacity: .65; }
+.cx-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.cx-chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; color: color-mix(in oklab, var(--c) 70%, var(--ink)); background: color-mix(in oklab, var(--c) 11%, transparent); }
+.cx-motivo { font-size: 12.5px; color: color-mix(in oklab, var(--c, var(--clay)) 60%, var(--ink)); margin: 0; }
+.cx-card .cx-motivo { --c: inherit; }
+
+/* ---------- Integraciones ---------- */
+.cx-card.is-verde { --c: var(--forest); }
+.cx-card.is-amarillo { --c: var(--clay); }
+.cx-card.is-rojo { --c: var(--danger); }
+.cx-card h4 { gap: 9px; }
+.cx-vars { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-vars code { font: 500 11.5px/1.4 var(--mono); background: var(--paper-2); padding: 2px 7px; border-radius: 6px; color: var(--ink-2); }
+.cx-vars code.is-falta { background: color-mix(in oklab, var(--danger) 10%, transparent); color: var(--danger); text-decoration: line-through; text-decoration-thickness: 1px; }
+.cx-card-acc { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+.cx-card-acc .form-error { margin: 0; min-height: 0; }
+
+/* ---------- Conectores por persona ---------- */
+.cx-personas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.cx-persona { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 8px; box-shadow: var(--shadow-1); min-width: 0; }
+.cx-persona header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.cx-persona h4 { margin: 0; font-size: 14.5px; font-weight: 600; }
+.cx-persona-n { font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.cx-persona ul { list-style: none; margin: 0; padding: 0; }
+.cx-reg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: start; padding: 10px 0; border-top: 1px solid color-mix(in oklab, var(--line) 70%, transparent); }
+.cx-reg .cx-punto { margin-top: 5px; }
+.cx-reg-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cx-reg-txt b { font-size: 13.5px; font-weight: 600; }
+.cx-reg-txt > span { font-size: 12.5px; color: var(--mute); overflow-wrap: anywhere; }
+.cx-reg-txt .cx-cuenta { color: var(--ink-2); }
+.cx-reg-txt .cx-nota { font-style: normal; color: var(--ink-2); }
+.cx-reg-acc { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cx-reg.is-retirado { opacity: .55; }
+
+/* ---------- Historial ---------- */
+.cx-historial { list-style: none; margin: 0; padding: 6px 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-1); max-height: 420px; overflow-y: auto; }
+.cx-historial li { display: grid; grid-template-columns: 150px 170px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 0; font-size: 12.5px; border-top: 1px solid color-mix(in oklab, var(--line) 70%, transparent); }
+.cx-historial li:first-child { border-top: 0; }
+.cx-historial time { color: var(--mute); font-variant-numeric: tabular-nums; }
+.cx-historial b { font-weight: 600; }
+.cx-historial span { color: var(--ink-2); overflow-wrap: anywhere; }
+.cx-historial small { color: var(--mute); white-space: nowrap; }
+.cx-historial li.cx-vacio { display: block; }
+
+.cx-vacio { margin: 0; padding: 18px 14px; font-size: 13px; color: var(--mute); }
+
+/* ---------- Formularios ---------- */
+.cx-check { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-weight: 400 !important; }
+.cx-check input { width: auto !important; margin: 0; }
+.cx-conectores { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; }
+.cx-conectores legend { font-size: 12.5px; font-weight: 500; color: var(--ink-2); padding: 0 4px; }
+#cx-tarea-conectores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.cx-borrar { color: var(--danger); }
+.cx-borrar:hover { border-color: var(--danger); }
+
+.cx-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 80; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow-1); }
+
+@media (max-width: 900px) {
+  .cx-semaforo { grid-template-columns: auto minmax(0, 1fr); }
+  .cx-sem-cifras { grid-column: 1 / -1; justify-content: flex-start; }
+  .cx-sem-cifras div { text-align: left; }
+  .cx-autos, .cx-personas { grid-template-columns: minmax(0, 1fr); }
+  .cx-historial li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .cx-grupo-head { flex-direction: column; align-items: flex-start; }
+}

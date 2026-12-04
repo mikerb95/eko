@@ -62,6 +62,7 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <button class="subtab" data-tab="gastos">Gastos bancarios</button>
     <button class="subtab" data-tab="provisiones">Provisiones</button>
     <button class="subtab" data-tab="bookssiigo">Books y Siigo</button>
+    <button class="subtab" data-tab="terceros">Terceros</button>
     <button class="subtab" data-tab="soportes">Soportes <span class="count" data-cuenta="soportes">{sinSoporte}</span></button>
     <button class="subtab" data-tab="resumenes">Resúmenes</button>
     <button class="subtab" data-tab="ajustes">Ajustes</button>
@@ -347,6 +348,35 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     </article>
   </section>
 
+  <section id="panel-terceros" class="panel">
+    <p class="fin-intro">Los clientes y proveedores se crean primero en Zoho Books. Aquí se ve quién falta en Siigo, quién no tiene NIT en Books y en qué datos no coinciden los que están en los dos. Crear un tercero en Siigo es lo único que este panel escribe en Siigo, y siempre después de que usted revisa y aprueba exactamente lo que se va a crear.</p>
+    <div id="tr-avisos"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Revisar terceros</h3><p id="tr-ult">Se consulta con este botón, nunca al abrir el panel.</p></div>
+        <button type="button" class="btn-primary btn-sm" id="tr-revisar">Revisar Books y Siigo</button></header>
+      <p class="form-error" id="tr-err"></p>
+    </article>
+    <div class="kpi-grid" id="tr-kpis"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Faltan en Siigo</h3><p>Contactos de Books con NIT o cédula que Siigo no tiene. Prepare cada uno y apruébelo.</p></div></header>
+      <div id="tr-faltan"></div>
+    </article>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Datos que no coinciden</h3><p>Están en los dos pero con otro nombre, correo o teléfono. Solo se avisa: corríjalo donde corresponda.</p></div></header>
+        <div id="tr-diferencias"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Sin NIT en Books</h3><p>No se pueden cruzar. Agrégueles el NIT o la cédula en Books.</p></div></header>
+        <div id="tr-sinid"></div>
+      </article>
+    </div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Creados desde el panel</h3><p>Quién aprobó cada uno y cuándo.</p></div></header>
+      <div id="tr-creados"></div>
+    </article>
+  </section>
+
   <!-- SOPORTES EN WORKDRIVE -->
   <section id="panel-soportes" class="panel">
     <p class="fin-intro">Cada orden de compra o de venta de Books y cada pago a proveedor se soporta con el documento del banco guardado en Zoho WorkDrive. Aquí queda el enlace de cada soporte y lo que falta antes del cierre. El panel no guarda los archivos: estos siguen en WorkDrive.</p>
@@ -492,6 +522,39 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
       </div>
     </div>
 
+    <!-- TERCERO PARA SIIGO -->
+    <div class="drawer" id="tr-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Crear en Siigo</p><h3 id="tr-titulo">Tercero</h3><p class="fin-sub">Revise los datos, mire la tarjeta y apruébela. Nada se envía antes.</p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <form class="drawer-body fin-form" id="tr-form" autocomplete="off">
+          <div class="grid2">
+            <label>Persona<select name="persona"><option value="company">Jurídica (empresa)</option><option value="person">Natural</option></select></label>
+            <label>Tipo de tercero<select name="tipo"><option value="Supplier">Proveedor</option><option value="Customer">Cliente</option><option value="Other">Otro</option></select></label>
+            <label>Tipo de documento<select name="idType"></select></label>
+            <label>Número, sin dígito de verificación<input name="identificacion" inputmode="numeric" required /></label>
+          </div>
+          <label data-si="company">Razón social<input name="razonSocial" maxlength="100" /></label>
+          <div class="grid2" data-si="person">
+            <label>Nombres<input name="nombres" maxlength="100" /></label>
+            <label>Apellidos<input name="apellidos" maxlength="100" /></label>
+          </div>
+          <div class="grid2">
+            <label>Dirección<input name="direccion" maxlength="256" required /></label>
+            <label>Ciudad (código DANE)<input name="ciudad" list="tr-ciudades" inputmode="numeric" maxlength="5" placeholder="11001" required /><datalist id="tr-ciudades"></datalist></label>
+            <label>Correo (opcional)<input type="email" name="correo" /></label>
+            <label>Teléfono (opcional)<input name="telefono" inputmode="numeric" maxlength="10" /></label>
+          </div>
+          <label data-si="company">Persona de contacto (si hay correo)<input name="contacto" maxlength="100" /></label>
+          <div class="fin-tr-tarjeta" id="tr-tarjeta"></div>
+          <div class="drawer-actions"><p class="form-error" id="tr-form-err"></p><button type="submit" class="btn-primary" id="tr-aprobar">Ver la tarjeta</button></div>
+        </form>
+      </div>
+    </div>
+
     <!-- ARCHIVO PARA EL BANCO -->
     <div class="drawer" id="ab-drawer" hidden>
       <div class="drawer-bg" data-close></div>
@@ -576,5 +639,6 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <script src="/admin/finanzas-books.js" type="module"></script>
     <script src="/admin/finanzas-soportes.js" type="module"></script>
     <script src="/admin/finanzas-archivo.js" type="module"></script>
+    <script src="/admin/finanzas-terceros.js" type="module"></script>
   </Fragment>
 </AdminLayout>

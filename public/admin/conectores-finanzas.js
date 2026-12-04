@@ -1,7 +1,7 @@
 // Checklist de pendientes del desarrollo de Finanzas dentro de /admin/conectores.
 // Datos iniciales en window.__PEND_FIN__; los cambios van a
 // /api/admin/finanzas/pendientes, que valida y devuelve el estado completo.
-import { $, $$, esc } from './comun.js'
+import { $, esc } from './comun.js'
 
 const API = '/api/admin/finanzas/pendientes'
 const raiz = $('#cf-pendientes')
