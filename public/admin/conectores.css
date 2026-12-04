@@ -33,6 +33,9 @@
 .cx-sem-cifras dd { margin: 2px 0 0; font: 600 24px/1 var(--font); font-variant-numeric: tabular-nums; }
 .cx-sem-cifras small { font-size: 14px; font-weight: 500; color: var(--mute); }
 
+.cx-semaforo.is-amarillo { --c: var(--clay); }
+.cx-semaforo.is-rojo { --c: var(--danger); }
+
 /* ---------- Encabezados con botón ---------- */
 .cx-grupo-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; max-width: none; }
 .cx-grupo-head > div { max-width: 760px; }

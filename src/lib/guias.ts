@@ -63,6 +63,8 @@ const OB = { pagina: FIN, tab: 'calendario', panel: 'ob-drawer', abrir: '#ob-lis
 const PAGO = { pagina: FIN, tab: 'pagos', panel: 'pago-drawer', abrir: '#pago-list tbody tr', comoLlegar: 'Abra el pago desde la lista de Pagos.' }
 const PROV = { pagina: FIN, tab: 'ppagos', panel: 'pv-drawer', abrir: '#pv-list tbody tr', comoLlegar: 'Abra el proveedor desde «Proveedores y cuentas».' }
 const PPAGO = { pagina: FIN, tab: 'ppagos', panel: 'pp-drawer', abrir: '#pp-list tbody tr', comoLlegar: 'Abra el pago desde la lista de Pagos de esta pestaña.' }
+const ARCHIVO = { pagina: FIN, tab: 'ppagos', panel: 'ab-drawer', abrir: '#ab-nuevo', comoLlegar: 'Toque «Armar archivo» en la tarjeta Archivo para el banco.' }
+const TERCERO = { pagina: FIN, tab: 'terceros', panel: 'tr-drawer', abrir: '#tr-faltan [data-preparar]', comoLlegar: 'Toque «Preparar» en un tercero de la lista Faltan en Siigo.' }
 
 export const GUIAS: readonly Guia[] = [
   // ---------------------------------------------------------------- arranque
@@ -269,6 +271,21 @@ export const GUIAS: readonly Guia[] = [
     ],
   },
   {
+    id: 'archivo-banco',
+    titulo: 'Armar el archivo de pagos para el banco',
+    resumen: 'Con los pagos aprobados, el Excel para el Conversor PAB de Bancolombia, en vez de pagar uno por uno.',
+    icono: 'banco',
+    roles: PREPARAN,
+    pasos: [
+      { pagina: FIN, tab: 'ppagos', objetivo: '#ab-nuevo', titulo: 'Armar archivo', escena: 'tocar', tocar: true, texto: 'En la tarjeta Archivo para el banco, toque «Armar archivo». Solo entran pagos que Gerencia ya aprobó.' },
+      { ...ARCHIVO, objetivo: '#ab-form label:has([name=cuenta_origen_id])', titulo: 'La cuenta de origen', escena: 'elegir', texto: 'Elija de qué cuenta sale la plata. Por ahora solo Bancolombia: el formato de Banco de Bogotá no es público.' },
+      { ...ARCHIVO, objetivo: '#ab-form label:has([name=cuenta_completa])', titulo: 'El número completo', escena: 'escribir', ejemplo: '00123457788', texto: 'Escriba el número completo de esa cuenta. No se guarda, y debe terminar en los últimos 4 dígitos registrados.' },
+      { ...ARCHIVO, objetivo: '#ab-pagos', comoLlegar: 'Elija una cuenta con pagos aprobados.', titulo: 'Los pagos', escena: 'revisar', texto: 'Desmarque los que no van. Los que no se pueden incluir dicen por qué, por ejemplo una cuenta destino que ya no está verificada.' },
+      { ...ARCHIVO, objetivo: '#ab-form [type=submit]', titulo: 'Arme y descargue', escena: 'tocar', tocar: true, texto: 'Toque «Armar y descargar». Pase el Excel por el Conversor PAB de Bancolombia, súbalo a la Sucursal Virtual y autorícelo con su token.' },
+      { pagina: FIN, tab: 'ppagos', objetivo: '#ab-list', titulo: 'Después de pagar', escena: 'leer', texto: 'El archivo queda aquí. Cuando el banco pague, registre cada pago con su comprobante, como siempre. Si algo cambió, anule el archivo y arme otro.' },
+    ],
+  },
+  {
     id: 'tope-proveedores',
     titulo: 'Cambiar el tope de pagos a proveedores',
     resumen: 'Desde qué valor un pago exige factura adjunta y verificación en Siigo.',
@@ -364,6 +381,21 @@ export const GUIAS: readonly Guia[] = [
       { pagina: FIN, tab: 'bookssiigo', objetivo: '#bs-list', titulo: 'Las diferencias', escena: 'filtrar', texto: 'Primero lo que falta registrar en Siigo, con los días que lleva. Use los filtros para ver solo un tipo.' },
       { pagina: FIN, tab: 'bookssiigo', objetivo: '#bs-novedades', titulo: 'Distinto a lo de siempre', escena: 'revisar', texto: 'Compras con otra cuenta, otras retenciones u otro centro de costo que las anteriores del mismo proveedor. Puede ser un error de registro.' },
       { pagina: FIN, tab: 'bookssiigo', objetivo: '#bs-correo label:has([name=correo])', titulo: 'La contadora', escena: 'correo', texto: 'Con su correo aquí, al terminar cada cruce le llega lo que debe revisar. Cada cosa se le avisa una sola vez.' },
+    ],
+  },
+  {
+    id: 'terceros-siigo',
+    titulo: 'Crear en Siigo los terceros de Books',
+    resumen: 'Ver quién falta en Siigo y crearlo después de revisar y aprobar la tarjeta.',
+    icono: 'proveedor',
+    roles: TODOS,
+    pasos: [
+      { pagina: FIN, tab: 'terceros', objetivo: '#tr-revisar', roles: PREPARAN, titulo: 'Revise', escena: 'tocar', tocar: true, texto: 'Toque «Revisar Books y Siigo». Compara los contactos de Books con los terceros de Siigo por NIT o cédula.' },
+      { pagina: FIN, tab: 'terceros', objetivo: '#tr-kpis', titulo: 'El resultado', escena: 'leer', texto: 'Cuántos faltan en Siigo, cuántos tienen datos distintos y cuántos no tienen NIT en Books.' },
+      { pagina: FIN, tab: 'terceros', objetivo: '#tr-faltan', titulo: 'Faltan en Siigo', escena: 'tocar', roles: PREPARAN, tocar: true, texto: 'Toque «Preparar» en el tercero que va a crear.' },
+      { ...TERCERO, roles: PREPARAN, objetivo: '#tr-form label:has([name=ciudad])', titulo: 'Complete los datos', escena: 'escribir', ejemplo: '11001', texto: 'Revise lo que vino de Books. Siigo exige dirección y el código DANE de la ciudad: 11001 es Bogotá.' },
+      { ...TERCERO, roles: PREPARAN, objetivo: '#tr-aprobar', titulo: 'Mire la tarjeta', escena: 'tocar', tocar: true, texto: 'Toque «Ver la tarjeta»: muestra lo que hay en Siigo y lo que quedaría. Si está bien, toque «Aprobar y crear en Siigo». Nada se envía antes.' },
+      { pagina: FIN, tab: 'terceros', objetivo: '#tr-diferencias', titulo: 'Datos distintos', escena: 'revisar', texto: 'Terceros con otro nombre, correo o teléfono en Books y en Siigo. Solo se avisa: corríjalo donde corresponda.' },
     ],
   },
   {

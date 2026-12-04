@@ -358,8 +358,8 @@
 .tl-on .prx-areas ul { grid-template-columns: 1fr 1fr; gap: 14px; }
 .prx-areas li { background: #fff; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
 .prx-areas b { font: 600 .66em/1.1 var(--font-display); color: var(--c-deep); }
-.prx-areas span { font-size: .5em; line-height: 1.35; color: var(--ink-2, #1A2B37); }
-.prx-traer { background: var(--c-ink, #0E1C26); color: var(--paper, #EDEBEB); border-radius: 20px; padding: 24px 26px; }
+.prx-areas span { font-size: .5em; line-height: 1.35; color: var(--tinta); }
+.prx-traer { background: var(--tinta); color: var(--papel); border-radius: 20px; padding: 24px 26px; }
 .prx-traer .prx-rot { color: #6fd2c9; }
 .prx-traer ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .prx-traer li { display: flex; gap: 14px; align-items: baseline; font: 600 .66em/1.25 var(--font-display); }
