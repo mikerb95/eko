@@ -64,6 +64,8 @@ const irA = (tab) => {
   if (!t) return
   $$('.subtabs .subtab').forEach((x) => x.classList.toggle('is-active', x === t))
   $$('.panel').forEach((x) => x.classList.toggle('is-active', x.id === 'panel-' + tab))
+  // La vista simple del rol finanzas (finanzas-simple.js) agrupa los paneles por tarea.
+  window.FIN_SIMPLE?.(tab)
 }
 $$('.subtab[data-tab]').forEach((t) => t.addEventListener('click', () => irA(t.dataset.tab)))
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir]'); if (b) irA(b.dataset.ir) })
@@ -782,7 +784,7 @@ async function recargar() {
   const r = await res.json().catch(() => null)
   if (res.ok && r) { E = r; renderTodo() }
 }
-window.FIN = { estado: () => E, enviar, subir, recargar, irA, conBoton, confirmar, avisoOk, avisoError, chequeosHtml, pesos, soloDigitos, opciones, alRepintar: (f) => ganchos.push(f) }
+window.FIN = { estado: () => E, enviar, subir, recargar, irA, conBoton, confirmar, avisoOk, avisoError, chequeosHtml, pesos, soloDigitos, opciones, alRepintar: (f) => ganchos.push(f), abrirOb, abrirPago }
 renderTodo()
 // Gerencia entra a revisar pagos; Finanzas, al calendario.
 if (E.sesion.rol === 'gerencia' && E.pagos.some((p) => p.estado === 'por_aprobar')) { irA('pagos') }

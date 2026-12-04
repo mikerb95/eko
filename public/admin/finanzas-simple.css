@@ -1,0 +1,140 @@
+/* Vista simple de Finanzas (rol finanzas). Ver public/admin/finanzas-simple.js.
+   Mismo sistema del panel: punto o tinte de color para el énfasis, sombra suave,
+   nunca franjas de acento a la izquierda. */
+
+/* ---------- Qué se ve y qué no ---------- */
+.fin-simple .subtabs,
+.fin-simple .fin-intro,
+.fin-simple .panel-head .panel-sub,
+.fin-simple [data-avanzado] { display: none !important; }
+.fin-simple .panel { display: none !important; }
+.fin-simple .panel.en-grupo { display: block !important; }
+.fin-simple .panel.en-grupo ~ .panel.en-grupo { margin-top: 34px; }
+.fs-titulo { margin: 0 0 12px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
+
+/* ---------- Navegación por tarea ---------- */
+.fs-nav {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 6px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+}
+.fs-nav button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  font: 500 15px var(--font); color: var(--ink-2); background: transparent; border: 0; border-radius: 10px; cursor: pointer;
+}
+.fs-nav button:hover { background: color-mix(in oklab, var(--deep) 8%, transparent); color: var(--ink); }
+.fs-nav button.is-active { background: var(--deep); color: #fff; font-weight: 600; }
+.fs-cuenta {
+  min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px;
+  display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--clay);
+}
+.fs-cuenta.es-rojo { background: var(--danger); }
+.fs-nav button.is-active .fs-cuenta { background: rgba(255, 255, 255, .28); }
+.fs-cuenta[hidden] { display: none; }
+
+/* ---------- Tarjetas ---------- */
+.fs-card {
+  background: var(--paper); border: 1px solid #e3e7e5; border-radius: 16px; padding: 22px; min-width: 0; box-sizing: border-box;
+  box-shadow: 0 1px 2px rgba(16, 40, 36, .04), 0 8px 24px rgba(16, 40, 36, .05);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.fs-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fs-card-head h3 { margin: 0; font-size: 17px; font-weight: 650; }
+.fs-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.fs-ancha { grid-column: span 2; }
+@media (max-width: 1100px) { .fs-rejilla { grid-template-columns: minmax(0, 1fr); } .fs-ancha { grid-column: auto; } }
+.fs-nota { margin: 0; font-size: 13px; color: var(--mute); }
+
+.fs-btn, .fs-btn2 {
+  font: 600 14px var(--font); min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer; white-space: nowrap; flex: none;
+}
+.fs-btn { background: var(--deep); color: #fff; border: 0; }
+.fs-btn:hover { background: var(--deep-2); }
+.fs-btn-rojo { background: #c23a30; }
+.fs-btn-rojo:hover { background: #a8322a; }
+.fs-btn2 { background: var(--paper); color: var(--ink); border: 1px solid #cfd6d3; }
+.fs-btn2:hover { background: #eef3f1; }
+.fs-btn-sm { min-height: 36px; font-size: 13px; padding: 0 12px; }
+
+/* ---------- Estado de hoy ---------- */
+.fs-hero { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 28px; padding: 26px; }
+.fs-hero-estado { flex: 1 1 240px; display: flex; flex-direction: column; gap: 12px; }
+.fs-hero-estado h2 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+.fs-hero-estado p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.fs-anillo {
+  --c: var(--deep); width: 120px; height: 120px; border-radius: 50%; box-sizing: border-box;
+  border: 12px solid var(--c); display: grid; place-content: center; text-align: center; color: var(--c);
+  background: color-mix(in oklab, var(--c) 7%, var(--paper));
+}
+.fs-anillo b { font-size: 38px; line-height: 1; font-weight: 700; color: var(--ink); }
+.fs-anillo span { font-size: 12.5px; color: var(--ink-2); }
+.fs-anillo.a-rojo { --c: var(--danger); }
+.fs-anillo.a-naranja { --c: var(--clay); }
+.fs-anillo.a-azul { --c: #2f80c9; }
+.fs-anillo.a-verde { --c: var(--forest); }
+
+.fs-tareas { flex: 2 1 460px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fs-tarea { --c: var(--clay); display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: color-mix(in oklab, var(--c) 10%, var(--paper)); }
+.fs-tarea.t-rojo { --c: var(--danger); }
+.fs-tarea.t-azul { --c: #2f80c9; }
+.fs-tarea-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; }
+.fs-tarea-txt { flex: 1; min-width: 0; }
+.fs-tarea-txt b { display: block; font-size: 15px; }
+.fs-tarea-txt span { display: block; font-size: 13.5px; color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
+.fs-resto { font-size: 13.5px; color: var(--mute); padding: 4px 4px 0; }
+@media (max-width: 560px) { .fs-tarea { flex-wrap: wrap; } .fs-tarea .fs-btn, .fs-tarea .fs-btn2 { width: 100%; } }
+
+/* ---------- Calendario de 30 días ---------- */
+.fs-dias-caja { overflow-x: auto; }
+.fs-dias { display: grid; grid-template-columns: repeat(30, minmax(22px, 1fr)); gap: 3px; min-width: 720px; }
+.fs-dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 8px; background: #f8faf9; }
+.fs-dia span { font-size: 10.5px; color: var(--mute); }
+.fs-dia b { font-size: 13px; font-weight: 600; }
+.fs-dia i { width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+.fs-dia.es-finde { background: #f1f3f2; color: #7c8682; }
+.fs-dia.es-hoy { background: var(--ink); color: #fff; }
+.fs-dia.es-hoy span { color: rgba(255, 255, 255, .7); }
+.fs-eventos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.fs-eventos li { --c: var(--deep); padding: 12px 14px; border-radius: 12px; background: color-mix(in oklab, var(--c) 7%, var(--paper)); }
+.fs-eventos li.es-rojo { --c: var(--danger); }
+.fs-eventos li.es-legal { --c: #8b5cf6; }
+.fs-ev-fecha { display: block; font-size: 12.5px; font-weight: 600; color: color-mix(in oklab, var(--c) 75%, var(--ink)); }
+.fs-eventos b { display: block; margin-top: 2px; }
+.fs-ev-valor { font-size: 14px; color: var(--ink-2); }
+
+/* ---------- Caja, etapas y dona ---------- */
+.fs-respuesta { display: flex; align-items: center; gap: 10px; }
+.fs-respuesta > span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--forest); flex: none; }
+.fs-respuesta.no > span { background: var(--danger); }
+.fs-respuesta b { display: block; font-size: 22px; color: #2f7a42; line-height: 1.2; }
+.fs-respuesta.no b { color: #b3342b; }
+.fs-respuesta small { display: block; font-size: 13.5px; color: var(--ink-2); }
+.fs-barra { display: flex; height: 18px; border-radius: 999px; overflow: hidden; gap: 2px; background: #eef1f0; }
+.fs-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; flex: 1; min-width: 150px; }
+.fs-leyenda li { display: flex; justify-content: space-between; gap: 10px; }
+.fs-leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+.fs-leyenda b { font-weight: 600; white-space: nowrap; }
+.fs-leyenda .fs-total { padding-top: 7px; border-top: 1px solid var(--line); }
+.fs-leyenda .fs-total b { font-weight: 700; }
+
+.fs-etapas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.fs-etapa { padding: 16px; border-radius: 12px; background: #f1f5f4; display: flex; flex-direction: column; }
+.fs-etapa span { font-size: 13px; color: var(--ink-2); }
+.fs-etapa b { font-size: 28px; line-height: 1.2; }
+.fs-etapa small { font-size: 13.5px; color: var(--ink-2); }
+.fs-etapa.es-suya { background: var(--deep); }
+.fs-etapa.es-suya span, .fs-etapa.es-suya b, .fs-etapa.es-suya small { color: #fff; }
+.fs-etapa.es-suya span { font-weight: 600; }
+.fs-etapa.es-hecho { background: #eaf5ec; }
+.fs-etapa.es-hecho span, .fs-etapa.es-hecho b, .fs-etapa.es-hecho small { color: #2f7a42; }
+.fs-etapa.es-devuelto { background: #fdf3e3; }
+.fs-etapa.es-devuelto span, .fs-etapa.es-devuelto small { color: #8a5206; }
+
+.fs-dona-fila { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.fs-dona { position: relative; width: 120px; height: 120px; flex: none; display: grid; place-items: center; }
+.fs-dona svg { position: absolute; inset: 0; }
+.fs-dona b { position: relative; font-size: 15px; }
+
+.fs-vacio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 8px; color: var(--deep); }
+.fs-vacio b { color: var(--ink); font-size: 15px; }
+.fs-vacio span { color: var(--ink-2); font-size: 14px; max-width: 300px; }
+.fs-vacio .fs-btn { margin-top: 6px; }

@@ -56,6 +56,7 @@ function iniciar() {
       else b.removeAttribute('aria-current')
     })
     if (actual === 'inicio') pintarInicio()
+    else cuentas(tareas())
   }
   window.FIN_SIMPLE = mostrar
   nav.addEventListener('click', (e) => {

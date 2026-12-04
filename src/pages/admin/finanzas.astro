@@ -36,7 +36,7 @@ const difAbiertas = estado ? estado.control.dian.diferencias.filter((d) => d.est
 const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === estado!.hoy.slice(0, 7)).length : 0
 ---
 
-<AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css']} cuentas={cuentas}>
+<AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css', ...(role === 'finanzas' ? ['/admin/finanzas-simple.css'] : [])]} cuentas={cuentas}>
   <Fragment slot="avisos">
     {errorCarga && <div class="banner-error">{errorCarga}</div>}
   </Fragment>
@@ -67,6 +67,17 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <button class="subtab" data-tab="resumenes">Resúmenes</button>
     <button class="subtab" data-tab="ajustes">Ajustes</button>
   </nav>
+
+  {role === 'finanzas' && (
+    <nav class="fs-nav" id="fin-nav-simple" aria-label="Secciones de Finanzas">
+      <button type="button" data-grupo="inicio">Inicio <span class="fs-cuenta" hidden></span></button>
+      <button type="button" data-grupo="impuestos">Impuestos <span class="fs-cuenta" hidden></span></button>
+      <button type="button" data-grupo="proveedores">Proveedores <span class="fs-cuenta" hidden></span></button>
+      <button type="button" data-grupo="bancos">Bancos y caja <span class="fs-cuenta" hidden></span></button>
+      <button type="button" data-grupo="revisiones">Revisiones <span class="fs-cuenta" hidden></span></button>
+    </nav>
+    <section id="panel-inicio" class="panel" aria-label="Inicio de Finanzas"></section>
+  )}
 
   <!-- CALENDARIO -->
   <section id="panel-calendario" class="panel is-active">
@@ -254,7 +265,7 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
         <div id="gs-totales"></div>
       </article>
     </div>
-    <article class="dash-card">
+    <article class="dash-card" data-avanzado>
       <header class="dash-head"><div><h3>Gastos bancarios</h3><p>Del mes elegido. Puede cambiar el tipo de uno: las reglas ya no lo tocan.</p></div></header>
       <div class="toolbar">
         <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="gs-q" placeholder="Buscar en la descripción" aria-label="Buscar gastos" /></label>
@@ -262,12 +273,12 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
       </div>
       <div id="gs-list"></div>
     </article>
-    <article class="dash-card">
+    <article class="dash-card" data-avanzado>
       <header class="dash-head"><div><h3>Salidas sin clasificar</h3><p>Últimos 120 días. Si alguna es un gasto bancario, clasifíquela o cree una regla.</p></div></header>
       <div id="gs-sin"></div>
     </article>
     <div class="dash-grid">
-      <article class="dash-card">
+      <article class="dash-card" data-avanzado>
         <header class="dash-head"><div><h3>Reglas</h3><p>Gana la primera que aplique, en orden. Cambiar una regla reclasifica todo lo que no se clasificó a mano.</p></div>
           <button type="button" class="btn-ghost btn-sm" id="gr-nueva" hidden>+ Regla</button></header>
         <div id="gr-list"></div>
@@ -294,11 +305,11 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
         <div id="pv2-proximos"></div>
       </article>
     </div>
-    <article class="dash-card">
+    <article class="dash-card" data-avanzado>
       <header class="dash-head"><div><h3 id="pv2-mes-titulo">Provisión del mes</h3><p id="pv2-mes-sub"></p></div></header>
       <div id="pv2-detalle"></div>
     </article>
-    <article class="dash-card">
+    <article class="dash-card" data-avanzado>
       <header class="dash-head"><div><h3>Parámetros de nómina</h3><p>Salario mínimo, auxilio de transporte y aportes. Confírmelos con la contadora cada año.</p></div></header>
       <form id="pv2-param" class="fin-form"></form>
     </article>
@@ -640,5 +651,6 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <script src="/admin/finanzas-soportes.js" type="module"></script>
     <script src="/admin/finanzas-archivo.js" type="module"></script>
     <script src="/admin/finanzas-terceros.js" type="module"></script>
+    {role === 'finanzas' && <script src="/admin/finanzas-simple.js" type="module"></script>}
   </Fragment>
 </AdminLayout>
