@@ -64,13 +64,13 @@ function tarjetaHtml(i) {
         ${i.aviso ? `<p class="en-aviso">${ico('aviso', 16)}<span>${esc(i.aviso)}</span></p>` : ''}
         ${archivos}
         ${E.puedeSubir && !i.noAplica ? `
+        <label class="en-nota">Nota para Mike, si hace falta aclarar algo (opcional)<input type="text" maxlength="500" data-nota="${i.id}" placeholder="Por ejemplo: es el extracto de octubre" /></label>
         <label class="en-zona${sub ? ' is-subiendo' : ''}" data-zona="${i.id}">
           <input type="file" multiple accept="${i.formatos.map((f) => '.' + f).join(',')}" data-input="${i.id}" ${sub ? 'disabled' : ''} />
           <span class="en-zona-ico">${ico('subir', 26)}</span>
           <b>${sub ? esc(sub) : i.esperados > 1 ? `Arrastre aquí los ${i.esperados} archivos o toque para elegirlos` : 'Arrastre aquí el archivo o toque para elegirlo'}</b>
           <small>${i.formatos.map((f) => f.toUpperCase()).join(', ')} · hasta 4 MB cada uno</small>
-        </label>
-        <label class="en-nota">Nota para Mike (opcional)<input type="text" maxlength="500" data-nota="${i.id}" placeholder="Por ejemplo: es el extracto de octubre" /></label>` : ''}
+        </label>` : ''}
         ${err ? `<p class="en-error" role="alert">${esc(err)}</p>` : ''}
       </div>` : ''
   return `

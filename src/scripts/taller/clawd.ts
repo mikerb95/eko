@@ -1073,7 +1073,7 @@ export function papelPortada(escena: HTMLElement, api: Api): void {
 }
 
 /**
- * Votaciones: le cuenta al presentador cuántos respondieron de los que hay en
+ * Votaciones: le cuenta al presentador cuántos respondieron todo de los que hay en
  * la sala y salta cuando ya respondieron todos (ya se puede avanzar). Solo con
  * la cuenta admin, que es la que ve los resultados en vivo. Los resultados
  * llegan con el evento `tl:resultados` que emite el sondeo de la escena.
@@ -1089,15 +1089,18 @@ export function papelVotos(escena: HTMLElement, api: Api): void {
     if (personas >= sala) {
       if (todos) return
       todos = true
-      c.decir('Respondieron todos', { tipo: 'ok' })
+      c.decir('Terminaron todos', { tipo: 'ok' })
       c.saltar({ brazos: true, saludo: true })
       return
     }
     todos = false
-    c.decir(`${personas} de ${sala} respondieron`)
+    c.decir(`${personas} de ${sala} terminaron`)
   }
   const alResultados = (ev: Event) => {
-    personas = Number((ev as CustomEvent).detail?.personas) || 0
+    // Cuenta a quien ya respondió todas las preguntas, no a quien solo empezó:
+    // en una votación de varias preguntas, "respondieron todos" es que terminaron.
+    const d = (ev as CustomEvent).detail
+    personas = Number(d?.completas ?? d?.personas) || 0
     pintar()
   }
   escena.addEventListener('tl:resultados', alResultados)

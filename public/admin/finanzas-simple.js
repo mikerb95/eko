@@ -109,6 +109,11 @@ function iniciar() {
     const mes = e.hoy.slice(0, 7)
     const sinSoporte = e.soportesWd ? e.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === mes).length : 0
     if (sinSoporte) t.push({ grupo: 'revisiones', tono: 'naranja', prio: 5, icono: 'clip', titulo: `${sinSoporte} documento${sinSoporte === 1 ? '' : 's'} del mes sin soporte`, sub: 'Pegue el enlace del comprobante en WorkDrive', boton: 'Completar', ir: () => F.irA('soportes') })
+    const conc = e.caja?.conciliacion
+    const sinPareja = conc ? (conc.movimientos || []).filter((m) => !m.conciliado).length : 0
+    if (sinPareja) t.push({ grupo: 'bancos', tono: 'naranja', prio: 4, icono: 'banco', titulo: `${sinPareja} movimiento${sinPareja === 1 ? '' : 's'} del banco sin conciliar`, sub: 'Dígale al panel a qué pago o cobro corresponde cada uno', boton: 'Conciliar', ir: () => F.irA('conciliacion') })
+    const sinBanco = conc ? (conc.registrosSinMov || []).length : 0
+    if (sinBanco) t.push({ grupo: 'bancos', tono: 'naranja', prio: 4, icono: 'lista', titulo: `${sinBanco} pago${sinBanco === 1 ? '' : 's'} marcado${sinBanco === 1 ? '' : 's'} como pagado${sinBanco === 1 ? '' : 's'} que no aparece${sinBanco === 1 ? '' : 'n'} en el banco`, sub: 'Revise si salieron de verdad o si falta subir el extracto', boton: 'Revisar', ir: () => F.irA('conciliacion') })
     const caja = c?.provisiones?.caja
     if (caja && caja.alcanza === false) t.push({ grupo: 'bancos', tono: 'rojo', prio: 1, icono: 'caja', titulo: 'La caja no alcanza', sub: `Faltan ${pesos(-caja.diferencia)} para cubrir lo comprometido`, boton: 'Ver la caja', ir: () => F.irA('provisiones') })
     else if (caja && (caja.saldo == null || caja.saldoViejo)) t.push({ grupo: 'bancos', tono: 'naranja', prio: 5, icono: 'caja', titulo: caja.saldo == null ? 'Registre el saldo en bancos' : 'El saldo en bancos tiene más de una semana', sub: 'Con el saldo al día el panel le dice si alcanza la caja', boton: 'Registrar saldo', ir: () => F.irA('provisiones') })

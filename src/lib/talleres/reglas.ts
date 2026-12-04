@@ -51,6 +51,8 @@ export interface FilaVoto {
 export interface Conteo {
   /** Personas distintas que respondieron al menos una pregunta. */
   personas: number
+  /** Personas que ya respondieron todas las preguntas de la interacción. */
+  completas: number
   preguntas: Record<string, { total: number; opciones: Record<string, number> }>
 }
 
@@ -59,15 +61,18 @@ export function contarVotos(i: Interaccion, filas: FilaVoto[]): Conteo {
   for (const p of i.preguntas) {
     preguntas[p.id] = { total: 0, opciones: Object.fromEntries(p.opciones.map((o) => [o.id, 0])) }
   }
-  const personas = new Set<number>()
+  const personas = new Map<number, Set<string>>()
   for (const f of filas) {
     const c = preguntas[f.pregunta]
     if (!c || !(f.valor in c.opciones)) continue
     c.opciones[f.valor]!++
     c.total++
-    personas.add(f.usuario_id)
+    const suyas = personas.get(f.usuario_id) ?? new Set<string>()
+    suyas.add(f.pregunta)
+    personas.set(f.usuario_id, suyas)
   }
-  return { personas: personas.size, preguntas }
+  const completas = [...personas.values()].filter((x) => x.size >= i.preguntas.length).length
+  return { personas: personas.size, completas, preguntas }
 }
 
 export interface Puntaje {

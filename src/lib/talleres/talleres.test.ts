@@ -139,6 +139,10 @@ test('contar y puntuar', () => {
   ]
   const c = contarVotos(i, filas)
   assert.equal(c.personas, 2)
+  // Nadie respondió las cinco preguntas de la evaluación: nadie terminó.
+  assert.equal(c.completas, 0)
+  const una = { ...i, preguntas: i.preguntas.slice(0, 2) }
+  assert.equal(contarVotos(una, filas).completas, 1)
   assert.equal(c.preguntas.e1!.total, 2)
   assert.equal(c.preguntas.e1!.opciones.b, 1)
   const p = puntaje(i, filas)

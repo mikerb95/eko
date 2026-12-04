@@ -90,6 +90,8 @@ export const PENDIENTES: readonly Pendiente[] = [
   { id: 'pru-provisiones', grupo: 'pruebas', titulo: 'Provisiones de un mes comparadas con la nómina de Siigo Nómina', para: 'Confirmar que el cálculo del panel coincide con lo liquidado.', quien: 'Contadora', modulos: ['C4'] },
   { id: 'pru-workdrive', grupo: 'pruebas', titulo: 'Carpeta del mes creada en WorkDrive y enlace de un soporte abierto desde el panel', para: 'Confirmar que los soportes quedan en el lugar correcto.', quien: 'Finanzas de Ekosolv', modulos: ['A4'] },
   { id: 'pru-tercero', grupo: 'pruebas', titulo: 'Un tercero de prueba creado en Siigo desde el panel', para: 'Revisarlo con la contadora antes de crear proveedores reales.', quien: 'Contadora', modulos: ['B2'] },
+  { id: 'pru-conciliacion', grupo: 'pruebas', titulo: 'Primera conciliación real: un mes completo de extractos de los 2 bancos, con Siigo y Books conectados', para: 'Ver qué tan bien empareja el panel con datos reales y ajustar los nombres de campos de los egresos de Siigo y los cobros de Books, que no se han probado contra las cuentas reales.', quien: 'Finanzas de Ekosolv', modulos: ['C1'] },
+  { id: 'pru-flujo', grupo: 'pruebas', titulo: 'Revisar la proyección del flujo de caja contra lo que Finanzas ya sabe que viene', para: 'Confirmar que entran las facturas por cobrar y por pagar correctas y que la nómina y la planilla estimadas se parecen a las reales; si no, corregir los parámetros.', quien: 'Finanzas de Ekosolv', modulos: ['C3'] },
 ]
 
 export interface MarcaPendiente {
