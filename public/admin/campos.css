@@ -103,3 +103,12 @@
 .crm input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .crm input[type="number"]::-webkit-inner-spin-button, .crm input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .crm input[type="checkbox"], .crm input[type="radio"] { accent-color: var(--deep); width: 17px; height: 17px; cursor: pointer; }
+
+/* En celular, los filtros de la cabecera de una tarjeta bajan a su propia fila. */
+@media (max-width: 600px) {
+  .crm .dash-head:has(> .fin-inline) { flex-wrap: wrap; }
+  .crm .dash-head > .fin-inline { flex: 1 1 100%; flex-wrap: wrap; }
+  .crm .fin-inline > .cp-campo { flex: 1 1 150px; }
+  .crm .fin-inline > .cp-mes, .crm .fin-inline > .cp-fecha { flex: 1 1 180px; }
+  .crm .dash-head > .cp-campo { width: 100%; }
+}
