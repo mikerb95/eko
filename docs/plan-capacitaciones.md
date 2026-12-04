@@ -64,8 +64,8 @@ Crear `src/lib/talleres/tallerN.ts` con la misma forma (bloques, escenas, intera
 | Tres modelos | 14 | `modelos` (Opus, Sonnet, Haiku con medidas animadas), `carrera` (la misma petición a los tres a la vez, en vivo), votación "¿a cuál se lo mandaría?" |
 | Skills, conectores y plugins | 26 | `orbita` (las cuatro piezas), `skill` (SKILL.md por dentro, cómo la elige, sin y con), `enchufe` (sin conector usted es el cable; MCP; permisos), `plugin` (la caja), votación de clasificar |
 | Tareas automatizadas | 12 | `reloj` (tarea programada de Cowork, corre en la nube), `flujo` (regla de Zoho contra Claude) |
-| Práctica | 165 | `consigna`, `retos` (80), `retos` (80), sin descanso |
-| Cierre | 15 | `muestra` (avance del grupo), sigue, cierre |
+| Práctica | 155 | `consigna`, `retos` (80), `retos` (70), sin descanso |
+| Cierre | 25 | `muestra` (avance del grupo), `proxima` (capacitación 3: "Del encargo al entregable", un entregable por área y qué traer), sigue, cierre |
 
 - **Carrera en vivo** (`correrModelo` en motorIA.ts): Opus 5.5, Sonnet 5.5 y Haiku 5.5 con esfuerzo bajo, cada uno suma su costo real al tope diario (unos 3 centavos de dólar por carrera). Se lanza con el botón del proyector o "Correr la carrera" del presentador (orden `correr`). Si un modelo falla, sale su respuesta guardada con tiempo de referencia, marcada como tal.
 - **Retos** (`retos2.ts`): cinco (modelo, usar la skill de su área, crear una skill, skill + conector Zoho, tarea programada), cada uno con pasos, petición de ejemplo por área y plan B. El celular los muestra en las escenas `consigna` y `retos`, con el caso que trajo (una línea) y "Marcar como hecho" (tabla `ac_taller_avance`).
@@ -89,4 +89,5 @@ Crear `src/lib/talleres/tallerN.ts` con la misma forma (bloques, escenas, intera
 - Reemplazar el contenido marcado como provisional con material real de Ekosolv: el auto de la demo, las citas de "verdad o alucinación", los casos del semáforo y el certificado del anonimizador. Verificar las citas normativas antes de la sesión.
 - Probar la demo con IA real en producción (en local usa el modelo simulado y muestra la respuesta guardada).
 - Contenido de las capacitaciones 2, 3 y 4 cuando lleguen los documentos de cada área.
+- Capacitación 3 (propuesta aceptada por Mike, 2026-12-04): "Del encargo al entregable". Apertura con lo que falló en la semana, pulir la skill en vivo, Claude in Chrome en los portales (DIAN, Hacienda, VITAL, ANLA, CAR) y práctica de un entregable completo por área con acompañamiento de 15 minutos. Ya se anuncia en la escena `proxima` de la 2. Confirmar antes si los PC dejan instalar la extensión de Chrome. La 4 quedaría para plugins por área y medir el tiempo ahorrado (sin prometer).
 - Práctica de Zoho y PC vinculado: pendientes en `docs/ideas-talleres.md` (capturas reales de autorización y permisos, habilitar en el plan Team).
