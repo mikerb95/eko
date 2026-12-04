@@ -55,7 +55,8 @@ function iniciar() {
       if (on) b.setAttribute('aria-current', 'page')
       else b.removeAttribute('aria-current')
     })
-    if (actual === 'inicio') pintarInicio()
+    // En Inicio ninguna pestaña vieja queda activa: así la guía sabe que debe llevar a la suya.
+    if (actual === 'inicio') { $$('.subtabs .subtab').forEach((x) => x.classList.remove('is-active')); pintarInicio() }
     else cuentas(tareas())
   }
   window.FIN_SIMPLE = mostrar

@@ -352,7 +352,7 @@ export const GUIAS: readonly Guia[] = [
       { pagina: FIN, tab: 'gastos', objetivo: '#gx-form label:has([name=archivo])', roles: PREPARAN, titulo: 'El extracto', escena: 'subir', texto: 'El Excel o CSV que descarga del portal empresarial del banco.' },
       { pagina: FIN, tab: 'gastos', objetivo: '#gx-form [type=submit]', roles: PREPARAN, titulo: 'Revíselo', escena: 'tocar', tocar: true, texto: 'Toque «Revisar el extracto». Primero ve qué se leyó; nada se guarda hasta que lo confirme.' },
       { pagina: FIN, tab: 'gastos', objetivo: '#gs-totales', titulo: 'Los totales', escena: 'leer', texto: 'Lo que se fue en gastos bancarios en el mes, por tipo, y el acumulado del año.' },
-      { pagina: FIN, tab: 'gastos', objetivo: '#gr-list', titulo: 'Las reglas', escena: 'revisar', texto: 'Así se reconoce cada gasto en la descripción del extracto. Si aparece una salida sin clasificar que es un gasto bancario, Finanzas puede crear una regla.' },
+      { pagina: FIN, tab: 'gastos', objetivo: '#gr-list', roles: AUTORIZAN, titulo: 'Las reglas', escena: 'revisar', texto: 'Así se reconoce cada gasto en la descripción del extracto. Si aparece una salida sin clasificar que es un gasto bancario, Finanzas puede crear una regla.' },
     ],
   },
   {
@@ -362,10 +362,10 @@ export const GUIAS: readonly Guia[] = [
     icono: 'cuenta',
     roles: TODOS,
     pasos: [
-      { pagina: FIN, tab: 'provisiones', objetivo: '#pv2-kpis', titulo: 'El resumen', escena: 'leer', texto: 'La provisión del mes, los aportes, lo causado sin pagar y la caja que queda después de los compromisos.' },
+      { pagina: FIN, tab: 'provisiones', objetivo: '#pv2-kpis', roles: AUTORIZAN, titulo: 'El resumen', escena: 'leer', texto: 'La provisión del mes, los aportes, lo causado sin pagar y la caja que queda después de los compromisos.' },
       { pagina: FIN, tab: 'provisiones', objetivo: '#pv2-caja', titulo: '¿Alcanza la caja?', escena: 'revisar', texto: 'El saldo en bancos contra lo causado con los trabajadores y los pagos ya comprometidos. Finanzas registra el saldo.' },
       { pagina: FIN, tab: 'provisiones', objetivo: '#pv2-proximos', titulo: 'Los próximos pagos', escena: 'leer', texto: 'Prima, intereses y cesantías de los próximos 75 días, con el valor causado a hoy.' },
-      { pagina: FIN, tab: 'provisiones', objetivo: '#pv2-param', titulo: 'Los parámetros', escena: 'revisar', texto: 'Salario mínimo, auxilio de transporte y aportes. Confírmelos con la contadora cada año. La nómina se sigue liquidando en Siigo Nómina.' },
+      { pagina: FIN, tab: 'provisiones', objetivo: '#pv2-param', roles: AUTORIZAN, titulo: 'Los parámetros', escena: 'revisar', texto: 'Salario mínimo, auxilio de transporte y aportes. Confírmelos con la contadora cada año. La nómina se sigue liquidando en Siigo Nómina.' },
     ],
   },
   {

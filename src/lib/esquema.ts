@@ -1257,6 +1257,54 @@ export const TABLAS: readonly string[] = [
     enlace TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
   )`,
+  // Conciliación bancaria (conciliacion.ts): parejas entre un movimiento del
+  // extracto y un registro (pago del panel, egreso de Siigo, cobro de Books) o
+  // una explicación a mano. Una por familia y movimiento.
+  `CREATE TABLE IF NOT EXISTS fin_conciliaciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    mov_id INTEGER NOT NULL,
+    familia TEXT NOT NULL,
+    origen TEXT NOT NULL,
+    ref TEXT NOT NULL DEFAULT '',
+    ref_texto TEXT NOT NULL DEFAULT '',
+    ref_fecha TEXT NOT NULL DEFAULT '',
+    ref_valor REAL,
+    categoria TEXT NOT NULL DEFAULT '',
+    auto INTEGER NOT NULL DEFAULT 0,
+    nota TEXT NOT NULL DEFAULT '',
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (mov_id, familia)
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_conciliaciones_ref ON fin_conciliaciones (ref)`,
+  // Parejas automáticas que una persona deshizo: no se vuelven a proponer.
+  `CREATE TABLE IF NOT EXISTS fin_conc_rechazos (
+    mov_id INTEGER NOT NULL,
+    ref TEXT NOT NULL,
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (mov_id, ref)
+  )`,
+  // Cada corrida de conciliación guarda los registros de Siigo y Books que leyó.
+  `CREATE TABLE IF NOT EXISTS fin_conc_corridas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    desde TEXT NOT NULL,
+    hasta TEXT NOT NULL,
+    registros TEXT NOT NULL DEFAULT '[]',
+    resumen TEXT NOT NULL DEFAULT '{}',
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  // Flujo de caja (flujoCaja.ts): lo proyectado para cada semana, tal como se
+  // veía al empezarla, para compararlo después con lo real.
+  `CREATE TABLE IF NOT EXISTS fin_flujo_fotos (
+    semana TEXT PRIMARY KEY,
+    entradas REAL NOT NULL DEFAULT 0,
+    salidas REAL NOT NULL DEFAULT 0,
+    por_categoria TEXT NOT NULL DEFAULT '{}',
+    items TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+  )`,
 ]
 
 /**
@@ -1363,6 +1411,9 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_avisos',
   'fin_bs_avisados',
   'fin_bs_consultas',
+  'fin_conc_corridas',
+  'fin_conc_rechazos',
+  'fin_conciliaciones',
   'fin_config',
   'fin_cuentas',
   'fin_destinatarios',
@@ -1370,12 +1421,11 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_diferencias',
   'fin_documentos',
   'fin_entidades',
-  'fin_lote_pagos',
-  'fin_terceros_consultas',
-  'fin_terceros_creados',
-  'fin_lotes_banco',
   'fin_eventos',
   'fin_extractos',
+  'fin_flujo_fotos',
+  'fin_lote_pagos',
+  'fin_lotes_banco',
   'fin_movimientos',
   'fin_obligaciones',
   'fin_pagos',
@@ -1386,6 +1436,8 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_reglas_gasto',
   'fin_saldos',
   'fin_soportes',
+  'fin_terceros_consultas',
+  'fin_terceros_creados',
   'fin_wd_carpetas',
   'fin_wd_soportes',
   'normativas',

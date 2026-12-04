@@ -67,7 +67,7 @@ function tabla(a: Archivo): string[][] {
 
 // ------------------------------------------------------------------ estado
 
-async function empleadosNomina(hoy: string): Promise<EmpleadoNomina[]> {
+export async function empleadosNomina(hoy: string): Promise<EmpleadoNomina[]> {
   const t = await estadoTalento(cliente(), hoy)
   const inicioAnio = `${hoy.slice(0, 4)}-01-01`
   return t.personas
