@@ -99,13 +99,6 @@ export const SI_FALLA: { problema: string; solucion: string }[] = [
   { problema: 'La tarea no corrió', solucion: 'Que esté activa, que diga dónde buscar (por ejemplo, "en Zoho CRM") y ejecútela una vez a mano para ver el error.' },
 ]
 
-/** Reglas para dejar a Claude trabajando solo. */
-export const SEGURIDAD: string[] = [
-  'En los conectores, la escritura en "Always ask" o bloqueada.',
-  'Las tareas entregan borradores: no envían ni cambian registros solas.',
-  'Lo que Claude entrega, usted lo revisa antes de usarlo.',
-]
-
 /** Para el próximo sábado (cierre de la capacitación 2). */
 export const TAREA_SEMANA: string[] = [
   'Use la skill de su área en por lo menos tres casos reales.',

@@ -1,30 +1,39 @@
 ---
 // Vista previa de los entregables impresos de una capacitación (solo admin):
-// por cada área, una hoja carta con el checklist de temas y otra con la guía
-// rápida, que lleva un QR al banco de recursos. Se elige el área arriba y se
-// imprime desde el navegador (una área o todas).
+// por cada área, dos hojas carta, la segunda con un QR al banco de recursos.
+// Capacitación 1: checklist de temas y guía rápida (entregables1.ts).
+// Capacitación 2: hoja de práctica con los seis retos y guía rápida
+// (entregables2.ts). Las clases de hoja son las mismas (checklist y guia)
+// para que la impresión y scripts/entregables-pdf.mjs sirvan para las dos.
+// Se elige el área arriba y se imprime desde el navegador (una área o todas).
 export const prerender = false
 import '../../../../styles/global.css'
 import QRCode from 'qrcode'
 import { tallerDe } from '../../../../lib/talleres'
 import { SITE_URL } from '../../../../lib/site'
 import { BLOQUES_CHECKLIST, DONDE_PEGAR, ENTREGABLES_TALLER1, FECHA_SESION, HABITOS, PLANTILLA_BLANCO, SI_NO_SIRVE, TAREA_SEMANA } from '../../../../lib/talleres/entregables1'
+import * as E2 from '../../../../lib/talleres/entregables2'
 
 const t = tallerDe(Astro.params.n)
 if (!t) return new Response('Esta capacitación no existe.', { status: 404 })
 if (String(Astro.locals.role || '') !== 'admin') return Astro.redirect(`/academia/taller/${t.n}`)
-if (t.n !== 1) return new Response('Esta capacitación todavía no tiene entregables.', { status: 404 })
+if (t.n !== 1 && t.n !== 2) return new Response('Esta capacitación todavía no tiene entregables.', { status: 404 })
 
 // El QR apunta siempre al dominio público, como los del proyector.
 // El banco de recursos es público: ningún QR lleva a un login.
 const urlRecursos = (area: string) => `${SITE_URL}/academia/recursos/${area}`
-const areas = await Promise.all(
-  ENTREGABLES_TALLER1.map(async (a) => ({
-    ...a,
-    url: urlRecursos(a.id),
-    qr: await QRCode.toString(urlRecursos(a.id), { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0E1C26', light: '#ffffff00' } }),
-  })),
-)
+const conQR = <A extends { id: string }>(lista: A[]) =>
+  Promise.all(
+    lista.map(async (a) => ({
+      ...a,
+      url: urlRecursos(a.id),
+      qr: await QRCode.toString(urlRecursos(a.id), { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0E1C26', light: '#ffffff00' } }),
+    })),
+  )
+const areas = t.n === 1 ? await conQR(ENTREGABLES_TALLER1) : []
+const areas2 = t.n === 2 ? await conQR(E2.ENTREGABLES_TALLER2) : []
+const botonesArea = (t.n === 1 ? areas : areas2).map((a) => ({ id: a.id, nombre: a.nombre }))
+const nombreHoja1 = t.n === 1 ? 'checklist' : 'hoja de práctica'
 const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
 ---
 
@@ -118,6 +127,48 @@ const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
 
       footer { margin-top: auto; display: flex; justify-content: space-between; font: 500 7pt/1.3 var(--font-mono); color: var(--gris); }
 
+      /* Capacitación 2: hoja de práctica */
+      .t2 { gap: 0.13in; }
+      .caso { background: #F5F2EE; border-radius: 0.1in; padding: 0.12in 0.18in 0.14in; }
+      .caso h2 { color: var(--verde); margin-bottom: 0.04in; }
+      .caso p { margin: 0 0 0.04in; font-size: 8.6pt; color: var(--gris); }
+      .caso i { display: block; height: 0.22in; border-bottom: 1px solid var(--linea); }
+      .retos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1in 0.18in; }
+      .reto { border: 1px solid var(--linea); border-radius: 0.1in; padding: 0.11in 0.14in 0.1in; display: flex; flex-direction: column; gap: 0.05in; }
+      .reto h3 { margin: 0; font: 600 10.5pt/1.2 var(--font-display); }
+      .reto h3.check { grid-template-columns: 0.2in 1fr; }
+      .reto h3.check::before { width: 0.16in; height: 0.16in; }
+      .reto h3 small { display: block; font: 500 7.2pt/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--verde); margin-bottom: 0.02in; }
+      .reto p { margin: 0; font-size: 8.2pt; line-height: 1.33; }
+      .reto .donde { color: var(--gris); }
+      .reto .pet { font: 400 7.4pt/1.36 var(--font-mono); color: var(--azul); background: #F5F2EE; border-radius: 0.06in; padding: 0.06in 0.08in; }
+      .reto .pet em { font: 600 7pt/1 var(--font-sans); font-style: normal; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); display: block; margin-bottom: 0.03in; }
+      .reto .listo { margin-top: auto; }
+      .reto .listo b { font-weight: 600; color: var(--verde); }
+      .nota-final { margin: 0; font-size: 8.4pt; color: var(--gris); text-align: center; }
+
+      /* Capacitación 2: guía rápida */
+      .modelos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.1in; }
+      .modelos b span { font: 500 7.6pt/1 var(--font-mono); color: var(--gris); margin-left: 0.04in; }
+      .ejemplo-area { margin: 0.07in 0 0; font-size: 8.6pt; line-height: 1.35; }
+      .ejemplo-area b { color: var(--azul); font-weight: 600; }
+      .piezas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.1in; }
+      .piezas div { background: #F5F2EE; border-radius: 0.1in; padding: 0.09in 0.11in; }
+      .piezas b { display: block; font: 600 9.4pt/1.15 var(--font-display); margin-bottom: 0.03in; }
+      .piezas p { margin: 0; font-size: 8pt; line-height: 1.3; }
+      .skill { margin: 0 0 0.1in; font-size: 8.8pt; line-height: 1.35; }
+      .skill b { color: var(--azul); font-weight: 600; }
+      h2.sub { margin-top: 0.04in; }
+      .proxima { margin: 0; font-size: 8.8pt; line-height: 1.4; }
+      .cierre2 { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.16in; align-items: stretch; }
+      .cierre2 .recursos code { overflow-wrap: anywhere; font-size: 7.6pt; line-height: 1.3; }
+      .cierre2 .semana ol { gap: 0.04in; }
+      .cierre2 .semana li { font-size: 8.6pt; }
+      .cierre2 .semana { grid-template-columns: 1fr; }
+      .cierre2 .recursos { margin: 0; grid-template-columns: 0.95in 1fr; gap: 0.14in; padding: 0.12in 0.16in; }
+      .cierre2 .recursos h3 { font-size: 12pt; }
+      .cierre2 .recursos p { font-size: 8.2pt; }
+
       @media print {
         body { background: none; }
         .barra { display: none; }
@@ -128,11 +179,11 @@ const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
   </head>
   <body>
     <div class="barra">
-      {areas.map((a, k) => <button type="button" data-area={a.id} aria-pressed={k === 0 ? 'true' : 'false'}>{a.nombre}</button>)}
+      {botonesArea.map((a, k) => <button type="button" data-area={a.id} aria-pressed={k === 0 ? 'true' : 'false'}>{a.nombre}</button>)}
       <button type="button" data-area="todas" aria-pressed="false">Todas</button>
       <span class="sep"></span>
       <button type="button" class="imprimir" data-imprimir="ambas">Imprimir</button>
-      <button type="button" data-imprimir="checklist">Solo checklist</button>
+      <button type="button" data-imprimir="checklist">Solo {nombreHoja1}</button>
       <button type="button" data-imprimir="guia">Solo guía</button>
     </div>
 
@@ -236,6 +287,104 @@ const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
               <code>{sinEsquema(a.url)}</code>
             </div>
           </section>
+          <footer><span>Capacitación en IA para el equipo de Ekosolv</span><span>Hoja 2 de 2</span></footer>
+        </article>
+      </section>
+    ))}
+
+    {areas2.map((a, k) => (
+      <section class:list={['area', { activa: k === 0 }]} data-area={a.id}>
+        <article class="hoja checklist t2">
+          <header>
+            <div>
+              <p class="kicker">Hoja de práctica · Capacitación {t.n} de 4</p>
+              <h1>Su caso, seis retos<br /><span class="area-nombre">{a.nombre}</span></h1>
+            </div>
+            <img src="/brand/ekosolv-horizontal.png" alt="EKOSOLV" width="249" height="72" />
+          </header>
+          <div class="datos">
+            <span>Nombre <i></i></span>
+            <span>Fecha <i></i></span>
+          </div>
+          <section class="caso">
+            <h2>Mi caso de hoy</h2>
+            <p>Una tarea real de su trabajo que quiere resolver con Claude:</p>
+            <i></i><i></i>
+          </section>
+          <section class="retos">
+            {a.retos.map((r) => (
+              <div class="reto">
+                <h3 class="check"><span><small>0{r.n} · {r.concepto}</small>{r.titulo}</span></h3>
+                <p class="donde">{r.donde}</p>
+                <p class="pet"><em>{r.etiqueta}:</em> {r.peticion}</p>
+                <p class="listo"><b>Listo cuando:</b> {r.listo}</p>
+              </div>
+            ))}
+          </section>
+          <p class="nota-final">{E2.SI_NO_APARECE}</p>
+          <footer><span>Capacitación en IA para el equipo de Ekosolv</span><span>Hoja 1 de 2</span></footer>
+        </article>
+
+        <article class="hoja guia t2">
+          <header>
+            <div>
+              <p class="kicker">Guía rápida · Capacitación {t.n} de 4</p>
+              <h1>Claude a trabajar<br /><span class="area-nombre">{a.nombre}</span></h1>
+            </div>
+            <img src="/brand/ekosolv-horizontal.png" alt="EKOSOLV" width="249" height="72" />
+          </header>
+          <section>
+            <h2>Qué modelo usar</h2>
+            <div class="modelos">
+              {E2.MODELOS.map((m, i) => (
+                <div class="parte" style={`--c: ${['#124E7D', '#179C91', '#B8926F'][i]}`}>
+                  <b>{m.nombre} <span>{m.apodo}</span></b>
+                  <p>{m.para}</p>
+                </div>
+              ))}
+            </div>
+            {a.modeloEjemplo && <p class="ejemplo-area"><b>En {a.nombre}:</b> {a.modeloEjemplo.texto}</p>}
+          </section>
+          <section>
+            <h2>Las cuatro piezas</h2>
+            <div class="piezas">
+              {E2.PIEZAS.map((x) => <div><b>{x.titulo}</b><p>{x.texto}</p></div>)}
+            </div>
+          </section>
+          <section>
+            <h2>Plantillas listas para copiar: llene los corchetes</h2>
+            <div class="instr">
+              {E2.PLANTILLAS.map((x) => <div><b>{x.titulo}</b><p>{x.texto}</p></div>)}
+            </div>
+          </section>
+          <div class="doble">
+            <section>
+              <h2>La skill de su área</h2>
+              {a.skill && <p class="skill"><b>{a.skill.nombre}.</b> {a.skill.para}</p>}
+              <h2 class="sub">Su entregable en la capacitación 3</h2>
+              <p class="proxima">{a.proxima}</p>
+            </section>
+            <section>
+              <h2>Si algo falla</h2>
+              <ul class="lista">{E2.SI_FALLA.map((x) => <li><b>{x.problema}.</b> {x.solucion}</li>)}</ul>
+            </section>
+          </div>
+          <div class="cierre2">
+          <section class="semana">
+            <div>
+              <h2>Para el próximo sábado</h2>
+              <ol>{E2.TAREA_SEMANA.map((x) => <li class="check">{x}</li>)}</ol>
+            </div>
+          </section>
+          <section class="recursos">
+            <div class="qr" set:html={a.qr} role="img" aria-label={`Código QR de ${a.url}`} />
+            <div>
+              <h3>Banco de recursos</h3>
+              <p>Plantillas, guías, preguntas frecuentes y herramientas para {a.nombre}. Escanee el código con la cámara del celular.</p>
+              <code>{sinEsquema(a.url)}</code>
+            </div>
+          </section>
+          </div>
           <footer><span>Capacitación en IA para el equipo de Ekosolv</span><span>Hoja 2 de 2</span></footer>
         </article>
       </section>
