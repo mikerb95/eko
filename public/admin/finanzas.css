@@ -271,3 +271,28 @@
 @media (max-width: 640px) { .fin-tr-tarjeta { grid-template-columns: 1fr; } }
 #tr-err:empty { display: none; }
 .fin-tr-antes { align-self: start; }
+
+/* Conciliación bancaria y flujo de caja (finanzas-caja.js) */
+.fc-filtros { flex-wrap: wrap; margin: 4px 0 12px; }
+.fc-filtros label { flex: 0 1 240px; }
+.crm .fc-filtros label select { flex: none; width: 100%; }
+.fc-entra { color: #2f7a42; }
+.fc-sale { color: var(--ink); }
+.fc-parejas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fc-parejas li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 11px; border-radius: 9px; background: var(--paper-2); font-size: 13.5px; }
+.fc-parejas small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.fc-parejas button { flex: none; }
+.fc-sem { cursor: pointer; }
+.fc-sem:hover, .fc-sem.is-abierta { background: color-mix(in oklab, var(--deep, #1f8a8a) 6%, var(--paper)); }
+.fc-sem:focus-visible { outline: 2px solid var(--deep, #1f8a8a); outline-offset: -2px; }
+.fc-detalle td { background: var(--paper-2); padding: 10px 12px; }
+.fc-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fc-items li { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: baseline; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.fc-items li:last-child { border-bottom: 0; }
+.fc-items li.is-vencido .fc-it-f { color: var(--danger); }
+.fc-it-c small { display: block; color: var(--mute); font-size: 12px; }
+.fc-it-v { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+@media (max-width: 640px) {
+  .fc-items li { grid-template-columns: 1fr auto; }
+  .fc-it-f { grid-column: 1 / -1; font-size: 12px; color: var(--mute); }
+}

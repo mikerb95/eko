@@ -33,6 +33,7 @@ const pp = estado?.proveedoresPago
 const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').length + pp.proveedores.reduce((n, p) => n + p.porVerificar, 0) : 0
 const recibidasPend = estado ? estado.control.recibidas.filter((r) => r.estado === 'pendiente').length : 0
 const difAbiertas = estado ? estado.control.dian.diferencias.filter((d) => d.estado === 'abierta' || d.estado === 'en_revision').length : 0
+const sinConciliar = estado?.caja ? estado.caja.conciliacion.movimientos.filter((m) => !m.conciliado).length : 0
 const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === estado!.hoy.slice(0, 7)).length : 0
 ---
 
@@ -61,6 +62,8 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <button class="subtab" data-tab="dian">DIAN <span class="count" data-cuenta="dian">{difAbiertas}</span></button>
     <button class="subtab" data-tab="gastos">Gastos bancarios</button>
     <button class="subtab" data-tab="provisiones">Provisiones</button>
+    <button class="subtab" data-tab="conciliacion">Conciliación <span class="count" data-cuenta="conciliacion">{sinConciliar}</span></button>
+    <button class="subtab" data-tab="flujo">Flujo de caja</button>
     <button class="subtab" data-tab="bookssiigo">Books y Siigo</button>
     <button class="subtab" data-tab="terceros">Terceros</button>
     <button class="subtab" data-tab="soportes">Soportes <span class="count" data-cuenta="soportes">{sinSoporte}</span></button>
@@ -312,6 +315,73 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <article class="dash-card" data-avanzado>
       <header class="dash-head"><div><h3>Parámetros de nómina</h3><p>Salario mínimo, auxilio de transporte y aportes. Confírmelos con la contadora cada año.</p></div></header>
       <form id="pv2-param" class="fin-form"></form>
+    </article>
+  </section>
+
+  <!-- CONCILIACIÓN BANCARIA -->
+  <section id="panel-conciliacion" class="panel">
+    <p class="fin-intro">El panel cruza cada movimiento de los extractos con los pagos registrados en el panel, los egresos de Siigo y los cobros de Books. Lo que no tiene pareja queda para revisar uno por uno: se empareja con un registro o se explica (un traslado entre cuentas, un préstamo). Los gastos bancarios ya clasificados cuentan como conciliados.</p>
+    <div id="fc-avisos"></div>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Conciliar</h3><p>Lee Siigo y Books (solo lectura) y propone las parejas. Lo que ya está emparejado o se deshizo a mano no se toca.</p></div></header>
+        <form id="fc-form" class="fin-inline fin-subir-linea">
+          <label>Desde<input type="date" name="desde" required /></label>
+          <label>Hasta<input type="date" name="hasta" required /></label>
+          <button type="button" class="btn-ghost btn-sm" id="fc-mes-rapido">Mes elegido abajo</button>
+          <button type="submit" class="btn-primary">Conciliar</button>
+        </form>
+        <p class="form-error" id="fc-form-err"></p>
+        <div id="fc-resultado"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Conciliaciones anteriores</h3><p id="fc-cobertura"></p></div></header>
+        <div id="fc-corridas"></div>
+      </article>
+    </div>
+    <div class="fin-inline fc-filtros">
+      <label>Mes<select id="fc-mes"></select></label>
+      <label>Cuenta<select id="fc-cuenta"></select></label>
+    </div>
+    <div class="kpi-grid" id="fc-kpis"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Movimientos del banco</h3><p>Abra uno para ver su pareja, emparejarlo o explicarlo.</p></div></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="fc-q" placeholder="Buscar en la descripción o la pareja" aria-label="Buscar movimientos" /></label>
+        <div class="chips" id="fc-chips"></div>
+      </div>
+      <div id="fc-list"></div>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Registrado como pagado, pero no aparece en el banco</h3><p>Pagos del panel y egresos de Siigo sin una salida igual en los extractos cargados.</p></div></header>
+      <div id="fc-sinmov"></div>
+    </article>
+  </section>
+
+  <!-- FLUJO DE CAJA -->
+  <section id="panel-flujo" class="panel">
+    <p class="fin-intro">Lo que va a entrar y salir en las próximas semanas, desde el último saldo en bancos: facturas por cobrar y por pagar de Books (o Siigo), pagos aprobados en el panel, impuestos del calendario y la nómina estimada con Talento Humano. Abajo, lo que de verdad pasó según los extractos y el reporte del mes para el cierre. Es una previsión para decidir pagos, no la contabilidad.</p>
+    <div id="fl-avisos"></div>
+    <div class="kpi-grid" id="fl-kpis"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Por semana</h3><p id="fl-fuentes"></p></div>
+        <button type="button" class="btn-ghost btn-sm" id="fl-actualizar" hidden>Actualizar de Books y Siigo</button></header>
+      <div id="fl-semanas"></div>
+    </article>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Proyectado contra real</h3><p>Últimas 8 semanas.</p></div></header>
+        <div id="fl-comparar"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Reporte del mes</h3><p>Entradas y salidas reales por categoría, para el cierre.</p></div>
+          <div class="fin-inline"><select id="fl-mes" aria-label="Mes del reporte"></select><button type="button" class="btn-ghost btn-sm" id="fl-csv">Descargar CSV</button></div></header>
+        <div id="fl-reporte"></div>
+      </article>
+    </div>
+    <article class="dash-card" data-avanzado>
+      <header class="dash-head"><div><h3>Parámetros</h3><p>Cómo se paga la nómina y cuántas semanas se proyectan.</p></div></header>
+      <form id="fl-param" class="fin-form"></form>
     </article>
   </section>
 
@@ -641,6 +711,18 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
       </div>
     </div>
 
+    <!-- MOVIMIENTO DEL BANCO (conciliación) -->
+    <div class="drawer" id="fc-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Conciliación bancaria</p><h3 id="fc-titulo">Movimiento</h3><p class="fin-sub" id="fc-sub"></p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <div class="drawer-body" id="fc-cuerpo"></div>
+      </div>
+    </div>
+
     <script is:inline define:vars={{ estado }}>
       window.__FIN__ = estado
     </script>
@@ -651,6 +733,7 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <script src="/admin/finanzas-soportes.js" type="module"></script>
     <script src="/admin/finanzas-archivo.js" type="module"></script>
     <script src="/admin/finanzas-terceros.js" type="module"></script>
+    <script src="/admin/finanzas-caja.js" type="module"></script>
     {role === 'finanzas' && <script src="/admin/finanzas-simple.js" type="module"></script>}
   </Fragment>
 </AdminLayout>

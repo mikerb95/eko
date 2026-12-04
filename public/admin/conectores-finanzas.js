@@ -23,6 +23,11 @@ function itemHtml(i) {
   const vars = i.variables?.length
     ? `<p class="cf-vars">${i.variables.map((v) => `<code class="${i.variablesListas.includes(v) ? 'ok' : ''}" title="${i.variablesListas.includes(v) ? 'Existe en este ambiente' : 'No existe en este ambiente'}">${esc(v)}</code>`).join(' ')}</p>`
     : ''
+  // Archivos que la encargada subió en el portal de documentos (/admin/finanzas/entregas).
+  const subidos = E.entregas?.[i.id] || []
+  const archivos = subidos.length
+    ? `<p class="cf-archivos">${subidos.map((a) => `<a href="/api/admin/finanzas/entregas?archivo=${a.id}" title="Subido por ${esc(a.por)}">${esc(a.nombre)}</a>`).join(' ')}</p>`
+    : ''
   const detalle = abierto === i.id
     ? `<form class="cf-form" data-form="${i.id}">
         <div class="cf-estados">${Object.entries(ESTADOS).map(([k, t]) => `<label class="cf-op"><input type="radio" name="estado" value="${k}" ${i.estado === k ? 'checked' : ''} ${E.puedeEditar ? '' : 'disabled'} /><span>${t}</span></label>`).join('')}</div>
@@ -36,7 +41,7 @@ function itemHtml(i) {
       <span class="cf-marca" aria-hidden="true">${i.estado === 'listo' ? '✓' : i.estado === 'no_aplica' ? '×' : ''}</span>
       <span class="cf-txt"><b>${esc(i.titulo)}</b><small>${esc(i.para)}</small>${vars}${i.nota && abierto !== i.id ? `<small class="cf-nota">${esc(i.nota)}</small>` : ''}</span>
       <span class="cf-meta"><span class="cf-quien">${esc(i.quien)}</span><span class="cf-mods">${i.modulos.map(esc).join(' · ')}</span><span class="cf-est">${ESTADOS[i.estado]}</span></span>
-    </button>${detalle}</li>`
+    </button>${archivos}${detalle}</li>`
 }
 
 function pintar() {

@@ -10,6 +10,7 @@
     "astro": "astro",
     "test": "node --test \"src/**/*.test.ts\"",
     "migrate": "node --env-file=.env.local scripts/migrate.mjs",
+    "entregas:bajar": "node --env-file=.env.local scripts/bajar-entregas.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

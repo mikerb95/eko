@@ -54,3 +54,8 @@
   .cf-meta { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; text-align: left; }
   .cf-form { padding-left: 13px; }
 }
+
+/* Archivos subidos en el portal de documentos */
+.cf-archivos { margin: -4px 0 0; padding: 0 13px 11px 47px; display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-archivos a { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: #eaf5ec; color: #2f7a42; text-decoration: none; }
+.cf-archivos a:hover { background: #d9eedd; }

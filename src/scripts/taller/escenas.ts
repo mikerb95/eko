@@ -156,6 +156,8 @@ const sala: Hook = {
       consultar({ que: 'panel', n: api.n })
         .then((r) => {
           if (r.sala !== ultimo) contar(n, r.sala, fmt, ultimo)
+          const txt = $(el, '[data-sala-txt]')
+          if (txt) txt.textContent = r.sala === 1 ? 'persona en la sala' : 'personas en la sala'
           ultimo = r.sala
         })
         .catch(() => {})
@@ -573,6 +575,8 @@ const voto: Hook = {
       }
       const p = $(el, '[data-personas]')
       if (p) p.textContent = String(r.personas)
+      const pt = $(el, '[data-personas-txt]')
+      if (pt) pt.textContent = r.personas === 1 ? 'persona ha respondido' : 'personas han respondido'
     })
   },
   paso(el, paso, previo) {
@@ -1238,7 +1242,9 @@ const muestra: Hook = {
       .then((r) => {
         const valores = Object.values(r.retos)
         const max = Math.max(1, ...valores)
-        contar($(el, '[data-total]')!, valores.reduce((a, b) => a + b, 0))
+        const total = valores.reduce((a, b) => a + b, 0)
+        contar($(el, '[data-total]')!, total)
+        $(el, '[data-total-txt]')!.textContent = `${total === 1 ? 'reto completado' : 'retos completados'} hoy por el grupo`
         $$(el, '[data-reto]').forEach((li, k) => {
           const n = r.retos[li.dataset.reto!] ?? 0
           li.style.setProperty('--v', String(n / max))
