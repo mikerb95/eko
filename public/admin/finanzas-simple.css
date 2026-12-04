@@ -6,7 +6,12 @@
 .fin-simple .subtabs,
 .fin-simple .fin-intro,
 .fin-simple .panel-head .panel-sub,
-.fin-simple [data-avanzado] { display: none !important; }
+.fin-simple [data-avanzado],
+.fin-simple #fin-avisos-config,
+.fin-simple #nueva-obligacion,
+.fin-simple #pv2-kpis,
+.fin-simple #pv2-avisos,
+.fin-simple .dash-head > div > p:not([id]) { display: none !important; }
 .fin-simple .panel { display: none !important; }
 .fin-simple .panel.en-grupo { display: block !important; }
 .fin-simple .panel.en-grupo ~ .panel.en-grupo { margin-top: 34px; }
@@ -85,7 +90,7 @@
 
 /* ---------- Calendario de 30 días ---------- */
 .fs-dias-caja { overflow-x: auto; }
-.fs-dias { display: grid; grid-template-columns: repeat(30, minmax(22px, 1fr)); gap: 3px; min-width: 720px; }
+.fs-dias { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; min-width: 600px; }
 .fs-dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 8px; background: #f8faf9; }
 .fs-dia span { font-size: 10.5px; color: var(--mute); }
 .fs-dia b { font-size: 13px; font-weight: 600; }

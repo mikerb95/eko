@@ -434,7 +434,7 @@ export const TALLER_2: Taller = {
         'Quien no tenga Claude Desktop: todo menos la tarea programada sale en claude.ai; para la tarea, el reto trae un plan B con Zoho. Arme los turnos desde el presentador antes de pasar a la siguiente escena.',
       ],
       siPreguntan: [
-        { p: '¿Tengo que hacer los cinco?', r: 'La meta es salir con su Claude configurado (preferencias y proyecto con las reglas de diseño), la skill de su área instalada y una tarea programada. Si su caso da para profundizar en uno, mejor uno bien hecho que cinco a medias.' },
+        { p: '¿Tengo que hacer los seis?', r: 'La meta es salir con su Claude configurado (preferencias y proyecto con las reglas de diseño), la skill de su área instalada y una tarea programada. Si su caso da para profundizar en uno, mejor uno bien hecho que seis a medias.' },
       ],
     },
     {

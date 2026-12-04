@@ -29,7 +29,7 @@ function iniciar() {
     ppagos: 'Pagos a proveedores',
     recibidas: 'Facturas que llegaron',
     gastos: 'Gastos bancarios',
-    provisiones: '¿Alcanza la caja?',
+    provisiones: 'Caja y pagos a los trabajadores',
     dian: 'DIAN contra Siigo',
     soportes: 'Soportes del mes',
   }
@@ -175,7 +175,7 @@ function iniciar() {
     const peor = ts.some((x) => x.tono === 'rojo') ? 'rojo' : ts.some((x) => x.tono === 'naranja') ? 'naranja' : n ? 'azul' : 'verde'
     const urgente = ts.find((x) => x.icono === 'reloj')
     const titulo = n === 0 ? 'Todo está al día' : n === 1 ? 'Hoy hay 1 cosa que necesita su atención' : `Hoy hay ${n} cosas que necesitan su atención`
-    const sub = n === 0 ? 'No hay nada vencido ni por hacer. Los avisos le llegan al correo cuando algo se acerque.' : urgente ? `Lo más urgente: ${esc(urgente.titulo)}, ${esc(urgente.sub.split(' · ').pop())}.` : 'No hay impuestos vencidos ni por vencer esta semana.'
+    const sub = n === 0 ? 'No hay nada vencido ni por hacer. Los avisos le llegan al correo cuando algo se acerque.' : urgente ? `Lo más urgente: ${esc(urgente.titulo)}. ${esc(urgente.sub.split(' · ').pop())}.` : 'No hay impuestos vencidos ni por vencer esta semana.'
     const VISIBLES = 6
     const items = ts.slice(0, VISIBLES).map((x, i) => `
       <li class="fs-tarea t-${x.tono}">
@@ -257,7 +257,7 @@ function iniciar() {
         </div>
         <ul class="fs-leyenda">
           <li><span><i style="background:#2f80c9"></i>Pagos comprometidos</span><b>${esc(pesos(comprometido))}</b></li>
-          <li><span><i style="background:#8b5cf6"></i>Lo que se le debe al equipo</span><b>${esc(pesos(trabajadores))}</b></li>
+          ${trabajadores ? `<li><span><i style="background:#8b5cf6"></i>Lo que se le debe al equipo</span><b>${esc(pesos(trabajadores))}</b></li>` : ''}
           <li class="fs-total"><span>Saldo en bancos${caja.fechaSaldo ? ' del ' + esc(fechaLarga(caja.fechaSaldo).replace(/^\S+ /, '')) : ''}</span><b>${esc(pesos(caja.saldo))}</b></li>
         </ul>
       </section>`
