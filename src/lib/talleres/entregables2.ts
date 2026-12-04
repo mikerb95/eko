@@ -1,14 +1,14 @@
 /**
- * Entregables impresos de la capacitación 2 (Mike, 2026-12-04): dos hojas
- * carta por área, como en la 1, pero pensadas para una sesión que es casi
- * toda práctica (lo que pidieron Karen y Mario en el formulario de la 1).
+ * Material de la capacitación 2 por área (Mike, 2026-12-04).
  *
- * - Hoja de práctica (se usa durante la sesión): "mi caso de hoy" y los seis
- *   retos para marcar, cada uno con dónde se hace, la petición del área y
- *   cuándo queda listo. Los pasos detallados siguen en el celular.
- * - Guía rápida (para la casa): qué modelo usar, las cuatro piezas, las
- *   plantillas para crear skills y tareas, la skill del área, qué hacer
- *   cuando algo falla, lo del próximo sábado y el QR al banco de recursos.
+ * - Guía rápida impresa (una hoja carta por área, la única que se imprime):
+ *   qué modelo usar, las cuatro piezas, la skill del área, qué hacer cuando
+ *   algo falla, lo del próximo sábado y un QR a las instrucciones.
+ * - Instrucciones para copiar (página pública, destino del QR):
+ *   /academia/recursos/<área>/capacitacion-2, con los seis retos (dónde se
+ *   hace, la petición del área y cuándo queda listo) y las plantillas. Se
+ *   copian desde el celular a la app de Claude; el chat se sincroniza y
+ *   aparece en el PC, para forzar el uso en varios dispositivos.
  *
  * Las peticiones salen de retos2.ts y los ejemplos de ejemplos2.ts y
  * taller2.ts, para que lo impreso diga lo mismo que el celular y el
@@ -19,7 +19,7 @@ import { ENTREGABLES_TALLER1 } from './entregables1.ts'
 import { RETOS_TALLER2, SKILL_AREA } from './retos2.ts'
 import { TALLER_2 } from './taller2.ts'
 
-/** Qué dice cada reto en el papel, además de la petición del área. */
+/** Qué dice cada reto en la página, además de la petición del área. */
 const EN_PAPEL: Record<string, { donde: (area: string) => string; etiqueta: string; listo: string }> = {
   configurar: {
     donde: () => 'Configuración > General > Preferencias personales. Después, Proyectos > Crear proyecto, con el archivo de reglas de diseño.',
@@ -53,6 +53,9 @@ const EN_PAPEL: Record<string, { donde: (area: string) => string; etiqueta: stri
   },
 }
 
+/** Página pública de instrucciones de un área (destino del QR impreso). */
+export const rutaInstrucciones2 = (area: string) => `/academia/recursos/${area}/capacitacion-2`
+
 export interface RetoImpreso {
   n: number
   concepto: string
@@ -74,8 +77,8 @@ export interface Entregable2Area {
   proxima: string
 }
 
-/** Si algo no le aparece durante la práctica (sale en la hoja 1). */
-export const SI_NO_APARECE = 'Si algo no le aparece, márquelo con una X, siga con el reto siguiente y dígaselo a quien dicta en su turno de 15 minutos.'
+/** Si algo no le aparece durante la práctica (sale en la página de instrucciones). */
+export const SI_NO_APARECE = 'Si algo no le aparece, siga con el reto siguiente y dígaselo a quien dicta en su turno de 15 minutos.'
 
 const escenaModelos = TALLER_2.escenas.find((e) => e.id === 'modelos')
 /** Opus, Sonnet y Haiku: para qué sirve cada uno (de la escena de modelos). */
