@@ -171,7 +171,7 @@ export async function estadoControl(s: Sesion, hoy = hoyEnBogota()) {
       bancos: BANCOS,
     },
     provisiones,
-    responsables: personas.filter((p) => p.activo !== false).map((p) => ({ usuario: p.username, nombre: p.nombre })),
+    responsables: personas.map((p) => ({ usuario: p.username, nombre: p.nombre })),
     puede: { preparar: PREPARAN.includes(s.rol), comentar: [...PREPARAN, 'gerencia'].includes(s.rol), parametros: [...PREPARAN, 'gerencia'].includes(s.rol) },
   }
 }

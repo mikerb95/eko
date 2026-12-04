@@ -29,6 +29,7 @@ import * as Siigo from './siigo.ts'
 import { pesosTxt } from './proveedores.ts'
 import { cifrasDelMes } from './zohoBooks.ts'
 import { ACCIONES_PROVEEDORES, estadoProveedores } from './accionesProveedores.ts'
+import { ACCIONES_CONTROL, estadoControl } from './accionesControl.ts'
 
 function env(key: string): string {
   return (import.meta.env as any)?.[key] || (process.env as any)?.[key] || ''
@@ -106,7 +107,7 @@ export async function cargarEstado(s: Sesion, hoy = hoyEnBogota()) {
     }
   })
   const ctx = { otros, cuentas, entidades, config }
-  const proveedoresPago = await estadoProveedores(s)
+  const [proveedoresPago, controlPanel] = await Promise.all([estadoProveedores(s), estadoControl(s, hoy)])
   const pagosVista = await Promise.all(
     pagos.map(async (p) => {
       const ob = obligaciones.find((o) => o.id === p.obligacion_id)
@@ -123,6 +124,7 @@ export async function cargarEstado(s: Sesion, hoy = hoyEnBogota()) {
     obligaciones: obs,
     pagos: pagosVista,
     proveedoresPago,
+    control: controlPanel,
     cuentas,
     entidades,
     destinos: D.resolverDestinos(personas, destinatarios),
@@ -505,7 +507,7 @@ export const ACCIONES: Record<string, Accion> = {
 }
 
 export async function ejecutar(s: Sesion, accion: string, b: any): Promise<unknown> {
-  const fn = ACCIONES[accion] ?? ACCIONES_PROVEEDORES[accion]
+  const fn = ACCIONES[accion] ?? ACCIONES_PROVEEDORES[accion] ?? ACCIONES_CONTROL[accion]
   if (!fn) throw new UserError('Acción desconocida.')
   await D.sembrarEntidades()
   return fn(s, b ?? {})
