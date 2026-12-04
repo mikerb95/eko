@@ -1,0 +1,123 @@
+---
+// Instrucciones para copiar de la capacitación 2 (Mike, 2026-12-04): destino
+// del QR de la guía rápida impresa. Pensada para el celular: se copia aquí,
+// se pega en la app de Claude con la cuenta de Ekosolv y el chat aparece en
+// el PC. Pública y sin cuenta (excepción del banco en src/middleware.ts). Un
+// área que no existe lleva al inicio del banco, porque el QR impreso ya no se
+// puede corregir.
+export const prerender = false
+import AcademiaLayout from '../../../../layouts/AcademiaLayout.astro'
+import { colorDe } from '../../../../lib/academia/ui'
+import { areaRecursos, rutaRecursos } from '../../../../lib/talleres/recursos'
+import { ENTREGABLES_TALLER2, PLANTILLAS, SI_NO_APARECE } from '../../../../lib/talleres/entregables2'
+
+const area = areaRecursos(Astro.params.area)
+const material = ENTREGABLES_TALLER2.find((a) => a.id === area?.id)
+if (!area || !material) return Astro.redirect('/academia/recursos')
+const color = colorDe(area.id)
+const nav = [
+  { href: '/academia/recursos', texto: 'Inicio' },
+  { href: rutaRecursos(area.id), texto: `Ruta de ${area.nombre}` },
+]
+const dos = (n: number) => String(n).padStart(2, '0')
+---
+
+<AcademiaLayout titulo={`Capacitación 2 · ${area.nombre} · Ekosolv`} inicio="/academia/recursos" etiqueta="Academia de IA" nav={nav}>
+  <div class="i2" style={`--c:${color}`}>
+    <section class="i2-cab">
+      <p class="ac-kicker"><span class="ac-punto" aria-hidden="true"></span> Capacitación 2 · {area.nombre}</p>
+      <h1>Instrucciones para <span>copiar</span></h1>
+      <ol class="i2-pasos" aria-label="Cómo usar esta página">
+        <li><b>Copie</b> la instrucción con el botón.</li>
+        <li><b>Péguela</b> en la app de Claude del celular, con la cuenta de Ekosolv.</li>
+        <li><b>Siga en el PC:</b> abra Claude con la misma cuenta y el chat ya está ahí.</li>
+      </ol>
+    </section>
+
+    <section class="i2-bloque" aria-labelledby="i2-retos">
+      <h2 id="i2-retos">Los seis retos</h2>
+      <p class="i2-ayuda">{SI_NO_APARECE}</p>
+      <div class="i2-lista">
+        {material.retos.map((r) => (
+          <article class="i2-reto">
+            <p class="i2-num">{dos(r.n)} · {r.concepto}</p>
+            <h3>{r.titulo}</h3>
+            <p class="i2-donde">{r.donde}</p>
+            <div class="i2-copia">
+              <div class="cab"><span>{r.etiqueta}</span><button type="button" class="copiar">Copiar</button></div>
+              <pre>{r.peticion}</pre>
+            </div>
+            <p class="i2-listo"><b>Listo cuando:</b> {r.listo}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="i2-bloque" aria-labelledby="i2-plantillas">
+      <h2 id="i2-plantillas">Plantillas: cambie lo que va entre corchetes</h2>
+      <div class="i2-lista">
+        {PLANTILLAS.map((x) => (
+          <article class="i2-copia suelta">
+            <div class="cab"><span>{x.titulo}</span><button type="button" class="copiar">Copiar</button></div>
+            <pre>{x.texto}</pre>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <p class="i2-mas"><a href={rutaRecursos(area.id)}>Ver todo el banco de recursos de {area.nombre} →</a></p>
+  </div>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('.copiar').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const texto = b.closest('.i2-copia')?.querySelector('pre')?.textContent ?? ''
+        try {
+          await navigator.clipboard.writeText(texto)
+        } catch {
+          const t = document.createElement('textarea')
+          t.value = texto
+          document.body.append(t)
+          t.select()
+          document.execCommand('copy')
+          t.remove()
+        }
+        b.textContent = 'Copiada'
+        b.classList.add('ok')
+        setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('ok') }, 1800)
+      }),
+    )
+  </script>
+</AcademiaLayout>
+
+<style>
+  .i2 { --azul: #124E7D; --verde: #179C91; max-width: 760px; margin: 0 auto; }
+  .i2-cab h1 { font-size: clamp(32px, 7vw, 52px); line-height: 1.02; margin: 12px 0 0; }
+  .i2-cab h1 span { color: var(--c); }
+  .i2-cab .ac-kicker { display: flex; align-items: center; gap: 8px; }
+  .i2-pasos { list-style: none; counter-reset: paso; margin: 20px 0 0; padding: 16px 18px; display: grid; gap: 10px; background: color-mix(in oklab, var(--c) 9%, #fff); border-radius: var(--r-md); }
+  .i2-pasos li { counter-increment: paso; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: baseline; font-size: 15.5px; line-height: 1.45; }
+  .i2-pasos li::before { content: counter(paso); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #fff; font: 600 13px/1 var(--font-sans); }
+  .i2-pasos b { font-weight: 600; }
+
+  .i2-bloque { margin-top: 36px; }
+  .i2-bloque h2 { font: 650 clamp(22px, 4vw, 28px)/1.1 var(--font-display); margin: 0; }
+  .i2-ayuda { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+  .i2-lista { display: grid; gap: 14px; margin-top: 16px; }
+  .i2-reto { background: #fff; border-radius: var(--r-md); padding: 16px 16px 14px; display: grid; gap: 8px; box-shadow: 0 1px 2px rgba(14, 28, 38, .05); }
+  .i2-num { margin: 0; font: 500 11.5px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--verde); }
+  .i2-reto h3 { margin: 0; font: 600 18px/1.2 var(--font-display); }
+  .i2-donde { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+  .i2-copia { background: #F5F2EE; border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+  .i2-copia.suelta { background: #fff; box-shadow: 0 1px 2px rgba(14, 28, 38, .05); }
+  .i2-copia .cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .i2-copia .cab span { font: 600 12px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+  .i2-copia.suelta .cab span { font: 600 16px/1.2 var(--font-display); text-transform: none; letter-spacing: 0; color: var(--ink); }
+  .i2-copia pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 13.5px/1.55 var(--font-mono); color: var(--azul); }
+  .copiar { flex: none; border: 0; cursor: pointer; font: 600 13px/1 var(--font-sans); padding: 9px 14px; border-radius: 999px; background: #E6F3F1; color: #0F6B63; }
+  .copiar.ok { background: var(--verde); color: #fff; }
+  .i2-listo { margin: 0; font-size: 14px; line-height: 1.45; }
+  .i2-listo b { color: var(--verde); font-weight: 600; }
+  .i2-mas { margin: 32px 0 8px; font-size: 15px; }
+  .i2-mas a { color: var(--azul); font-weight: 500; }
+</style>

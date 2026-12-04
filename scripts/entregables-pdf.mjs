@@ -1,5 +1,5 @@
 // Genera los PDF de las hojas impresas de una capacitación (checklist y guía
-// rápida por área) desde la vista previa /academia/taller/<n>/entregables, y
+// rápida por área; la 2 solo tiene guía) desde la vista previa /academia/taller/<n>/entregables, y
 // los deja en public/recursos/, de donde los descarga el banco de recursos.
 // Volver a correrlo cada vez que cambie src/lib/talleres/entregables<n>.ts.
 //
@@ -30,6 +30,8 @@ const areas = await pagina.$$eval('section.area', (s) => s.map((x) => x.dataset.
 
 for (const area of areas) {
   for (const hoja of ['checklist', 'guia']) {
+    // La capacitación 2 imprime solo la guía: no se genera una hoja que no existe.
+    if (!(await pagina.$(`section.area[data-area="${area}"] .hoja.${hoja}`))) continue
     await pagina.evaluate(
       ([a, h]) => {
         document.body.classList.remove('todas')
