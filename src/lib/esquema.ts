@@ -1143,6 +1143,34 @@ export const TABLAS: readonly string[] = [
     PRIMARY KEY (origen, ref)
   )`,
   `CREATE INDEX IF NOT EXISTS fin_wd_soportes_fecha ON fin_wd_soportes (fecha)`,
+  // Archivos de pagos masivos para el banco (archivoPagos.ts). `filas` guarda
+  // lo que se escribió en el Excel (sin la cuenta de origen completa, que no se
+  // guarda): con eso se vuelve a descargar igual. Un pago no puede estar en dos
+  // archivos vigentes.
+  `CREATE TABLE IF NOT EXISTS fin_lotes_banco (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cuenta_origen_id INTEGER NOT NULL,
+    banco TEXT NOT NULL DEFAULT '',
+    fecha_aplicacion TEXT NOT NULL,
+    secuencia TEXT NOT NULL,
+    descripcion TEXT NOT NULL DEFAULT '',
+    filas TEXT NOT NULL DEFAULT '[]',
+    cantidad INTEGER NOT NULL DEFAULT 0,
+    total REAL NOT NULL DEFAULT 0,
+    estado TEXT NOT NULL DEFAULT 'generado',
+    motivo_anulacion TEXT NOT NULL DEFAULT '',
+    por TEXT NOT NULL DEFAULT '',
+    anulado_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS fin_lote_pagos (
+    lote_id INTEGER NOT NULL,
+    pago_id INTEGER NOT NULL,
+    vigente INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (lote_id, pago_id)
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS fin_lote_pagos_vigente ON fin_lote_pagos (pago_id) WHERE vigente = 1`,
   // Carpetas de WorkDrive ya encontradas o creadas: '2026-11' y '2026-11/bancolombia'.
   `CREATE TABLE IF NOT EXISTS fin_wd_carpetas (
     clave TEXT PRIMARY KEY,
@@ -1259,6 +1287,8 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_diferencias',
   'fin_documentos',
   'fin_entidades',
+  'fin_lote_pagos',
+  'fin_lotes_banco',
   'fin_eventos',
   'fin_extractos',
   'fin_movimientos',
