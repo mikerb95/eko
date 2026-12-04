@@ -1,0 +1,154 @@
+---
+// Guía rápida impresa de la capacitación de gestión administrativa de Rafael
+// Poveda Televisión (Mike, 2026-12-04): una hoja carta con la marca de RPTV,
+// mismo formato que la guía de la capacitación 2 de Ekosolv. El QR lleva a
+// /rptv, las instrucciones para copiar desde el celular. Ruta nueva y
+// pública: no tiene datos del personal, solo lo que va impreso.
+export const prerender = false
+import '../../styles/global.css'
+import QRCode from 'qrcode'
+import MarcaRPTV from '../../components/rptv/MarcaRPTV.astro'
+import { SITE_URL } from '../../lib/site'
+import { MODELOS, PIEZAS } from '../../lib/talleres/entregables2'
+import { DATOS_PERSONALES, ESTA_SEMANA, MARCA, MODELOS_EJEMPLO, OTRAS_TAREAS_HOJA, RUTA_RPTV, SI_FALLA, SKILL_HOJA } from '../../lib/rptv/contenido'
+
+const url = `${SITE_URL}${RUTA_RPTV}`
+const qr = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff00' } })
+const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>{`Guía rápida · ${MARCA.nombre}`}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Geist:wght@300..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="barra"><button type="button" onclick="window.print()">Imprimir</button></div>
+    <article class="hoja">
+      <header>
+        <div>
+          <p class="kicker">Guía rápida · Capacitación en IA</p>
+          <h1>Claude a trabajar<br /><span>Gestión administrativa</span></h1>
+        </div>
+        <MarcaRPTV alto="0.42in" />
+      </header>
+
+      <section>
+        <h2>Qué modelo usar</h2>
+        <div class="modelos">
+          {MODELOS.map((m, i) => (
+            <div class="caja" style={`--c: ${['#1F2A44', '#C8102E', '#8A8D91'][i]}`}>
+              <b>{m.nombre} <span>{m.apodo}</span></b>
+              <p>{m.para}</p>
+            </div>
+          ))}
+        </div>
+        <p class="ejemplo"><b>En su cargo:</b> {MODELOS_EJEMPLO}</p>
+      </section>
+
+      <section>
+        <h2>Las cuatro piezas</h2>
+        <div class="piezas">
+          {PIEZAS.map((x) => <div><b>{x.titulo}</b><p>{x.texto}</p></div>)}
+        </div>
+      </section>
+
+      <div class="doble">
+        <section>
+          <h2>Su skill</h2>
+          <p class="skill"><b>{SKILL_HOJA.nombre}.</b> {SKILL_HOJA.texto}</p>
+          <h2 class="sub">Otras tareas para Claude</h2>
+          <ul class="lista puntos">{OTRAS_TAREAS_HOJA.map((x) => <li>{x}</li>)}</ul>
+          <p class="aviso">{DATOS_PERSONALES}</p>
+        </section>
+        <section>
+          <h2>Si algo falla</h2>
+          <ul class="lista">{SI_FALLA.map((x) => <li><b>{x.problema}.</b> {x.solucion}</li>)}</ul>
+        </section>
+      </div>
+
+      <div class="cierre">
+        <section class="semana">
+          <h2>Para esta semana</h2>
+          <ol>{ESTA_SEMANA.map((x) => <li class="check">{x}</li>)}</ol>
+        </section>
+        <section class="qr-caja">
+          <div class="qr" set:html={qr} role="img" aria-label={`Código QR de ${url}`} />
+          <div>
+            <h3>Instrucciones para copiar</h3>
+            <p>Escanee con el celular: ahí están los pasos para crear su skill y las instrucciones de su cargo. Cópielas y péguelas en la app de Claude con la cuenta de la empresa. El chat se sincroniza y aparece en su PC, para seguir trabajando ahí.</p>
+            <code>{sinEsquema(url)}</code>
+          </div>
+        </section>
+      </div>
+
+      <footer><span>Capacitación en IA · {MARCA.nombre}</span><span>Gestión administrativa</span></footer>
+    </article>
+  </body>
+</html>
+
+<style>
+  @page { size: letter; margin: 0; }
+  :global(body) { margin: 0; background: #E9E7E4; color: #111; font-family: var(--font-sans); }
+  .barra { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; padding: 14px; background: rgba(233, 231, 228, .92); }
+  .barra button { border: 0; cursor: pointer; font: 600 14px/1.2 var(--font-sans); padding: 10px 18px; border-radius: 999px; background: #111; color: #fff; }
+
+  .hoja { --acento: #C8102E; --gris: #5E6166; --fondo: #F4F3F1; width: 8.5in; height: 11in; margin: 0 auto 28px; background: #fff; box-sizing: border-box; padding: 0.5in 0.6in 0.4in; display: flex; flex-direction: column; gap: 0.15in; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .08); }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.3in; }
+  .kicker { font: 500 8pt/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--acento); margin: 0 0 0.06in; }
+  h1 { font: 700 22pt/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; }
+  h1 span { color: var(--acento); }
+  h2 { font: 500 7.5pt/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--gris); margin: 0 0 0.08in; }
+  h2.sub { margin-top: 0.08in; }
+
+  .modelos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.1in; }
+  .caja { background: var(--fondo); border-radius: 0.1in; padding: 0.11in 0.12in; display: flex; flex-direction: column; gap: 0.04in; }
+  .caja b { font: 650 10pt/1.1 var(--font-display); display: flex; align-items: center; gap: 0.06in; }
+  .caja b::before { content: ''; width: 0.08in; height: 0.08in; border-radius: 50%; background: var(--c); }
+  .caja b span { font: 500 7.6pt/1 var(--font-mono); color: var(--gris); }
+  .caja p { margin: 0; font-size: 8.8pt; line-height: 1.3; }
+  .ejemplo { margin: 0.07in 0 0; font-size: 8.6pt; line-height: 1.35; }
+  .ejemplo b { color: var(--acento); font-weight: 600; }
+
+  .piezas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.1in; }
+  .piezas div { background: var(--fondo); border-radius: 0.1in; padding: 0.09in 0.11in; }
+  .piezas b { display: block; font: 650 9.4pt/1.15 var(--font-display); margin-bottom: 0.03in; }
+  .piezas p { margin: 0; font-size: 8pt; line-height: 1.3; }
+
+  .doble { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2in; }
+  .skill { margin: 0; font-size: 8.8pt; line-height: 1.38; }
+  .skill b { color: var(--acento); font-weight: 600; }
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.06in; }
+  .lista li { font-size: 8.8pt; line-height: 1.32; }
+  .lista li b { font-weight: 600; }
+  .puntos li { display: grid; grid-template-columns: 0.12in 1fr; }
+  .puntos li::before { content: ''; width: 0.05in; height: 0.05in; border-radius: 50%; background: var(--acento); margin-top: 0.05in; }
+  .aviso { margin: 0.1in 0 0; padding: 0.07in 0.1in; border-radius: 0.07in; background: #FFF7E6; color: #6B4A00; font-size: 8.2pt; line-height: 1.35; }
+
+  .cierre { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.16in; }
+  .semana { background: var(--fondo); border-radius: 0.12in; padding: 0.15in 0.18in; }
+  .semana h2 { color: var(--acento); }
+  .semana ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.05in; }
+  .check { display: grid; grid-template-columns: 0.2in 1fr; gap: 0.06in; font-size: 8.8pt; line-height: 1.35; }
+  .check::before { content: ''; width: 0.13in; height: 0.13in; border: 1.2px solid #111; border-radius: 0.03in; margin-top: 0.015in; box-sizing: border-box; background: #fff; }
+  .qr-caja { display: grid; grid-template-columns: 1.3in 1fr; gap: 0.16in; align-items: center; background: var(--fondo); border-radius: 0.12in; padding: 0.14in 0.18in; }
+  .qr { background: #fff; border-radius: 0.08in; padding: 0.08in; }
+  .qr :global(svg) { display: block; width: 100%; height: auto; }
+  .qr-caja h3 { font: 700 12pt/1.1 var(--font-display); margin: 0 0 0.05in; }
+  .qr-caja p { margin: 0; font-size: 8.2pt; line-height: 1.4; color: var(--gris); }
+  .qr-caja code { display: block; margin-top: 0.07in; font: 500 8pt/1.3 var(--font-mono); color: #111; overflow-wrap: anywhere; }
+
+  footer { display: flex; justify-content: space-between; font: 500 7pt/1.3 var(--font-mono); color: var(--gris); }
+
+  @media print {
+    :global(body) { background: none; }
+    .barra { display: none; }
+    .hoja { margin: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
