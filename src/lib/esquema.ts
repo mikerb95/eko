@@ -728,6 +728,62 @@ export const TABLAS: readonly string[] = [
     PRIMARY KEY (taller, fecha, asistente_id)
   )`,
 
+  // Control de conectores (/admin/conectores, src/lib/conectores). Conectores
+  // que cada persona tiene en su Claude: el portal no los puede leer, así que
+  // se registran a mano con quién los verificó y cuándo. conector es un id de
+  // CONECTORES_CLAUDE o un nombre libre; persona es el nombre tal como sale en
+  // el panel. estado: conectado | falla | retirado. escritura: preguntar |
+  // bloqueada | permitida (cómo quedó el permiso de escribir en Claude).
+  `CREATE TABLE IF NOT EXISTS con_registros (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    persona TEXT NOT NULL,
+    conector TEXT NOT NULL,
+    cuenta TEXT NOT NULL DEFAULT '',
+    escritura TEXT NOT NULL DEFAULT 'preguntar',
+    estado TEXT NOT NULL DEFAULT 'conectado',
+    verificado_at TEXT NOT NULL DEFAULT '',
+    verificado_por TEXT NOT NULL DEFAULT '',
+    nota TEXT NOT NULL DEFAULT '',
+    creado_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  // Tareas programadas que cada persona deja en su Claude y los conectores
+  // que necesitan (JSON con ids). Con ellas se arma el semáforo por tarea.
+  `CREATE TABLE IF NOT EXISTS con_tareas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    persona TEXT NOT NULL,
+    horario TEXT NOT NULL DEFAULT '',
+    conectores TEXT NOT NULL DEFAULT '[]',
+    activa INTEGER NOT NULL DEFAULT 1,
+    nota TEXT NOT NULL DEFAULT '',
+    creado_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  // Última prueba en vivo de cada integración del panel (id de INTEGRACIONES).
+  `CREATE TABLE IF NOT EXISTS con_pruebas (
+    integracion TEXT PRIMARY KEY,
+    ok INTEGER NOT NULL,
+    detalle TEXT NOT NULL DEFAULT '',
+    probado_por TEXT NOT NULL DEFAULT '',
+    probado_at TEXT NOT NULL
+  )`,
+  // Trazabilidad: cada alta, cambio, verificación, retiro y prueba.
+  // tipo: registro | tarea | prueba. ref: id del registro o la tarea, o el id
+  // de la integración.
+  `CREATE TABLE IF NOT EXISTS con_historial (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    accion TEXT NOT NULL,
+    detalle TEXT NOT NULL DEFAULT '',
+    quien TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS con_historial_fecha ON con_historial (created_at)`,
+
   `CREATE TABLE IF NOT EXISTS ac_certificados (
     codigo TEXT PRIMARY KEY,
     usuario_id INTEGER NOT NULL,
@@ -1274,6 +1330,10 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'asistente_auditoria',
   'asistente_consumo',
   'asistente_conversaciones',
+  'con_historial',
+  'con_pruebas',
+  'con_registros',
+  'con_tareas',
   'contacts',
   'diagnostico_respuestas',
   'expedientes',
