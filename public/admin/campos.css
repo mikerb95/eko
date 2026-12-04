@@ -1,0 +1,105 @@
+/* Campos con estilo propio (public/admin/campos.js): listas, mes, fecha y archivo. */
+.cp-campo { position: relative; display: block; width: 100%; min-width: 0; }
+.cp-campo[hidden] { display: none; }
+.crm .fin-inline > .cp-campo { width: auto; flex: 1 1 200px; }
+.crm .fin-inline > .cp-mes, .crm .fin-inline > .cp-fecha { flex: 0 0 184px; }
+.crm .dash-head > .cp-campo { width: 200px; flex: none; }
+/* En filas de varios campos, todos al mismo nivel aunque una etiqueta ocupe dos líneas. */
+.crm .grid2, .crm .grid3 { align-items: end; }
+
+/* El campo original queda debajo, invisible y del mismo tamaño: el formulario lo envía y lo valida. */
+.crm .cp-oculto {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+  opacity: 0; pointer-events: none; border: 0;
+}
+
+.cp-boton {
+  width: 100%; min-height: 42px; display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px 9px 13px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.cp-boton:hover { border-color: #b9c6c1; }
+.cp-boton:focus-visible, .cp-boton[aria-expanded="true"], .cp-campo:focus-within .cp-boton {
+  outline: none; border-color: var(--deep); box-shadow: 0 0 0 3px color-mix(in oklab, var(--deep) 14%, transparent);
+}
+.cp-boton:disabled { cursor: not-allowed; background: #f3f5f4; color: var(--mute); }
+.cp-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-texto::first-letter { text-transform: uppercase; }
+.cp-campo.is-vacio .cp-boton .cp-texto { color: var(--mute); }
+.cp-ico { flex: none; display: grid; color: var(--deep); transition: transform .15s; }
+.cp-lista .cp-boton[aria-expanded="true"] .cp-ico { transform: rotate(180deg); }
+
+/* Ventana flotante */
+.cp-pop {
+  position: fixed; z-index: 2000; max-height: min(320px, 60vh); overflow: auto; padding: 6px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(16, 40, 36, .06), 0 18px 40px rgba(16, 40, 36, .14);
+  font-size: 14px; color: var(--ink);
+  animation: cp-entra .12s ease-out;
+}
+.cp-pop[hidden] { display: none; }
+@keyframes cp-entra { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .cp-pop { animation: none; } }
+
+.cp-op {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer;
+}
+.cp-op span { flex: 1; min-width: 0; }
+.cp-op:hover, .cp-op.is-activa { background: color-mix(in oklab, var(--deep) 8%, var(--paper)); }
+.cp-op.is-sel { color: var(--deep); font-weight: 600; }
+.cp-op.is-off { color: var(--mute); cursor: default; background: none; }
+.cp-op svg { flex: none; }
+.cp-grupo { padding: 10px 10px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+
+/* Mes y fecha */
+.cp-cab { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 8px; }
+.cp-cab b { font-weight: 700; font-size: 15px; }
+.cp-cab b::first-letter { text-transform: uppercase; }
+.cp-flecha {
+  width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 9px;
+  background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.cp-flecha:hover { background: #eef3f1; color: var(--ink); }
+.cp-meses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cp-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cp-sem { text-align: center; font-size: 11.5px; font-weight: 600; color: var(--mute); padding: 4px 0 6px; }
+.cp-celda {
+  height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--ink);
+  font: inherit; font-size: 14px; cursor: pointer; text-transform: capitalize;
+}
+.cp-dias .cp-celda { height: 36px; }
+.cp-celda:hover:not(:disabled) { background: color-mix(in oklab, var(--deep) 9%, var(--paper)); }
+.cp-celda:focus-visible { outline: 2px solid var(--deep); outline-offset: 1px; }
+.cp-celda.is-hoy { color: var(--deep); font-weight: 700; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--deep) 45%, var(--paper)); }
+.cp-celda.is-sel { background: var(--deep); color: #fff; font-weight: 700; box-shadow: none; }
+.cp-celda:disabled { color: #c3cbc8; cursor: not-allowed; }
+.cp-pie { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px 2px; margin-top: 6px; border-top: 1px solid #eef1f0; }
+.cp-link { border: 0; background: none; padding: 4px 6px; border-radius: 6px; font: 600 13px var(--font, inherit); color: var(--deep); cursor: pointer; }
+.cp-link:hover { background: #eef3f1; }
+
+/* Archivo */
+.cp-archivo {
+  display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 5px 12px 5px 5px;
+  border: 1px dashed #b9c6c1; border-radius: 9px; background: #fbfcfc; cursor: pointer;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.cp-archivo:hover, .cp-archivo.is-encima { border-color: var(--deep); background: color-mix(in oklab, var(--deep) 5%, var(--paper)); }
+.cp-archivo:focus-within { border-color: var(--deep); box-shadow: 0 0 0 3px color-mix(in oklab, var(--deep) 14%, transparent); }
+.cp-archivo:not(.is-vacio) { border-style: solid; background: #f1f7f3; }
+.cp-archivo.is-off { opacity: .55; cursor: not-allowed; }
+.crm .cp-encima {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+  opacity: 0; cursor: pointer; font-size: 0;
+}
+.cp-arch-boton {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 7px;
+  background: var(--deep); color: #fff; font-size: 13px; font-weight: 600; pointer-events: none;
+}
+.cp-archivo .cp-texto { font-size: 13.5px; color: var(--ink); pointer-events: none; }
+.cp-archivo.is-vacio .cp-texto { display: none; }
+
+/* Números sin flechitas del navegador; casillas con el color del panel. */
+.crm input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.crm input[type="number"]::-webkit-inner-spin-button, .crm input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.crm input[type="checkbox"], .crm input[type="radio"] { accent-color: var(--deep); width: 17px; height: 17px; cursor: pointer; }

@@ -39,7 +39,7 @@ const sinConciliar = estado?.caja ? estado.caja.conciliacion.movimientos.filter(
 const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === estado!.hoy.slice(0, 7)).length : 0
 ---
 
-<AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css', '/admin/finanzas-simple.css']} cuentas={cuentas}>
+<AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css', '/admin/finanzas-simple.css', '/admin/campos.css']} cuentas={cuentas}>
   <Fragment slot="avisos">
     {errorCarga && <div class="banner-error">{errorCarga}</div>}
   </Fragment>
@@ -735,5 +735,6 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <script src="/admin/finanzas-terceros.js" type="module"></script>
     <script src="/admin/finanzas-caja.js" type="module"></script>
     <script src="/admin/finanzas-simple.js" type="module"></script>
+    <script src="/admin/campos.js" type="module"></script>
   </Fragment>
 </AdminLayout>
