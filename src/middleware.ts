@@ -167,6 +167,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     })
   }
 
+  // Control de conectores: solo admin y gerencia, incluso en GET.
+  if (pathname.startsWith('/api/admin/conectores') && !['admin', 'gerencia'].includes(session.r)) {
+    return new Response(JSON.stringify({ error: 'Solo administración y gerencia' }), {
+      status: 403,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+
   // Renovación deslizante: quien está usando el sitio no pierde la sesión en
   // medio de una capacitación de 4 horas (ver SESSION_RENEW_BELOW_SECONDS).
   if (pathname !== '/api/admin/logout') {

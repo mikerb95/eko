@@ -31,6 +31,9 @@ export const WRITE_RULES: ReadonlyArray<{ prefix: string; roles: readonly string
   // puede hacer cada uno de estos roles (preparar, aprobar, configurar) lo
   // decide src/lib/finanzas/permisos.ts; las lecturas también se restringen.
   { prefix: '/api/admin/finanzas', roles: ['admin', 'finanzas', 'gerencia'] },
+  // Control de conectores: registro de conectores de Claude por persona,
+  // tareas y pruebas de integraciones. Las lecturas también se restringen.
+  { prefix: '/api/admin/conectores', roles: ['admin', 'gerencia'] },
   // La sincronización con Zoho escribe en un sistema externo: solo admin.
   { prefix: '/api/admin/zoho', roles: ['admin'] },
   // El asistente: cualquier sesión puede preguntar y decidir sus propuestas.

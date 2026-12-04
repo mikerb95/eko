@@ -1199,6 +1199,29 @@ export const TABLAS: readonly string[] = [
     PRIMARY KEY (origen, ref)
   )`,
   `CREATE INDEX IF NOT EXISTS fin_wd_soportes_fecha ON fin_wd_soportes (fecha)`,
+  // Terceros de Books contra Siigo (terceros.ts): la última revisión guardada y
+  // los terceros que el panel creó en Siigo con la aprobación de Finanzas
+  // (quién, cuándo y exactamente qué se envió). Un número de identificación
+  // solo se crea una vez desde el panel.
+  `CREATE TABLE IF NOT EXISTS fin_terceros_consultas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    resultado TEXT NOT NULL,
+    truncado INTEGER NOT NULL DEFAULT 0,
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS fin_terceros_creados (
+    identificacion TEXT PRIMARY KEY,
+    books_contact_id TEXT NOT NULL DEFAULT '',
+    nombre TEXT NOT NULL DEFAULT '',
+    siigo_id TEXT NOT NULL DEFAULT '',
+    estado TEXT NOT NULL DEFAULT 'creando',
+    enviado TEXT NOT NULL DEFAULT '{}',
+    error TEXT NOT NULL DEFAULT '',
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
   // Archivos de pagos masivos para el banco (archivoPagos.ts). `filas` guarda
   // lo que se escribió en el Excel (sin la cuenta de origen completa, que no se
   // guarda): con eso se vuelve a descargar igual. Un pago no puede estar en dos
@@ -1348,6 +1371,8 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_documentos',
   'fin_entidades',
   'fin_lote_pagos',
+  'fin_terceros_consultas',
+  'fin_terceros_creados',
   'fin_lotes_banco',
   'fin_eventos',
   'fin_extractos',

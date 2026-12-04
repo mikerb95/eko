@@ -38,7 +38,7 @@ const masDias = (iso: string, d: number) => {
   return x.toISOString().slice(0, 10)
 }
 
-async function todasBooks(path: string, clave: string): Promise<{ filas: any[]; truncado: boolean }> {
+export async function todasBooks(path: string, clave: string): Promise<{ filas: any[]; truncado: boolean }> {
   const filas: any[] = []
   for (let page = 1; page <= MAX_PAGINAS_BOOKS; page++) {
     const sep = path.includes('?') ? '&' : '?'
