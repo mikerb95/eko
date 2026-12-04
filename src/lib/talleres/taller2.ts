@@ -49,8 +49,8 @@ export const TALLER_2: Taller = {
     { id: 'modelos', titulo: 'Tres modelos, tres trabajos', minutos: 14 },
     { id: 'piezas', titulo: 'Skills, conectores y plugins', minutos: 26 },
     { id: 'automatizar', titulo: 'Tareas automatizadas', minutos: 12 },
-    { id: 'practica', titulo: 'Práctica con su caso', minutos: 165 },
-    { id: 'cierre', titulo: 'Cierre', minutos: 15 },
+    { id: 'practica', titulo: 'Práctica con su caso', minutos: 155 },
+    { id: 'cierre', titulo: 'Cierre', minutos: 25 },
   ],
   interacciones: [
     REPASO,
@@ -419,7 +419,7 @@ export const TALLER_2: Taller = {
       },
     },
 
-    // ── Práctica con su caso (165) ──
+    // ── Práctica con su caso (155) ──
     {
       id: 'consigna',
       bloque: 'practica',
@@ -462,7 +462,7 @@ export const TALLER_2: Taller = {
       tipo: 'retos',
       kicker: 'Práctica · segunda parte',
       titulo: 'Ahora, que trabaje solo',
-      minutos: 80,
+      minutos: 70,
       pasos: 0,
       notas: [
         'No hay descanso: pase a esta escena sin cortar los turnos. Dígalo en voz alta: "Quien ya tiene la skill instalada, vaya por la tarea programada. Quien va atrasado, que no se preocupe: la meta es una cosa funcionando."',
@@ -472,7 +472,7 @@ export const TALLER_2: Taller = {
       ],
     },
 
-    // ── Cierre (15) ──
+    // ── Cierre (25) ──
     {
       id: 'muestra',
       bloque: 'cierre',
@@ -488,6 +488,41 @@ export const TALLER_2: Taller = {
       ],
     },
     {
+      id: 'proxima',
+      bloque: 'cierre',
+      tipo: 'proxima',
+      kicker: 'Capacitación 3',
+      titulo: 'Del encargo al entregable',
+      minutos: 10,
+      pasos: 2,
+      notas: [
+        'La idea en una frase: hoy armaron las piezas (su Claude configurado, la skill y la tarea); el próximo sábado las usan juntas para sacar un trabajo completo de su área, con un documento real y en el formato que se usa en Ekosolv.',
+        'Recorra los entregables por área. Pregunte a cada área si ese es el trabajo que más les quita tiempo; si dicen otro, anótelo: la 3 todavía se puede ajustar. El celular de cada uno muestra el de su área.',
+        'Lo que hay que traer. El documento real va sin datos sensibles o anonimizado, como en la 1. Los fallos de la skill son el material de la primera parte: con ellos se corrige la skill en vivo. Y se va a usar Claude in Chrome en los portales (DIAN, Hacienda, VITAL, ANLA, CAR): cada uno inicia su sesión, las claves nunca van en el chat.',
+      ],
+      siPreguntan: [
+        { p: '¿Y si mi skill no se equivocó?', r: 'Traiga el caso que mejor le salió y uno más difícil para probarla. Lo que se busca es saber hasta dónde llega.' },
+        { p: '¿Puedo traer un documento de un cliente?', r: 'Sí, si quita o cambia los datos sensibles antes, como practicamos en la 1. Si no está seguro, traiga uno ya público o un caso viejo.' },
+        { p: '¿Qué hay en la 4?', r: 'Empaquetar lo construido en un plugin por área, para que alguien nuevo quede listo en minutos, y medir cuánto tiempo se está ahorrando. Se ajusta con lo que salga de la 3.' },
+      ],
+      datos: {
+        sabado: 3,
+        entregables: [
+          { area: 'Gerencia', texto: 'Tablero en Excel con el estado de cada propuesta enviada y los correos de seguimiento listos' },
+          { area: 'Ventas', texto: 'Propuesta completa en Word desde el Brief, con la skill, lista para poner precios' },
+          { area: 'Finanzas', texto: 'Comparativo de balances de dos periodos con la explicación de las variaciones' },
+          { area: 'Operaciones', texto: 'De un auto en PDF a la matriz de obligaciones con plazos y al esqueleto del informe anual' },
+          { area: 'Logística', texto: 'Resumen semanal de pendientes con gestores y certificados, desde el correo y Zoho' },
+          { area: 'Mercadeo', texto: 'Publicación sobre una tendencia en sostenibilidad, con el tono y las reglas de diseño, en Canva' },
+        ],
+        traer: [
+          'Un documento real de su trabajo, sin datos sensibles',
+          'Los casos en que su skill se equivocó',
+          'Lo que entregó su tarea programada',
+        ],
+      },
+    },
+    {
       id: 'sigue',
       bloque: 'cierre',
       tipo: 'sigue',
@@ -496,8 +531,8 @@ export const TALLER_2: Taller = {
       minutos: 4,
       pasos: 0,
       notas: [
-        'Tarea para la semana: usar la skill de su área en por lo menos tres casos reales y revisar el resultado de su tarea programada cuando corra. Lo que no funcione se trae al próximo sábado.',
-        'En el celular quedan las herramientas recomendadas para su área: las disponibles hoy, las que hay que verificar y las que vamos a construir. No prometa temas concretos de los próximos sábados: se ajustan con el formulario de cierre.',
+        'Tarea para la semana: usar la skill de su área en por lo menos tres casos reales y revisar el resultado de su tarea programada cuando corra. Lo que no funcione se trae al próximo sábado: es el material de la primera parte de la 3.',
+        'En el celular quedan las herramientas recomendadas para su área: las disponibles hoy, las que hay que verificar y las que vamos a construir. El tema de la 3 ya se anunció en la escena anterior; de la 4 no prometa temas concretos: se ajustan con el formulario de cierre.',
       ],
       datos: { sabados: [3, 4] },
     },

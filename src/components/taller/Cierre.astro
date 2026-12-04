@@ -1,5 +1,5 @@
 ---
-// Escenas de cierre: los sábados que faltan (todo el equipo asiste a todos)
+// Escenas de cierre: lo que viene en la capacitación 3, los sábados que faltan (todo el equipo asiste a todos)
 // y la despedida con la tarjeta resumen.
 import type { Escena, Taller } from '../../lib/talleres/tipos'
 import type { Contexto } from './tipos'
@@ -12,6 +12,27 @@ interface Props {
 const { e, ctx } = Astro.props
 const d = e.datos ?? {}
 ---
+
+{e.tipo === 'proxima' && (
+  <div class="prx">
+    <div class="prx-areas" data-paso="1">
+      <p class="prx-rot">Un trabajo completo de su área</p>
+      <ul>
+        {(d.entregables as { area: string; texto: string }[]).map((x) => (
+          <li><b>{x.area}</b><span>{x.texto}</span></li>
+        ))}
+      </ul>
+    </div>
+    <div class="prx-traer" data-paso="2">
+      <p class="prx-rot">Sábado {d.sabado} · traiga</p>
+      <ol>
+        {(d.traer as string[]).map((x, k) => (
+          <li><span class="prx-n">{String(k + 1).padStart(2, '0')}</span>{x}</li>
+        ))}
+      </ol>
+    </div>
+  </div>
+)}
 
 {e.tipo === 'sigue' && (
   <div class="sabados">

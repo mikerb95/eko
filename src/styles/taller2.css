@@ -349,3 +349,18 @@
 .tl-on .rts-barras { gap: 30px; margin-top: 8px; }
 .tl-on .rts-barras li { grid-template-columns: 50px 220px 1fr 48px; font-size: .72em; }
 .tl-on .rts-riel { height: 28px; }
+
+/* ---------- Capacitación 3 (cierre de la 2) ---------- */
+.prx { display: grid; gap: 20px; }
+.tl-on .prx { grid-template-columns: 1fr 420px; gap: 48px; align-items: start; }
+.prx-rot { font: 500 .5em/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); margin: 0 0 14px; }
+.prx-areas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tl-on .prx-areas ul { grid-template-columns: 1fr 1fr; gap: 14px; }
+.prx-areas li { background: #fff; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+.prx-areas b { font: 600 .66em/1.1 var(--font-display); color: var(--c-deep); }
+.prx-areas span { font-size: .5em; line-height: 1.35; color: var(--ink-2, #1A2B37); }
+.prx-traer { background: var(--c-ink, #0E1C26); color: var(--paper, #EDEBEB); border-radius: 20px; padding: 24px 26px; }
+.prx-traer .prx-rot { color: #6fd2c9; }
+.prx-traer ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.prx-traer li { display: flex; gap: 14px; align-items: baseline; font: 600 .66em/1.25 var(--font-display); }
+.prx-n { font: 500 .7em/1 var(--font-mono); color: #6fd2c9; flex: none; }

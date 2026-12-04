@@ -108,6 +108,7 @@ export type TipoEscena =
   | 'consigna'
   | 'retos'
   | 'muestra'
+  | 'proxima'
 
 /**
  * Un paso de una práctica guiada (escena `conectar`): lo que se hace y el

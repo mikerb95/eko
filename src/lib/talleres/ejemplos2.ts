@@ -98,6 +98,17 @@ export const CELULAR_TALLER2: Record<string, GuiaCelular> = {
   muestra: {
     idea: 'Mire en la pantalla lo que construyó el grupo hoy. Si su skill o su tarea le sirvió, cuéntela.',
   },
+  proxima: {
+    idea: 'El próximo sábado usa juntas las piezas de hoy para sacar un trabajo completo de su área. Traiga un documento real de su trabajo (sin datos sensibles), los casos en que su skill se equivocó y lo que entregó su tarea programada.',
+    areas: {
+      gerencia: { titulo: 'Su entregable en la 3', texto: 'Claude lee las Quotes en Zoho y arma un tablero en Excel con el estado de cada propuesta enviada, más los borradores de los correos de seguimiento.' },
+      ventas: { titulo: 'Su entregable en la 3', texto: 'Del Brief a la propuesta completa en Word con la skill, con los precios en blanco para que usted los ponga.' },
+      finanzas: { titulo: 'Su entregable en la 3', texto: 'Comparativo de balances de dos periodos en Excel con la explicación de las variaciones. Si queda tiempo, el borrador de respuesta a un requerimiento de la DIAN.' },
+      operaciones: { titulo: 'Su entregable en la 3', texto: 'De un auto en PDF a la matriz de obligaciones con plazos en días hábiles, y de ahí al esqueleto del informe anual en Word.' },
+      logistica: { titulo: 'Su entregable en la 3', texto: 'Revisión del correo y de Zoho para el seguimiento a gestores y certificados, con un resumen semanal de pendientes.' },
+      mercadeo: { titulo: 'Su entregable en la 3', texto: 'Una publicación sobre una tendencia en sostenibilidad, con el tono de Ekosolv y las reglas de diseño de hoy, llevada a Canva.' },
+    },
+  },
   sigue: {
     idea: 'Esta semana use la skill de su área en tres casos reales y revise su tarea programada cuando corra. Abajo están las herramientas recomendadas para su área.',
     herramientas: true,
