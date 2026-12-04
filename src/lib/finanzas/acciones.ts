@@ -33,6 +33,7 @@ import { ACCIONES_CONTROL, estadoControl } from './accionesControl.ts'
 import { ACCIONES_BOOKS, estadoBooks } from './accionesBooks.ts'
 import { ACCIONES_SOPORTES, estadoSoportes } from './accionesSoportes.ts'
 import { ACCIONES_ARCHIVO, estadoArchivoBanco } from './accionesArchivoBanco.ts'
+import { ACCIONES_TERCEROS, estadoTerceros } from './accionesTerceros.ts'
 
 function env(key: string): string {
   return (import.meta.env as any)?.[key] || (process.env as any)?.[key] || ''
@@ -110,7 +111,7 @@ export async function cargarEstado(s: Sesion, hoy = hoyEnBogota()) {
     }
   })
   const ctx = { otros, cuentas, entidades, config }
-  const [proveedoresPago, controlPanel, booksSiigo, soportesWd, archivoBanco] = await Promise.all([estadoProveedores(s), estadoControl(s, hoy), estadoBooks(s, hoy), estadoSoportes(s, hoy), estadoArchivoBanco(s)])
+  const [proveedoresPago, controlPanel, booksSiigo, soportesWd, archivoBanco, terceros] = await Promise.all([estadoProveedores(s), estadoControl(s, hoy), estadoBooks(s, hoy), estadoSoportes(s, hoy), estadoArchivoBanco(s), estadoTerceros(s)])
   const pagosVista = await Promise.all(
     pagos.map(async (p) => {
       const ob = obligaciones.find((o) => o.id === p.obligacion_id)
@@ -131,6 +132,7 @@ export async function cargarEstado(s: Sesion, hoy = hoyEnBogota()) {
     booksSiigo,
     soportesWd,
     archivoBanco,
+    terceros,
     cuentas,
     entidades,
     destinos: D.resolverDestinos(personas, destinatarios),
@@ -513,7 +515,7 @@ export const ACCIONES: Record<string, Accion> = {
 }
 
 export async function ejecutar(s: Sesion, accion: string, b: any): Promise<unknown> {
-  const fn = ACCIONES[accion] ?? ACCIONES_PROVEEDORES[accion] ?? ACCIONES_CONTROL[accion] ?? ACCIONES_BOOKS[accion] ?? ACCIONES_SOPORTES[accion] ?? ACCIONES_ARCHIVO[accion]
+  const fn = ACCIONES[accion] ?? ACCIONES_PROVEEDORES[accion] ?? ACCIONES_CONTROL[accion] ?? ACCIONES_BOOKS[accion] ?? ACCIONES_SOPORTES[accion] ?? ACCIONES_ARCHIVO[accion] ?? ACCIONES_TERCEROS[accion]
   if (!fn) throw new UserError('Acción desconocida.')
   await D.sembrarEntidades()
   return fn(s, b ?? {})

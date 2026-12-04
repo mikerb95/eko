@@ -1,0 +1,162 @@
+---
+// Control de conectores (Mike, 2026-12-04): trazabilidad de los conectores ya
+// asociados y un semáforo que dice si todas las automatizaciones tienen lo que
+// necesitan para operar. Dos clases de conexión: las integraciones del panel
+// (el panel las revisa y prueba solo) y los conectores del Claude de cada
+// persona (se registran a mano con quién los verificó). Admin y gerencia.
+// El servidor arma el estado (src/lib/conectores/datos.ts) y
+// public/admin/conectores.js lo pinta y hace las escrituras.
+export const prerender = false
+import AdminLayout from '../../layouts/AdminLayout.astro'
+import { cargarEstado, type EstadoConectores } from '../../lib/conectores/datos'
+import { DIAS_VIGENCIA_PRUEBA, DIAS_VIGENCIA_VERIFICACION, ESCRITURAS, ESTADOS_REGISTRO } from '../../lib/conectores/catalogo'
+
+const role = String(Astro.locals.role || '')
+if (!['admin', 'gerencia'].includes(role)) return Astro.redirect('/admin')
+
+let estado: EstadoConectores | null = null
+let errorCarga = ''
+try {
+  estado = await cargarEstado()
+} catch (e: any) {
+  console.error('[admin/conectores] carga', e?.stack || e)
+  errorCarga = 'No se pudo cargar el estado de los conectores.'
+}
+const reglas = { diasPrueba: DIAS_VIGENCIA_PRUEBA, diasVerificacion: DIAS_VIGENCIA_VERIFICACION, escrituras: ESCRITURAS, estados: ESTADOS_REGISTRO }
+---
+
+<AdminLayout titulo="Conectores · EKOSOLV" activo="conectores" css={['/admin/automatizaciones.css', '/admin/conectores.css']}>
+  <Fragment slot="avisos">
+    {errorCarga && <div class="banner-error">{errorCarga}</div>}
+  </Fragment>
+
+  <div class="panel-head">
+    <div>
+      <h2>Conectores</h2>
+      <p class="panel-sub">Qué está conectado, quién lo verificó y si cada automatización tiene todo lo que necesita para operar.</p>
+    </div>
+  </div>
+
+  {estado && (
+    <>
+      <section class="cx-semaforo" id="cx-semaforo" aria-live="polite"></section>
+
+      <section class="au-grupo" aria-labelledby="cx-h-auto">
+        <header class="au-grupo-head cx-grupo-head">
+          <div>
+            <h3 id="cx-h-auto">Automatizaciones</h3>
+            <p>Cada una sale en verde solo si todas sus conexiones están listas. Las del panel dependen de sus integraciones; las tareas de cada persona, de los conectores de su Claude.</p>
+          </div>
+          <button type="button" class="btn-primary btn-sm" id="cx-nueva-tarea">Registrar tarea</button>
+        </header>
+        <div class="cx-autos">
+          <div class="cx-lista" id="cx-autos-panel"></div>
+          <div class="cx-lista" id="cx-tareas"></div>
+        </div>
+      </section>
+
+      <section class="au-grupo" aria-labelledby="cx-h-integ">
+        <header class="au-grupo-head">
+          <h3 id="cx-h-integ">Integraciones del panel</h3>
+          <p>Credenciales del portal en Vercel. El panel revisa solo que estén configuradas; "Probar" hace una consulta de lectura real, sin escribir ni enviar nada. Una prueba buena vale {DIAS_VIGENCIA_PRUEBA} días.</p>
+        </header>
+        <div class="au-grid" id="cx-integraciones"></div>
+      </section>
+
+      <section class="au-grupo" aria-labelledby="cx-h-claude">
+        <header class="au-grupo-head cx-grupo-head">
+          <div>
+            <h3 id="cx-h-claude">Conectores en el Claude de cada persona</h3>
+            <p>El portal no puede ver la cuenta de Claude de cada quien: se registran aquí al conectarlos. "Verificar" es confirmar en su Claude que el conector responde; una verificación vale {DIAS_VIGENCIA_VERIFICACION} días.</p>
+          </div>
+          <button type="button" class="btn-primary btn-sm" id="cx-nuevo-registro">Registrar conector</button>
+        </header>
+        <div class="cx-personas" id="cx-personas"></div>
+      </section>
+
+      <section class="au-grupo" aria-labelledby="cx-h-hist">
+        <header class="au-grupo-head">
+          <h3 id="cx-h-hist">Historial</h3>
+          <p>Cada registro, cambio, verificación y prueba, con quién la hizo.</p>
+        </header>
+        <ol class="cx-historial" id="cx-historial"></ol>
+      </section>
+
+      <!-- SECCION FINANZAS: pendientes (sesión propuesta-ia-finanzas) -->
+
+    </>
+  )}
+
+  <Fragment slot="fuera">
+    {estado && (
+      <>
+        <div class="drawer" id="cx-registro-drawer" hidden>
+          <div class="drawer-bg" data-close></div>
+          <div class="drawer-panel drawer-angosto">
+            <div class="drawer-head">
+              <div><p class="drawer-kicker">Conector de Claude</p><h3 id="cx-registro-titulo">Registrar conector</h3></div>
+              <button class="x" data-close aria-label="Cerrar">×</button>
+            </div>
+            <form id="cx-registro-form" class="drawer-body">
+              <input type="hidden" name="id" />
+              <label>Persona<select name="persona" required></select></label>
+              <label>Conector<select name="conector" required></select></label>
+              <label hidden data-otro>Nombre del conector<input name="conector_otro" maxlength="60" placeholder="Ej.: Notion" /></label>
+              <label>Cuenta con la que se conectó<input name="cuenta" maxlength="160" placeholder="Ej.: karen@ekosolv.com" /><small>Opcional. Nunca escriba contraseñas aquí.</small></label>
+              <div class="grid2">
+                <label>Estado<select name="estado">
+                  <option value="conectado">Conectado</option>
+                  <option value="falla">Con falla</option>
+                  <option value="retirado">Retirado</option>
+                </select></label>
+                <label>Permiso de escribir<select name="escritura">
+                  <option value="preguntar">Pregunta antes (Always ask)</option>
+                  <option value="bloqueada">Bloqueado</option>
+                  <option value="permitida">Permitido sin preguntar</option>
+                </select></label>
+              </div>
+              <label class="cx-check"><input type="checkbox" name="verificar" /> Lo acabo de verificar en su Claude</label>
+              <label>Nota<textarea name="nota" rows="2" maxlength="600"></textarea></label>
+              <div class="drawer-actions">
+                <button class="btn-primary">Guardar</button>
+                <button type="button" class="btn-ghost" data-close>Cancelar</button>
+                <p class="form-error" id="cx-registro-err"></p>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="drawer" id="cx-tarea-drawer" hidden>
+          <div class="drawer-bg" data-close></div>
+          <div class="drawer-panel drawer-angosto">
+            <div class="drawer-head">
+              <div><p class="drawer-kicker">Tarea programada en Claude</p><h3 id="cx-tarea-titulo">Registrar tarea</h3></div>
+              <button class="x" data-close aria-label="Cerrar">×</button>
+            </div>
+            <form id="cx-tarea-form" class="drawer-body">
+              <input type="hidden" name="id" />
+              <label>Nombre<input name="nombre" required maxlength="160" placeholder="Ej.: Proyectos de la semana" /></label>
+              <label>Persona dueña<select name="persona" required></select><small>Los conectores se buscan en el Claude de esta persona.</small></label>
+              <label>Horario<input name="horario" maxlength="120" placeholder="Ej.: lunes 7:00 a. m." /></label>
+              <fieldset class="cx-conectores">
+                <legend>Conectores que necesita</legend>
+                <div id="cx-tarea-conectores"></div>
+              </fieldset>
+              <label class="cx-check"><input type="checkbox" name="activa" checked /> Activa (las pausadas no cuentan en el semáforo)</label>
+              <label>Nota<textarea name="nota" rows="2" maxlength="600"></textarea></label>
+              <div class="drawer-actions">
+                <button class="btn-primary">Guardar</button>
+                <button type="button" class="btn-ghost" data-close>Cancelar</button>
+                <p class="form-error" id="cx-tarea-err"></p>
+              </div>
+            </form>
+          </div>
+        </div>
+        <script is:inline define:vars={{ estado, reglas }}>
+          window.__CONECTORES__ = { estado, reglas }
+        </script>
+        <script src="/admin/conectores.js" type="module"></script>
+      </>
+    )}
+  </Fragment>
+</AdminLayout>
