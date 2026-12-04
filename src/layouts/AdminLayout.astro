@@ -39,6 +39,8 @@ const role = String(Astro.locals.role || '')
 const isAdmin = role === 'admin'
 // Finanzas (impuestos y pagos): solo estos roles ven la sección.
 const veFinanzas = ['admin', 'finanzas', 'gerencia'].includes(role)
+// Control de conectores (/admin/conectores): admin y gerencia.
+const veConectores = ['admin', 'gerencia'].includes(role)
 // Guía paso a paso (public/admin/guia.js): solo las guías del rol de quien entró.
 const guias = guiasPara(role)
 const datosGuia = guias.length ? { guias, usuario: String(Astro.locals.username || user) } : null
@@ -68,8 +70,10 @@ const grupos: { titulo: string; items: Item[] }[] = [
     ],
   },
   ...(isAdmin
-    ? [{ titulo: 'Administración', items: [{ id: 'usuarios', lbl: 'Usuarios', n: cuentas.usuarios }, { id: 'talento', lbl: 'Talento humano', href: '/admin/talento', n: cuentas.talento, alerta: cuentas.talentoAvisos, alertaTitulo: 'Vencidos o por vencer en 15 días' }, { id: 'ia', lbl: 'Asistente IA' }, { id: 'automatizaciones', lbl: 'Automatizaciones', href: '/admin/automatizaciones' }, { id: 'diagnostico', lbl: 'Diagnóstico IA', href: '/admin/diagnostico', n: cuentas.diagnostico }, { id: 'academia', lbl: 'Academia IA', href: '/admin/academia', n: cuentas.academia, alerta: cuentas.academiaRevisar, alertaTitulo: 'Entregas por revisar' }, { id: 'presentaciones', lbl: 'Presentaciones', href: '/admin/presentaciones' }, { id: 'propuesta', lbl: 'Propuesta', href: '/admin/propuesta', n: cuentas.propuesta }] }]
+    ? [{ titulo: 'Administración', items: [{ id: 'usuarios', lbl: 'Usuarios', n: cuentas.usuarios }, { id: 'talento', lbl: 'Talento humano', href: '/admin/talento', n: cuentas.talento, alerta: cuentas.talentoAvisos, alertaTitulo: 'Vencidos o por vencer en 15 días' }, { id: 'ia', lbl: 'Asistente IA' }, { id: 'automatizaciones', lbl: 'Automatizaciones', href: '/admin/automatizaciones' }, { id: 'conectores', lbl: 'Conectores', href: '/admin/conectores' }, { id: 'diagnostico', lbl: 'Diagnóstico IA', href: '/admin/diagnostico', n: cuentas.diagnostico }, { id: 'academia', lbl: 'Academia IA', href: '/admin/academia', n: cuentas.academia, alerta: cuentas.academiaRevisar, alertaTitulo: 'Entregas por revisar' }, { id: 'presentaciones', lbl: 'Presentaciones', href: '/admin/presentaciones' }, { id: 'propuesta', lbl: 'Propuesta', href: '/admin/propuesta', n: cuentas.propuesta }] }]
     : []),
+  // Gerencia no ve Administración: Conectores le sale en su propio grupo.
+  ...(veConectores && !isAdmin ? [{ titulo: 'Control', items: [{ id: 'conectores', lbl: 'Conectores', href: '/admin/conectores' }] }] : []),
 ]
 const crumb = grupos.flatMap((g) => g.items).find((i) => i.id === activo)?.lbl ?? ''
 const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?tab=${i.id}`)
