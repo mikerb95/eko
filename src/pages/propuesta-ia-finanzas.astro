@@ -1,0 +1,491 @@
+---
+// Propuesta de automatización financiera de codebymike.net a Ekosolv:
+// /propuesta-ia-finanzas.
+//
+// Replica la lógica de Payana (sin integrarla) sobre lo que Ekosolv ya usa:
+// Zoho Books, Siigo Nube, Siigo Nómina, Zoho Mail, Zoho WorkDrive y sus dos
+// bancos. Plan interno en oferta_finanzas_fase2_ekosolv.md.
+//
+// Igual que /propuesta: no es una página del sitio de Ekosolv, no está en
+// src/lib/rutas.ts, va con noindex y no usa el Layout del sitio. Todas las
+// cifras y los módulos salen de src/lib/propuesta/finanzas.ts.
+export const prerender = false
+import '../styles/global.css'
+import { pesos } from '../lib/propuesta/datos'
+import { BLOQUES, TOTAL_CONSTRUCCION, TOTAL_MODULOS, TOTAL_OPERACION, TOTAL_SEMANAS } from '../lib/propuesta/finanzas'
+
+const NAV = [
+  ['resumen', 'Resumen'],
+  ['proceso', 'El proceso'],
+  ['bloque-a', 'Bloque A'],
+  ['bloque-b', 'Bloque B'],
+  ['bloque-c', 'Bloque C'],
+  ['limites', 'Límites'],
+  ['cronograma', 'Cronograma'],
+  ['inversion', 'Inversión'],
+  ['condiciones', 'Condiciones'],
+] as const
+
+const HERRAMIENTAS = [
+  ['Zoho Books', 'Control del día a día. Aquí nacen las órdenes de compra y de venta.'],
+  ['Siigo Nube', 'La contabilidad legal. Debe tener lo mismo que Books.'],
+  ['Siigo Nómina', 'Liquidación de nómina y nómina electrónica.'],
+  ['Zoho Mail', 'Buzón donde llegan las facturas y las cuentas de cobro.'],
+  ['Zoho WorkDrive', 'Donde se guardan los soportes del banco.'],
+  ['Bancolombia y Banco de Bogotá', 'Pagos a proveedores y extractos.'],
+] as const
+
+// Paso del proceso: [título, hoy, con el sistema, bloque y módulos que lo cubren]
+const PROCESO = [
+  ['Llega una factura o una cuenta de cobro', 'Se revisa el correo a mano. Las cuentas de cobro, en PDF, se digitan.', 'El sistema la lee del buzón, detecta si está repetida y la propone para la orden.', 'B'],
+  ['Se crea la orden en Books', 'Orden de compra o de venta en Zoho Books.', 'Igual que hoy: Books sigue siendo el punto de partida.', ''],
+  ['Se registra en Siigo', 'El tercero nuevo se graba completo en Siigo y se completa a mano en Books. Cada documento se digita otra vez.', 'El tercero se crea una vez y pasa a Siigo con aprobación. Lo que falta en Siigo y lo que no cuadra queda a la vista.', 'B'],
+  ['Se paga al proveedor', 'Pago por pago en el portal del banco, sin un control previo común.', 'Gerencia aprueba, el sistema arma el archivo del banco y avisa al proveedor por correo.', 'A'],
+  ['Se guarda el soporte', 'Se descarga del banco y se guarda en WorkDrive a mano.', 'Queda enlazado a la orden y al pago. Antes del cierre, la lista de lo que falta.', 'A'],
+  ['Se cierra el mes', 'El flujo de caja se arma con lo que dicen los registros.', 'Conciliación, gastos bancarios clasificados, cuadres con Siigo y la DIAN, y provisiones contra la caja real.', 'C'],
+] as const
+
+const NO_HACE = [
+  ['No mueve dinero', 'No paga por PSE ni guarda dinero de Ekosolv en ninguna cuenta. El archivo de pagos lo sube y lo autoriza Finanzas en el banco, con su token.'],
+  ['No entra a portales', 'No entra al portal de la DIAN ni a los de los bancos, y no guarda claves, tokens ni firma electrónica.'],
+  ['No registra contabilidad', 'No crea documentos contables en Siigo. Solo crea clientes y proveedores, y con aprobación.'],
+  ['No reemplaza criterio', 'La revisión con IA solo avisa. Lo contable lo decide la contadora; los pagos, Gerencia.'],
+] as const
+
+// Cronograma: bloques en orden, una semana tras otra.
+let semana = 1
+const GANTT = BLOQUES.map((b) => {
+  const desde = semana
+  semana += b.semanas
+  return { ...b, desde, hasta: semana - 1 }
+})
+
+const INSUMOS = [
+  ['Para el bloque A', ['Certificado bancario de los proveedores frecuentes', 'Estructura oficial del archivo de pagos masivos de cada banco (la entrega el ejecutivo de cuenta)', 'Usuario de integración de Zoho Books y WorkDrive', 'El tope de pago que exige revisión adicional']],
+  ['Para el bloque B', ['Buzón de Zoho Mail donde llegan facturas y cuentas de cobro', 'Credencial de integración de Siigo Nube (el plan Premium la incluye)', 'Un listado de la DIAN de un mes, como muestra', '2 horas de la contadora para validar las reglas de revisión']],
+  ['Para el bloque C', ['Extractos de los últimos 3 meses de cada banco', 'Un reporte de Siigo Nómina de un mes, como muestra', 'Criterios de provisión que usa hoy la contadora']],
+] as const
+
+const CONDICIONES = [
+  'Cada bloque se contrata por separado. El orden recomendado es A, B y C: el flujo de caja del bloque C es confiable cuando Books y Siigo ya cuadran.',
+  'El sistema prepara, cruza y avisa. Finanzas ejecuta, Gerencia aprueba los pagos y la contadora decide lo contable.',
+  'Los archivos de pagos y la lectura de extractos se construyen sobre las estructuras oficiales que entregue cada banco.',
+  'El listado de la DIAN y el reporte de Siigo Nómina los descarga y los sube Finanzas cada mes.',
+  'Si Ekosolv contrata también el calendario tributario vigilado, sus fechas se integran a la bitácora de la DIAN y al flujo de caja.',
+  'La operación mensual incluye servidor, lecturas de Zoho y Siigo, IA y correos. Se confirma con el consumo real del primer mes.',
+  'El cuadre arranca desde el mes que se acuerde. Depurar históricos anteriores no está incluido.',
+  'Las funciones nuevas se cotizan aparte, bajo acuerdo previo. Ajuste anual por IPC.',
+]
+
+const maxConstruccion = Math.max(...BLOQUES.map((b) => b.construccion))
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Automatización financiera para Ekosolv · codebymike.net</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@300..700&family=Geist+Mono:wght@300..500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="pf">
+    <header class="pf-top">
+      <div class="pf-top-in">
+        <a class="pf-marca" href="#resumen"><b>Ekosolv</b><span>Propuesta de codebymike.net</span></a>
+        <nav class="pf-nav" aria-label="Secciones">
+          {NAV.map(([id, t]) => <a href={`#${id}`} data-nav={id}>{t}</a>)}
+        </nav>
+        <a class="pf-btn pf-btn-sm" href="#inversion">Ver inversión</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- RESUMEN -->
+      <section class="pf-hero" id="resumen">
+        <div class="pf-wrap">
+          <p class="pf-eyebrow">Propuesta de automatización · Diciembre de 2026</p>
+          <h1>Finanzas conectadas: <span class="pf-acento">Books, Siigo, bancos y DIAN</span> en un solo control</h1>
+          <p class="pf-lede">
+            Un sistema dentro del panel de Ekosolv que conecta las herramientas que el área ya usa. Los pagos salen aprobados y a la cuenta correcta, Books y Siigo
+            dicen lo mismo, la DIAN cuadra con la contabilidad y el cierre muestra el dinero real en caja.
+          </p>
+          <div class="pf-hero-cards">
+            {BLOQUES.map((b) => (
+              <a class="pf-hcard" href={`#bloque-${b.id}`}>
+                <span class="pf-hcard-k"><i class="pf-dot" style={`--c:${b.color}`} />Bloque {b.letra} · {b.modulos.length} módulos</span>
+                <b>{b.nombre}</b>
+                <span>{b.lema}</span>
+                <span class="pf-hcard-p">{pesos(b.construccion)}</span>
+              </a>
+            ))}
+          </div>
+          <div class="pf-cifras">
+            <div><b>{TOTAL_MODULOS}</b><span>módulos en 3 bloques</span></div>
+            <div><b>{TOTAL_SEMANAS}</b><span>semanas para los tres</span></div>
+            <div><b>0</b><span>claves de bancos o de la DIAN guardadas</span></div>
+          </div>
+          <p class="pf-nota">Cada bloque se contrata por separado. Valores en pesos colombianos.</p>
+        </div>
+      </section>
+
+      <!-- PROCESO -->
+      <section class="pf-sec pf-sec-alt" id="proceso">
+        <div class="pf-wrap">
+          <p class="pf-num">01 · Lo que entendimos</p>
+          <h2>El mismo proceso de hoy, con control en cada paso</h2>
+          <p class="pf-intro">
+            Finanzas trabaja con dos sistemas que deben decir lo mismo: Zoho Books para el control del día a día y Siigo Nube para lo legal. Hoy esa coincidencia se
+            logra digitando dos veces y revisando a mano. El sistema no cambia las herramientas ni el orden del trabajo: lo conecta y lo vigila.
+          </p>
+
+          <ul class="pf-herr">
+            {HERRAMIENTAS.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}
+          </ul>
+
+          <ol class="pf-proceso">
+            {PROCESO.map(([t, hoy, nuevo, bloque], i) => (
+              <li>
+                <div class="pf-proceso-t"><span class="pf-flujo-n">{i + 1}</span><b>{t}</b></div>
+                <div class="pf-proceso-hoy"><span>Hoy</span><p>{hoy}</p></div>
+                <div class="pf-proceso-nuevo">
+                  <span>Con el sistema{bloque && <a href={`#bloque-${bloque.toLowerCase()}`}> · Bloque {bloque}</a>}</span>
+                  <p>{nuevo}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <!-- BLOQUES -->
+      {BLOQUES.map((b, i) => (
+        <section class={`pf-sec${i % 2 === 1 ? ' pf-sec-alt' : ''}`} id={`bloque-${b.id}`} style={`--c:${b.color}`}>
+          <div class="pf-wrap">
+            <p class="pf-num">0{i + 2} · Bloque {b.letra}</p>
+            <h2>{b.nombre}</h2>
+            <p class="pf-intro">{b.lema}</p>
+            <div class="pf-resuelve">
+              <span>Lo que resuelve</span>
+              <p>{b.resuelve}</p>
+            </div>
+            <div class="pf-modulos">
+              {b.modulos.map((m, j) => (
+                <article class="pf-modulo">
+                  <h3><span class="pf-mod-n">{b.letra}{j + 1}</span>{m.titulo}</h3>
+                  <p class="pf-modulo-hace">{m.hace}</p>
+                  <ul>{m.detalle.map((d) => <li>{d}</li>)}</ul>
+                  <q><span>Ejemplo</span>{m.ejemplo}</q>
+                </article>
+              ))}
+            </div>
+            <div class="pf-bloque-pie">
+              <div><span>Construcción</span><b>{pesos(b.construccion)}</b></div>
+              <div><span>Operación</span><b>{pesos(b.operacion)}<small> / mes</small></b></div>
+              <div><span>Tiempo</span><b>{b.semanas} semanas</b></div>
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <!-- LÍMITES -->
+      <section class="pf-sec pf-sec-dark" id="limites">
+        <div class="pf-wrap">
+          <p class="pf-num">05 · Límites</p>
+          <h2>Lo que el sistema nunca hace</h2>
+          <p class="pf-intro">El control se gana sin entregar las llaves. Las decisiones siguen en manos de las personas responsables.</p>
+          <div class="pf-cuatro">
+            {NO_HACE.map(([t, d]) => <div class="pf-limite"><b>{t}</b><p>{d}</p></div>)}
+          </div>
+        </div>
+      </section>
+
+      <!-- CRONOGRAMA -->
+      <section class="pf-sec" id="cronograma">
+        <div class="pf-wrap">
+          <p class="pf-num">06 · Cronograma</p>
+          <h2>{TOTAL_SEMANAS} semanas para los tres bloques</h2>
+          <p class="pf-intro">Cada bloque entra en funcionamiento al terminar sus semanas, con una prueba con documentos reales de Ekosolv antes de la entrega.</p>
+          <div class="pf-card pf-gantt" style={`--n:${TOTAL_SEMANAS}`}>
+            <div class="pf-gantt-head">
+              <span>Bloque</span>
+              {Array.from({ length: TOTAL_SEMANAS }, (_, k) => <span>S{k + 1}</span>)}
+            </div>
+            {GANTT.map((g) => (
+              <div class="pf-gantt-fila">
+                <span class="pf-gantt-t"><i class="pf-dot" style={`--c:${g.color}`} />{g.letra}. {g.nombre}</span>
+                <div class="pf-gantt-pista"><i style={`grid-column:${g.desde} / ${g.hasta + 1};background:${g.color}`} /></div>
+              </div>
+            ))}
+          </div>
+
+          <h3 class="pf-sub">Lo que necesitamos de Ekosolv</h3>
+          <div class="pf-tres">
+            {INSUMOS.map(([t, items]) => (
+              <div class="pf-card">
+                <h3>{t}</h3>
+                <ul class="pf-check">{items.map((it: string) => <li>{it}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- INVERSIÓN -->
+      <section class="pf-sec pf-sec-alt" id="inversion">
+        <div class="pf-wrap">
+          <p class="pf-num">07 · Inversión</p>
+          <h2>Un valor por bloque, y una operación mensual pequeña</h2>
+          <p class="pf-intro">La construcción se paga una vez. La operación cubre el servidor, las lecturas de Zoho y Siigo, la IA y los correos.</p>
+
+          <div class="pf-planes">
+            {BLOQUES.map((b) => (
+              <div class="pf-plan" style={`--c:${b.color}`}>
+                <span class="pf-plan-k"><i class="pf-dot" />Bloque {b.letra}</span>
+                <b class="pf-plan-n">{b.nombre}</b>
+                <div class="pf-plan-barra"><i style={`width:${Math.round((b.construccion / maxConstruccion) * 100)}%`} /></div>
+                <div class="pf-plan-p"><span>Construcción</span><b>{pesos(b.construccion)}</b></div>
+                <div class="pf-plan-p is-sec"><span>Operación</span><b>{pesos(b.operacion)}<small> / mes</small></b></div>
+                <div class="pf-plan-p is-sec"><span>Módulos</span><b>{b.modulos.length}</b></div>
+              </div>
+            ))}
+          </div>
+
+          <div class="pf-total">
+            <div><span>Los tres bloques</span><b>{pesos(TOTAL_CONSTRUCCION)}</b></div>
+            <div><span>Operación de los tres</span><b>{pesos(TOTAL_OPERACION)}<small> / mes</small></b></div>
+          </div>
+
+          <h3 class="pf-sub">Lo que vale cada peso</h3>
+          <div class="pf-tres">
+            <div class="pf-card pf-valor">
+              <span>Bloque A</span>
+              <b>Un solo pago repetido o desviado</b>
+              <p>Un pago de {pesos(5_000_000)} a una cuenta cambiada o pagado dos veces cuesta más que todo el bloque A. Con el sistema, ese pago no sale.</p>
+            </div>
+            <div class="pf-card pf-valor">
+              <span>Bloque B</span>
+              <b>Lo que la DIAN ve, explicado</b>
+              <p>Si la DIAN tiene registrada una factura que la contabilidad no tiene, es lo primero que pregunta en una revisión. La bitácora la encuentra antes y deja escrito cómo se resolvió.</p>
+            </div>
+            <div class="pf-card pf-valor">
+              <span>Bloque C</span>
+              <b>El costo del banco, a la vista</b>
+              <p>Por cada {pesos(100_000_000)} que salen de las cuentas, el 4x1000 son {pesos(400_000)}, más comisiones. Verlo mes a mes permite decidir cómo y desde dónde pagar.</p>
+            </div>
+          </div>
+          <p class="pf-nota">Además del control, el área deja de digitar dos veces los terceros, de preparar pagos uno por uno y de conciliar a mano: unas 8 a 10 horas al mes.</p>
+        </div>
+      </section>
+
+      <!-- CONDICIONES -->
+      <section class="pf-sec" id="condiciones">
+        <div class="pf-wrap pf-wrap-sm">
+          <p class="pf-num">08 · Condiciones</p>
+          <h2>Condiciones</h2>
+          <ul class="pf-cond">{CONDICIONES.map((c) => <li>{c}</li>)}</ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pf-pie">
+      <div class="pf-wrap">
+        <p>Propuesta preparada por codebymike.net para Ekosolv. Diciembre de 2026.</p>
+      </div>
+    </footer>
+
+    <script>
+      // Marca en la barra la sección visible.
+      const enlaces = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-nav]')].map((a) => [a.dataset.nav!, a]))
+      const obs = new IntersectionObserver(
+        (entradas) => {
+          for (const e of entradas) {
+            if (!e.isIntersecting) continue
+            enlaces.forEach((a) => a.classList.remove('is-on'))
+            enlaces.get(e.target.id)?.classList.add('is-on')
+          }
+        },
+        { rootMargin: '-40% 0px -55% 0px' },
+      )
+      enlaces.forEach((_, id) => {
+        const s = document.getElementById(id)
+        if (s) obs.observe(s)
+      })
+    </script>
+
+    <style is:global>
+      .pf {
+        --bg: var(--paper-warm);
+        --card: #fff;
+        --alt: var(--paper-cool);
+        --sombra: 0 1px 2px rgba(14, 28, 38, 0.05), 0 8px 24px -12px rgba(14, 28, 38, 0.12);
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .pf *, .pf *::before, .pf *::after { box-sizing: border-box; }
+      .pf h1, .pf h2, .pf h3 { font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -0.01em; margin: 0; }
+      .pf a { color: var(--deep); }
+      html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+      .pf-wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+      @media (min-width: 720px) { .pf-wrap { padding: 0 32px; } }
+      .pf-wrap-sm { max-width: 820px; }
+
+      /* Barra superior */
+      .pf-top { position: sticky; top: 0; z-index: 30; background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+      .pf-top-in { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+      .pf-marca { display: flex; flex-direction: column; line-height: 1.15; text-decoration: none; color: var(--ink) !important; }
+      .pf-marca b { font-family: var(--font-display); font-size: 17px; }
+      .pf-marca span { font-size: 12px; color: var(--mute); }
+      .pf-nav { display: none; gap: 2px; margin-left: auto; }
+      .pf-nav a { text-decoration: none; color: var(--mute); font-size: 13.5px; padding: 6px 10px; border-radius: 999px; transition: background 0.2s, color 0.2s; white-space: nowrap; }
+      .pf-nav a:hover, .pf-nav a.is-on { color: var(--deep); background: color-mix(in oklab, var(--deep) 9%, transparent); }
+      .pf-top .pf-btn { margin-left: auto; }
+      @media (min-width: 1080px) { .pf-nav { display: flex; } .pf-top .pf-btn { margin-left: 8px; } }
+
+      .pf-btn { display: inline-flex; align-items: center; justify-content: center; font: 600 15px var(--font-sans); padding: 12px 20px; border-radius: 999px; border: 1px solid var(--deep); background: var(--deep); color: #fff !important; text-decoration: none; transition: background 0.2s; }
+      .pf-btn:hover { background: var(--deep-2); }
+      .pf-btn-sm { padding: 8px 14px; font-size: 13.5px; white-space: nowrap; }
+
+      .pf-eyebrow, .pf-num { font: 500 12.5px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--clay-ink); margin: 0 0 12px; }
+      .pf-acento { color: var(--deep); }
+      .pf-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 8px; vertical-align: 2px; flex: none; }
+      .pf-nota { font-size: 13.5px; color: var(--mute); margin: 18px 0 0; max-width: 760px; }
+
+      /* Hero */
+      .pf-hero { padding: 56px 0 64px; }
+      .pf-hero h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; max-width: 18ch; }
+      .pf-lede { font-size: clamp(16px, 1.6vw, 19px); color: var(--ink-2); max-width: 62ch; margin: 18px 0 28px; }
+      .pf-hero-cards { display: grid; gap: 14px; }
+      @media (min-width: 820px) { .pf-hero-cards { grid-template-columns: repeat(3, 1fr); } }
+      .pf-hcard { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sombra); text-decoration: none; color: var(--ink) !important; transition: transform 0.2s, box-shadow 0.2s; }
+      .pf-hcard:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(14, 28, 38, 0.06), 0 16px 32px -14px rgba(14, 28, 38, 0.22); }
+      .pf-hcard-k { font-size: 13px; color: var(--mute); display: flex; align-items: center; }
+      .pf-hcard b { font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+      .pf-hcard > span:nth-child(3) { color: var(--ink-2); font-size: 14.5px; flex: 1; }
+      .pf-hcard-p { font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--deep); margin-top: 6px; }
+      .pf-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+      .pf-cifras div { padding: 14px 16px; border-radius: var(--r-md); background: var(--alt); display: flex; flex-direction: column; }
+      .pf-cifras b { font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); font-weight: 600; color: var(--deep); line-height: 1.1; }
+      .pf-cifras span { font-size: 13px; color: var(--mute); }
+
+      /* Secciones */
+      .pf-sec { padding: 64px 0; }
+      .pf-sec-alt { background: var(--alt); }
+      .pf-sec h2 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.1; max-width: 24ch; }
+      .pf-intro { color: var(--ink-2); max-width: 66ch; margin: 14px 0 28px; font-size: 16.5px; }
+      .pf-sub { font-size: 21px !important; margin: 40px 0 14px !important; }
+      .pf-card { background: var(--card); border-radius: var(--r-md); padding: 22px; box-shadow: var(--sombra); }
+      .pf-card h3 { font-size: 18px; }
+      .pf-tres { display: grid; gap: 14px; }
+      @media (min-width: 820px) { .pf-tres { grid-template-columns: repeat(3, 1fr); } }
+
+      /* Proceso */
+      .pf-herr { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 10px; }
+      @media (min-width: 720px) { .pf-herr { grid-template-columns: repeat(3, 1fr); } }
+      .pf-herr li { background: var(--card); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+      .pf-herr b { font-size: 15px; }
+      .pf-herr span { font-size: 13.5px; color: var(--mute); }
+      .pf-proceso { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+      .pf-proceso li { background: var(--card); border-radius: var(--r-md); box-shadow: var(--sombra); padding: 18px; display: grid; gap: 12px; }
+      @media (min-width: 860px) { .pf-proceso li { grid-template-columns: 1fr 1.2fr 1.4fr; align-items: start; gap: 20px; } }
+      .pf-proceso-t { display: flex; align-items: center; gap: 10px; }
+      .pf-proceso-t b { font-size: 15.5px; line-height: 1.3; }
+      .pf-flujo-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--font-mono); background: color-mix(in oklab, var(--deep) 10%, #fff); color: var(--deep); flex: none; }
+      .pf-proceso-hoy span, .pf-proceso-nuevo span { font: 500 11.5px var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--mute); }
+      .pf-proceso-nuevo span { color: #2a6d3a; }
+      .pf-proceso-nuevo a { color: inherit; }
+      .pf-proceso p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); }
+      .pf-proceso-nuevo { background: color-mix(in oklab, #46a85b 7%, #fff); border-radius: 10px; padding: 10px 12px; margin: -4px; }
+
+      /* Bloques */
+      .pf-resuelve { background: color-mix(in oklab, var(--c) 8%, #fff); border-radius: var(--r-md); padding: 16px 18px; margin-bottom: 18px; max-width: 860px; }
+      .pf-resuelve span { font: 500 11.5px var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--c); }
+      .pf-resuelve p { margin: 4px 0 0; font-size: 15px; color: var(--ink-2); }
+      .pf-modulos { display: grid; gap: 14px; }
+      @media (min-width: 820px) { .pf-modulos { grid-template-columns: 1fr 1fr; } }
+      .pf-modulo { background: var(--card); border-radius: var(--r-md); padding: 22px; box-shadow: var(--sombra); display: flex; flex-direction: column; }
+      .pf-modulo h3 { font-size: 18.5px; display: flex; align-items: baseline; gap: 10px; line-height: 1.25; }
+      .pf-mod-n { font: 600 12px var(--font-mono); color: #fff; background: var(--c); border-radius: 6px; padding: 3px 7px; flex: none; position: relative; top: -2px; }
+      .pf-modulo-hace { margin: 10px 0 0; font-size: 15px; color: var(--ink); font-weight: 500; }
+      .pf-modulo ul { margin: 10px 0 16px; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; flex: 1; }
+      .pf-modulo li + li { margin-top: 6px; }
+      .pf-modulo q { display: block; font-size: 13.5px; color: var(--ink-2); background: var(--alt); padding: 10px 12px; border-radius: 8px; quotes: none; }
+      .pf-modulo q span { display: block; font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--c); margin-bottom: 2px; }
+      .pf-bloque-pie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+      .pf-bloque-pie div { padding: 12px 16px; border-radius: var(--r-md); background: color-mix(in oklab, var(--c) 8%, #fff); display: flex; flex-direction: column; }
+      .pf-bloque-pie span { font-size: 12.5px; color: var(--mute); }
+      .pf-bloque-pie b { font-family: var(--font-display); font-size: clamp(16px, 2vw, 21px); font-weight: 600; }
+      .pf-bloque-pie small { font-size: 12.5px; color: var(--mute); font-family: var(--font-sans); font-weight: 500; }
+
+      /* Límites */
+      .pf-sec-dark { background: var(--ink); color: #e8eef2; }
+      .pf-sec-dark .pf-num { color: var(--clay); }
+      .pf-sec-dark .pf-intro { color: #c4d0d8; }
+      .pf-cuatro { display: grid; gap: 12px; }
+      @media (min-width: 720px) { .pf-cuatro { grid-template-columns: repeat(2, 1fr); } }
+      @media (min-width: 1000px) { .pf-cuatro { grid-template-columns: repeat(4, 1fr); } }
+      .pf-limite { background: rgba(255, 255, 255, 0.06); border-radius: var(--r-md); padding: 18px; }
+      .pf-limite b { font-family: var(--font-display); font-size: 17px; color: #fff; }
+      .pf-limite p { margin: 6px 0 0; font-size: 14px; color: #c4d0d8; }
+
+      /* Cronograma */
+      .pf-gantt { overflow-x: auto; }
+      .pf-gantt-head, .pf-gantt-fila { display: grid; grid-template-columns: minmax(170px, 1.3fr) repeat(var(--n), 1fr); align-items: center; min-width: 560px; }
+      .pf-gantt-head { font: 12px var(--font-mono); color: var(--mute); padding-bottom: 6px; }
+      .pf-gantt-head span:not(:first-child) { text-align: center; }
+      .pf-gantt-head span:first-child, .pf-gantt-t { margin-right: 12px; }
+      .pf-gantt-fila { border-top: 1px solid var(--line); padding: 12px 0; }
+      .pf-gantt-t { font-size: 14px; font-weight: 600; display: flex; align-items: center; }
+      .pf-gantt-pista { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 14px; }
+      .pf-gantt-pista i { border-radius: 999px; margin: 0 3px; }
+      .pf-check { list-style: none; padding: 0; margin: 12px 0 0; font-size: 14.5px; color: var(--ink-2); }
+      .pf-check li { position: relative; padding-left: 24px; }
+      .pf-check li + li { margin-top: 8px; }
+      .pf-check li::before { content: ''; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 4px; background: color-mix(in oklab, #46a85b 18%, #fff); box-shadow: inset 0 0 0 1.5px #46a85b; }
+
+      /* Inversión */
+      .pf-planes { display: grid; gap: 14px; }
+      @media (min-width: 820px) { .pf-planes { grid-template-columns: repeat(3, 1fr); } }
+      .pf-plan { background: var(--card); border-radius: var(--r-lg); padding: 22px; box-shadow: var(--sombra); display: flex; flex-direction: column; }
+      .pf-plan-k { font-size: 13px; color: var(--mute); display: flex; align-items: center; }
+      .pf-plan-n { font-family: var(--font-display); font-size: 24px; font-weight: 600; margin-top: 4px; }
+      .pf-plan-barra { height: 6px; border-radius: 999px; background: var(--alt); margin: 14px 0 4px; overflow: hidden; }
+      .pf-plan-barra i { display: block; height: 100%; border-radius: 999px; background: var(--c); }
+      .pf-plan-p { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+      .pf-plan-p:first-of-type { border-top: 0; }
+      .pf-plan-p span { font-size: 13px; color: var(--mute); }
+      .pf-plan-p b { font-family: var(--font-display); font-size: 22px; font-weight: 600; white-space: nowrap; color: var(--deep); }
+      .pf-plan-p.is-sec b { color: var(--ink-2); font-size: 17px; }
+      .pf-plan-p b small { font-size: 12.5px; color: var(--mute); font-family: var(--font-sans); font-weight: 500; }
+      .pf-total { display: grid; gap: 10px; margin-top: 14px; background: var(--ink); color: #e8eef2; border-radius: var(--r-lg); padding: 22px; }
+      @media (min-width: 720px) { .pf-total { grid-template-columns: 1fr 1fr; } }
+      .pf-total div { display: flex; flex-direction: column; }
+      .pf-total span { font-size: 13.5px; color: #9fb0bd; }
+      .pf-total b { font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); font-weight: 600; color: #fff; line-height: 1.1; }
+      .pf-total small { font-size: 15px; color: #9fb0bd; font-family: var(--font-sans); font-weight: 500; }
+      .pf-valor { display: flex; flex-direction: column; gap: 4px; }
+      .pf-valor span { font: 500 11.5px var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--clay-ink); }
+      .pf-valor b { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+      .pf-valor p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); }
+
+      /* Condiciones */
+      .pf-cond { margin: 20px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 15px; }
+      .pf-cond li + li { margin-top: 10px; }
+
+      .pf-pie { padding: 28px 0 48px; font-size: 13.5px; color: var(--mute); border-top: 1px solid var(--line); }
+    </style>
+  </body>
+</html>
