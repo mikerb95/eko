@@ -1,0 +1,56 @@
+/* Checklist de pendientes de Finanzas en /admin/conectores (conectores-finanzas.js). Prefijo cf-. */
+.cf-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
+.cf-avance { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.cf-avance span { color: var(--ink-2); }
+.cf-barra { display: inline-block; width: 140px; height: 7px; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
+.cf-barra i { display: block; height: 100%; background: #46a85b; border-radius: 99px; }
+.cf-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cf-chip { border: 1px solid var(--line); background: var(--paper); border-radius: 99px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
+.cf-chip span { color: var(--mute); margin-left: 2px; }
+.cf-chip.is-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.cf-chip.is-on span { color: inherit; opacity: .7; }
+.cf-sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+.cf-grupo { margin-top: 18px; }
+.cf-grupo header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.cf-grupo h4 { margin: 0; font-size: 15px; }
+.cf-grupo header > span { font-size: 12.5px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.cf-grupo header p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--ink-2); }
+.cf-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cf-item { background: var(--paper); border-radius: 10px; box-shadow: 0 1px 2px rgb(0 0 0 / 7%); }
+.cf-item.is-abierto { box-shadow: 0 2px 10px rgb(0 0 0 / 10%); }
+.cf-item.is-listo, .cf-item.is-no_aplica { background: var(--paper-2); }
+.cf-item.is-listo .cf-txt b, .cf-item.is-no_aplica .cf-txt b { color: var(--ink-2); }
+.cf-fila { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: start; padding: 11px 13px; cursor: pointer; }
+.cf-fila:focus-visible { outline: 2px solid var(--deep, #1f8a8a); outline-offset: 2px; border-radius: 10px; }
+.cf-marca { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; }
+.cf-item.is-listo .cf-marca { background: #46a85b; border-color: #46a85b; color: #fff; }
+.cf-item.is-pedido .cf-marca { border-color: #e8920c; background: color-mix(in oklab, #e8920c 14%, var(--paper)); }
+.cf-item.is-no_aplica .cf-marca { color: var(--mute); }
+.cf-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cf-txt b { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.cf-txt small { color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.cf-txt .cf-nota { color: var(--ink); }
+.cf-vars { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.cf-vars code { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--danger) 9%, var(--paper)); color: var(--danger); }
+.cf-vars code.ok { background: color-mix(in oklab, #46a85b 13%, var(--paper)); color: #2f7a42; }
+.cf-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; text-align: right; }
+.cf-quien { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.cf-mods { color: var(--mute); }
+.cf-est { color: var(--ink-2); }
+.cf-item.is-pedido .cf-est { color: #b26a00; }
+.cf-item.is-listo .cf-est { color: #2f7a42; }
+.cf-form { padding: 0 13px 13px 47px; display: flex; flex-direction: column; gap: 10px; }
+.cf-estados { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-op { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 5px 10px; border-radius: 99px; background: var(--paper-2); cursor: pointer; }
+.cf-op:has(input:checked) { background: color-mix(in oklab, var(--deep, #1f8a8a) 14%, var(--paper)); }
+.cf-form label:not(.cf-op) { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+.cf-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cf-acc .form-error { margin: 0; }
+.cf-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.cf-hist small { display: block; color: var(--mute); }
+.cf-vacio { color: var(--ink-2); font-size: 14px; }
+@media (max-width: 640px) {
+  .cf-fila { grid-template-columns: 22px 1fr; }
+  .cf-meta { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; text-align: left; }
+  .cf-form { padding-left: 13px; }
+}
