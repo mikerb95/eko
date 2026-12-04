@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro'
 import { fail, json } from '../../../../lib/apiError'
+import { defer } from '../../../../lib/defer'
+import { revisarAlertaCaja } from '../../../../lib/finanzas/accionesAlertaCaja'
 import { archivoCC, ejecutarCC, estadoCC, marcarLeidas, notificacionesDe, pagarCC, pendientesDeRol, ROLES_CC, type SesionCC } from '../../../../lib/finanzas/datosCuentasCobro'
 
 export const prerender = false
@@ -68,6 +70,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ ok: true, ...(await marcarLeidas(s.usuario, accion === 'leer_notificacion' ? Number(b.id) : undefined)) })
     }
     const resultado = await ejecutarCC(s, accion, b)
+    // Alerta de falta de caja: una orden nueva o reabierta es plata que va a salir.
+    if (accion === 'crear_orden' || (accion === 'estado_orden' && b.estado === 'abierta')) {
+      await defer('alerta-caja', revisarAlertaCaja(accion === 'crear_orden' ? `Se creó la orden de compra ${String(b.numero || '').trim()}` : 'Se reabrió una orden de compra'))
+    }
     return json({ ok: true, resultado: resultado ?? null, estado: await estadoCC(s) })
   } catch (e) {
     return fail('finanzas/cuentas-cobro', e)

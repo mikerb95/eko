@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro'
 import { fail, json } from '../../lib/apiError'
 import { checkRateLimit, clientIp } from '../../lib/rateLimit'
 import { recibirCuentaPublica } from '../../lib/finanzas/datosCuentasCobro'
+import { defer } from '../../lib/defer'
+import { revisarAlertaCaja } from '../../lib/finanzas/accionesAlertaCaja'
 
 export const prerender = false
 
@@ -43,6 +45,8 @@ export const POST: APIRoute = async (context) => {
       x ? { nombre: x.name, datos: new Uint8Array(await x.arrayBuffer()) } : null,
       ip,
     )
+    // Alerta de falta de caja: después de responder, para no demorar a quien envía.
+    await defer('alerta-caja', revisarAlertaCaja(`Llegó la cuenta de cobro ${r.radicado}`))
     return json({ ok: true, radicado: r.radicado, acuse: r.acuse })
   } catch (e) {
     return fail('cuentas-cobro', e, 'No pudimos recibir su cuenta de cobro. Intente de nuevo en unos minutos.')

@@ -447,15 +447,18 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
       } catch (e: any) {
         throw new UserError(e.message)
       }
+      // Fecha de pago (alerta de falta de caja): opcional; vacía = fecha de la orden más el plazo configurado.
+      const fechaPago = String(b?.fecha_pago ?? '').trim()
+      if (fechaPago && (!/^\d{4}-\d{2}-\d{2}$/.test(fechaPago) || fechaPago < o.fecha)) throw new UserError('La fecha de pago no puede ser anterior a la fecha de la orden.')
       const ya = await db().execute({ sql: `SELECT id FROM fin_ordenes_compra WHERE numero_norm = ?`, args: [normOrden(o.numero)] })
       if (ya.rows[0]) throw new UserError(`Ya existe una orden con el número ${o.numero}.`)
       const ts = ahora()
       const r = await db().execute({
-        sql: `INSERT INTO fin_ordenes_compra (numero, numero_norm, nit, proveedor, concepto, valor, fecha, estado, creada_por, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'abierta', ?, ?, ?)`,
-        args: [o.numero, normOrden(o.numero), o.nit, o.proveedor, o.concepto, o.valor, o.fecha, quien(s), ts, ts],
+        sql: `INSERT INTO fin_ordenes_compra (numero, numero_norm, nit, proveedor, concepto, valor, fecha, fecha_pago, estado, creada_por, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'abierta', ?, ?, ?)`,
+        args: [o.numero, normOrden(o.numero), o.nit, o.proveedor, o.concepto, o.valor, o.fecha, fechaPago, quien(s), ts, ts],
       })
       const oid = Number(r.lastInsertRowid)
-      await evento(null, oid, 'orden_creada', `Orden ${o.numero} para ${o.proveedor} (${o.nit}) por ${pesos(o.valor)}.`, quien(s))
+      await evento(null, oid, 'orden_creada', `Orden ${o.numero} para ${o.proveedor} (${o.nit}) por ${pesos(o.valor)}${fechaPago ? `, se paga el ${fechaPago}` : ''}.`, quien(s))
       await reasociarPendientes(o.nit)
       return { id: oid }
     }

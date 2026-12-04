@@ -1,0 +1,59 @@
+/* Franja fija de la alerta de falta de caja (public/admin/alerta-caja.js). */
+.alerta-caja { width: 100%; max-width: 1320px; margin: 0 auto; padding: 16px 28px 0; }
+.alerta-caja[hidden] { display: none; }
+.ac-franja {
+  --c: var(--danger);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 12px;
+  padding: 12px 16px; border-radius: 12px;
+  background: color-mix(in oklab, var(--c) 9%, var(--paper));
+  color: color-mix(in oklab, var(--c) 55%, var(--ink));
+  box-shadow: 0 1px 2px rgba(16, 40, 36, .05);
+}
+.ac-franja.es-aviso { --c: var(--clay); }
+.ac-franja.es-info { --c: #2f80c9; grid-template-columns: auto 1fr; font-size: 13px; }
+.ac-punto { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--danger)); }
+.ac-franja.es-grave > .ac-punto { box-shadow: 0 0 0 4px color-mix(in oklab, var(--c) 22%, transparent); }
+.ac-txt { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ac-txt b { font-size: 14px; font-weight: 650; color: color-mix(in oklab, var(--c) 72%, var(--ink)); }
+.ac-txt span { font-size: 13px; color: var(--ink-2); }
+.ac-acciones { display: flex; gap: 8px; align-items: center; }
+.ac-detalle, .ac-ir {
+  font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; text-decoration: none;
+}
+.ac-detalle { background: transparent; border: 1px solid color-mix(in oklab, var(--c) 30%, transparent); color: inherit; }
+.ac-detalle:hover { background: color-mix(in oklab, var(--c) 10%, transparent); }
+.ac-ir { background: var(--c); border: 0; color: #fff; }
+.ac-ir:hover { filter: brightness(.94); }
+.ac-cuerpo { grid-column: 1 / -1; display: grid; gap: 12px; padding-top: 8px; }
+.ac-cuerpo[hidden] { display: none; }
+.ac-linea { background: var(--paper); border-radius: 10px; padding: 12px 14px; color: var(--ink); }
+.ac-linea-tit { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.ac-punto.es-grave { --c: var(--danger); }
+.ac-punto.es-aviso { --c: var(--clay); }
+.ac-cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.ac-cifras div { display: flex; flex-direction: column; gap: 2px; }
+.ac-cifras dt { font-size: 12px; color: var(--mute); }
+.ac-cifras dd { margin: 0; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ac-cifras dd.es-mal { color: var(--danger); }
+.ac-nota { margin: 8px 0 0; font-size: 12.5px; color: var(--mute); }
+.ac-pagos { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.ac-pagos li { display: flex; justify-content: space-between; gap: 12px; }
+.ac-pagos li b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-pagos em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--danger); }
+.ac-mas { color: var(--mute); }
+
+/* Aviso antes de guardar (orden de compra) y efecto de una cuenta de cobro. */
+.ac-sim { --c: var(--danger); border-radius: 10px; padding: 12px 14px; background: color-mix(in oklab, var(--c) 8%, var(--paper)); font-size: 13px; color: var(--ink); }
+.ac-sim.es-ok { --c: var(--forest); }
+.ac-sim.es-aviso { --c: var(--clay); }
+.ac-sim > b { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: color-mix(in oklab, var(--c) 70%, var(--ink)); }
+.ac-sim > b::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.ac-sim p { margin: 6px 0 0; }
+.ac-sim ul { margin: 6px 0 0; padding-left: 18px; }
+
+@media (max-width: 760px) {
+  .alerta-caja { padding: 12px 16px 0; }
+  .ac-franja { grid-template-columns: auto 1fr; }
+  .ac-acciones { grid-column: 1 / -1; flex-wrap: wrap; }
+  .ac-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
