@@ -39,9 +39,9 @@ const faltan = estado ? estado.total - estado.entregados : 0
   <div id="en-raiz"></div>
 
   <Fragment slot="fuera">
-    <script is:inline define:vars={{ estado, usuario }}>
+    <script is:inline define:vars={{ estado, yo: { usuario, rol: role } }}>
       window.__ENTREGAS__ = estado
-      window.__ENTREGAS_YO__ = usuario
+      window.__ENTREGAS_YO__ = yo
     </script>
     <script src="/admin/entregas.js" type="module"></script>
   </Fragment>
