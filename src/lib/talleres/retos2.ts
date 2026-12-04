@@ -156,7 +156,7 @@ export const RETOS_TALLER2: Reto[] = [
       'Ejecútela una vez ahora para probarla y revise el resultado.',
     ],
     peticion: {
-      operaciones: 'Cada lunes a las 7:00 a. m.: revisa en Zoho los proyectos activos de operaciones. Dame una tabla con cliente, proyecto, etapa en la que va, responsable, próxima entrega y su fecha. Pon primero los que tienen una entrega vencida o llevan 14 días sin actividad, y di qué falta para moverlos. No cambies nada en Zoho.',
+      operaciones: 'Cada lunes a las 7:00 a. m.: revisa en Zoho Projects los proyectos activos de operaciones. Dame una tabla con cliente, proyecto, etapa en la que va, responsable, próxima entrega y su fecha. Pon primero los que tienen una entrega vencida o llevan 14 días sin actividad, y di qué falta para moverlos. No cambies nada en Zoho Projects.',
       logistica: 'Cada día a las 4:00 p. m.: revisa en Zoho CRM las solicitudes de recolección creadas hoy y dame una tabla con cliente, residuo, cantidad y fecha propuesta. Marca las que no tienen dirección.',
       ventas: 'Cada lunes a las 8:00 a. m.: revisa en Zoho CRM los prospectos sin actividad en 14 días y redacta un correo corto para cada uno. No los envíes: déjamelos como borrador en la respuesta.',
       mercadeo: 'Cada viernes a las 9:00 a. m.: busca las tres noticias de sostenibilidad y economía circular en Colombia más relevantes de la semana, con su fuente, y propón una pieza para cada una.',

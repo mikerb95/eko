@@ -67,7 +67,7 @@ export const CELULAR_TALLER2: Record<string, GuiaCelular> = {
   reloj: {
     idea: 'Una tarea programada es una instrucción con horario. Corre en la nube aunque su PC esté apagado y deja el resultado como una conversación que usted revisa.',
     areas: {
-      operaciones: { titulo: 'Proyectos de la semana', texto: 'Cada lunes, Claude revisa en Zoho los proyectos activos y le deja en qué etapa va cada uno, quién lo lleva y cuál es la próxima entrega, con los atrasados de primeros.' },
+      operaciones: { titulo: 'Proyectos de la semana', texto: 'Cada lunes, Claude revisa en Zoho Projects los proyectos activos y le deja en qué etapa va cada uno, quién lo lleva y cuál es la próxima entrega, con los atrasados de primeros.' },
       logistica: { titulo: 'Solicitudes del día', texto: 'Cada día a las 4 p. m., la tabla de solicitudes de recolección creadas en Zoho, con las que no tienen dirección marcadas.' },
       ventas: { titulo: 'Prospectos quietos', texto: 'Cada lunes, los prospectos sin actividad en 14 días con un correo corto para cada uno, como borrador.' },
       mercadeo: { titulo: 'Tendencias del viernes', texto: 'Cada viernes, tres noticias de sostenibilidad en Colombia con su fuente y una idea de pieza para cada una.' },
