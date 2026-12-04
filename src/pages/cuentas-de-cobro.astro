@@ -1,0 +1,303 @@
+---
+// Portal público de recepción de cuentas de cobro (pedido del 2026-12-04).
+// Lo usa quien le cobra a Ekosolv (persona natural o empresa), sin usuario ni
+// contraseña. Envía a /api/cuentas-cobro, que guarda el archivo, ata la cuenta
+// a su orden de compra, avisa a Finanzas y le manda la constancia de recibo.
+// Finanzas la gestiona en /admin/finanzas/cuentas-cobro.
+export const prerender = false
+import { CONSENT_HTML } from '../lib/legal'
+import { SITE_LEGAL_NAME, SITE_NIT } from '../lib/site'
+
+Astro.response.headers.set('cache-control', 'no-store')
+const hoy = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)
+---
+
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Cuentas de cobro · Ekosolv</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Geist:wght@400..700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <a href="/" class="logo"><img src="/brand/ekosolv-horizontal.svg" alt="Ekosolv" width="148" height="36" /></a>
+      <span class="top-tag">Portal de proveedores</span>
+    </header>
+
+    <main class="wrap">
+      <section class="intro">
+        <p class="eyebrow">Finanzas · {SITE_LEGAL_NAME}</p>
+        <h1>Envíe su <span>cuenta de cobro</span></h1>
+        <p class="lede">Llene el formulario y adjunte el PDF. Le llega al área de Finanzas de inmediato y a usted una constancia de recibo con su número de radicado.</p>
+        <ol class="pasos">
+          <li><b>1</b><div><strong>Envíe</strong><span>Sus datos, el valor y el PDF de la cuenta.</span></div></li>
+          <li><b>2</b><div><strong>Reciba su radicado</strong><span>Por correo, en segundos. Guárdelo para cualquier consulta.</span></div></li>
+          <li><b>3</b><div><strong>Finanzas la revisa</strong><span>La cruza con su orden de compra y programa el pago.</span></div></li>
+        </ol>
+        <div class="dato">
+          <span>Cobra a</span>
+          <b>{SITE_LEGAL_NAME}</b>
+          <span>NIT {SITE_NIT}</span>
+        </div>
+      </section>
+
+      <section class="tarjeta" aria-live="polite">
+        <form id="cc-form" novalidate>
+          <fieldset class="grupo">
+            <legend>¿Cómo cobra?</legend>
+            <div class="opciones">
+              <label class="opcion"><input type="radio" name="tipo_persona" value="natural" checked /><span>Persona natural</span></label>
+              <label class="opcion"><input type="radio" name="tipo_persona" value="juridica" /><span>Empresa</span></label>
+            </div>
+          </fieldset>
+
+          <div class="fila">
+            <label class="campo ancho"><span data-nombre>Nombre completo</span><input name="nombre" autocomplete="name" required maxlength="160" /></label>
+          </div>
+          <div class="fila">
+            <label class="campo"><span data-doc>Cédula</span><input name="documento" inputmode="numeric" required maxlength="20" placeholder="Sin dígito de verificación" /></label>
+            <label class="campo"><span>Teléfono</span><input name="telefono" type="tel" autocomplete="tel" required maxlength="20" /></label>
+          </div>
+          <div class="fila">
+            <label class="campo ancho"><span>Correo</span><input name="correo" type="email" autocomplete="email" required maxlength="160" placeholder="Aquí le llega la constancia" /></label>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="fila">
+            <label class="campo"><span>Número de la cuenta de cobro</span><input name="numero" required maxlength="40" placeholder="Ej. 015" /></label>
+            <label class="campo"><span>Fecha de la cuenta</span><input name="fecha" type="date" required max={hoy} value={hoy} /></label>
+          </div>
+          <div class="fila">
+            <label class="campo"><span>Valor total</span><div class="pesos"><i>$</i><input name="valor" inputmode="numeric" required placeholder="0" /></div></label>
+            <label class="campo"><span>Orden de compra <em>si se la dieron</em></span><input name="orden_numero" maxlength="40" placeholder="Ej. OC-0045" /></label>
+          </div>
+          <div class="fila">
+            <label class="campo ancho"><span>¿Qué está cobrando?</span><textarea name="concepto" rows="3" required maxlength="600" placeholder="Ej. Monitoreo de ruido ambiental en la planta de Funza, noviembre"></textarea></label>
+          </div>
+
+          <div class="fila archivos">
+            <label class="archivo" data-archivo="archivo">
+              <input type="file" name="archivo" accept="application/pdf,image/png,image/jpeg" required />
+              <span class="archivo-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></span>
+              <span class="archivo-txt"><b>Cuenta de cobro</b><small>PDF, JPG o PNG. Obligatorio.</small></span>
+            </label>
+            <label class="archivo opcional" data-archivo="anexo">
+              <input type="file" name="anexo" accept="application/pdf,image/png,image/jpeg" />
+              <span class="archivo-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+              <span class="archivo-txt"><b>Anexo</b><small>Opcional. Ej. planilla de seguridad social.</small></span>
+            </label>
+          </div>
+          <p class="nota">Máximo 4 MB entre los dos archivos.</p>
+
+          <label class="trampa" aria-hidden="true">Sitio web<input name="sitio_web" tabindex="-1" autocomplete="off" /></label>
+
+          <label class="acepto"><input type="checkbox" name="acepta" value="1" required /><span set:html={CONSENT_HTML.es} /></label>
+
+          <p class="error" id="cc-error" role="alert" hidden></p>
+          <button type="submit" class="enviar" id="cc-enviar">Enviar cuenta de cobro</button>
+        </form>
+
+        <div class="listo" id="cc-listo" hidden>
+          <span class="listo-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+          <h2>Recibimos su cuenta de cobro</h2>
+          <p>Su número de radicado es</p>
+          <p class="radicado" id="cc-radicado"></p>
+          <p class="listo-txt" id="cc-listo-txt"></p>
+          <button type="button" class="otra" id="cc-otra">Enviar otra cuenta</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">{SITE_LEGAL_NAME} · NIT {SITE_NIT}</footer>
+
+    <script>
+      const form = document.getElementById('cc-form') as HTMLFormElement
+      const error = document.getElementById('cc-error') as HTMLElement
+      const boton = document.getElementById('cc-enviar') as HTMLButtonElement
+      const listo = document.getElementById('cc-listo') as HTMLElement
+      const MAX = 4 * 1024 * 1024
+
+      // Textos según cobre como persona natural o como empresa.
+      const tipo = () => (form.querySelector('input[name="tipo_persona"]:checked') as HTMLInputElement).value
+      const rotular = () => {
+        const empresa = tipo() === 'juridica'
+        form.querySelector('[data-nombre]')!.textContent = empresa ? 'Razón social' : 'Nombre completo'
+        form.querySelector('[data-doc]')!.textContent = empresa ? 'NIT' : 'Cédula'
+      }
+      form.querySelectorAll('input[name="tipo_persona"]').forEach((r) => r.addEventListener('change', rotular))
+
+      // Valor con puntos de miles mientras se escribe.
+      const valor = form.elements.namedItem('valor') as HTMLInputElement
+      valor.addEventListener('input', () => {
+        const d = valor.value.replace(/\D/g, '').slice(0, 12)
+        valor.value = d ? Number(d).toLocaleString('es-CO') : ''
+      })
+
+      // Muestra el nombre del archivo elegido en su recuadro.
+      form.querySelectorAll<HTMLLabelElement>('[data-archivo]').forEach((caja) => {
+        const input = caja.querySelector('input') as HTMLInputElement
+        const small = caja.querySelector('small') as HTMLElement
+        const original = small.textContent
+        input.addEventListener('change', () => {
+          const f = input.files?.[0]
+          caja.classList.toggle('con-archivo', !!f)
+          small.textContent = f ? `${f.name} · ${(f.size / 1048576).toLocaleString('es-CO', { maximumFractionDigits: 1 })} MB` : original
+        })
+      })
+
+      const mostrarError = (msg: string) => {
+        error.textContent = msg
+        error.hidden = !msg
+        if (msg) error.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault()
+        mostrarError('')
+        const fd = new FormData(form)
+        const faltan: string[] = []
+        for (const [k, t] of [['nombre', 'el nombre'], ['documento', 'el documento'], ['telefono', 'el teléfono'], ['correo', 'el correo'], ['numero', 'el número de la cuenta'], ['fecha', 'la fecha'], ['valor', 'el valor'], ['concepto', 'qué está cobrando']]) {
+          if (!String(fd.get(k) || '').trim()) faltan.push(t)
+        }
+        const archivo = fd.get('archivo') as File | null
+        if (!archivo || !archivo.size) faltan.push('el PDF de la cuenta de cobro')
+        if (faltan.length) return mostrarError(`Falta ${faltan.join(', ')}.`)
+        const anexo = fd.get('anexo') as File | null
+        if ((archivo?.size || 0) + (anexo?.size || 0) > MAX) return mostrarError('Los archivos pesan más de 4 MB entre los dos. Reduzca el tamaño del PDF.')
+        if (!fd.get('acepta')) return mostrarError('Marque la autorización de tratamiento de datos para poder enviar.')
+        boton.disabled = true
+        boton.textContent = 'Enviando…'
+        try {
+          const r = await fetch('/api/cuentas-cobro', { method: 'POST', body: fd })
+          const j = await r.json().catch(() => ({}))
+          if (!r.ok || !j.ok) throw new Error(j.error || 'No pudimos recibir su cuenta de cobro. Intente de nuevo.')
+          document.getElementById('cc-radicado')!.textContent = j.radicado
+          document.getElementById('cc-listo-txt')!.textContent = j.acuse
+            ? `Le enviamos la constancia a ${fd.get('correo')}. Si no la ve, revise la carpeta de correo no deseado.`
+            : 'Anote este número: la constancia por correo puede tardar un poco.'
+          form.hidden = true
+          listo.hidden = false
+          listo.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        } catch (e: any) {
+          mostrarError(e.message)
+        } finally {
+          boton.disabled = false
+          boton.textContent = 'Enviar cuenta de cobro'
+        }
+      })
+
+      document.getElementById('cc-otra')!.addEventListener('click', () => {
+        const conservar = ['tipo_persona', 'nombre', 'documento', 'telefono', 'correo'].map((k) => [k, (form.elements.namedItem(k) as any)?.value])
+        form.reset()
+        for (const [k, v] of conservar) if (k !== 'tipo_persona') (form.elements.namedItem(k) as HTMLInputElement).value = v
+        form.querySelectorAll('[data-archivo]').forEach((c) => {
+          c.classList.remove('con-archivo')
+          c.querySelector('input')!.dispatchEvent(new Event('change'))
+        })
+        rotular()
+        listo.hidden = true
+        form.hidden = false
+      })
+    </script>
+
+    <style is:global>
+      :root {
+        --ink: #14201b; --ink-2: #47524d; --mute: #6a746f; --line: #dfe5e2;
+        --paper: #ffffff; --fondo: #f3f6f4; --deep: #1f8a8a; --deep-2: #176e6e; --forest: #46a85b; --danger: #c8412f;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); background: var(--fondo); -webkit-font-smoothing: antialiased; }
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px clamp(18px, 5vw, 56px); }
+      .logo img { display: block; height: 34px; width: auto; }
+      .top-tag { font-size: 13px; font-weight: 600; color: var(--deep-2); background: color-mix(in oklab, var(--deep) 12%, white); padding: 6px 12px; border-radius: 999px; }
+
+      .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 72px); align-items: start; max-width: 1180px; margin: 0 auto; padding: clamp(12px, 4vw, 48px) clamp(18px, 5vw, 56px) 56px; }
+      .intro { position: sticky; top: 28px; }
+      .eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+      h1 { font-family: 'Bricolage Grotesque', 'Geist', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 56px); line-height: 1.02; letter-spacing: -.025em; margin: 0 0 18px; }
+      h1 span { color: var(--deep); }
+      .lede { font-size: 17px; line-height: 1.55; color: var(--ink-2); margin: 0 0 30px; max-width: 440px; }
+      .pasos { list-style: none; margin: 0 0 30px; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+      .pasos li { display: flex; gap: 14px; align-items: flex-start; }
+      .pasos li > b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; color: #fff; background: var(--deep); }
+      .pasos strong { display: block; font-size: 15px; }
+      .pasos span { display: block; font-size: 14px; color: var(--mute); margin-top: 2px; }
+      .dato { display: inline-flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 14px; background: var(--paper); box-shadow: 0 1px 2px rgba(16, 40, 36, .05); font-size: 13px; color: var(--mute); }
+      .dato b { font-size: 15px; color: var(--ink); }
+
+      .tarjeta { background: var(--paper); border-radius: 20px; padding: clamp(22px, 3.4vw, 38px); box-shadow: 0 1px 2px rgba(16, 40, 36, .05), 0 18px 48px rgba(16, 40, 36, .08); }
+      form { display: flex; flex-direction: column; gap: 16px; }
+      .grupo { border: 0; margin: 0; padding: 0; }
+      .grupo legend { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; color: var(--ink-2); }
+      .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .opcion { position: relative; cursor: pointer; }
+      .opcion input { position: absolute; opacity: 0; inset: 0; }
+      .opcion span { display: block; text-align: center; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); font-weight: 600; font-size: 15px; transition: border-color .15s, background .15s; }
+      .opcion input:checked + span { border-color: var(--deep); background: color-mix(in oklab, var(--deep) 9%, white); color: var(--deep-2); }
+      .opcion input:focus-visible + span { outline: 3px solid color-mix(in oklab, var(--deep) 35%, white); outline-offset: 2px; }
+      .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .campo.ancho { grid-column: 1 / -1; }
+      .campo > span { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+      .campo em { font-style: normal; font-weight: 400; color: var(--mute); }
+      input:not([type=radio]):not([type=checkbox]):not([type=file]), textarea {
+        width: 100%; font: inherit; font-size: 15.5px; color: var(--ink); padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; transition: border-color .15s, box-shadow .15s;
+      }
+      textarea { resize: vertical; min-height: 84px; }
+      input:focus, textarea:focus { outline: none; border-color: var(--deep); box-shadow: 0 0 0 4px color-mix(in oklab, var(--deep) 15%, transparent); }
+      .pesos { position: relative; }
+      .pesos i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--mute); font-weight: 600; }
+      .pesos input { padding-left: 28px !important; font-variant-numeric: tabular-nums; font-weight: 600; }
+      .sep { height: 1px; background: var(--line); margin: 6px 0; }
+      .archivo { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; border: 1.5px dashed color-mix(in oklab, var(--deep) 45%, white); background: color-mix(in oklab, var(--deep) 5%, white); cursor: pointer; transition: background .15s, border-color .15s; }
+      .archivo.opcional { border-color: var(--line); background: var(--fondo); }
+      .archivo:hover { background: color-mix(in oklab, var(--deep) 10%, white); }
+      .archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+      .archivo:focus-within { outline: 3px solid color-mix(in oklab, var(--deep) 35%, white); outline-offset: 2px; }
+      .archivo-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--deep-2); background: #fff; box-shadow: 0 1px 2px rgba(16, 40, 36, .08); }
+      .archivo-txt { min-width: 0; }
+      .archivo-txt b { display: block; font-size: 14.5px; }
+      .archivo-txt small { display: block; font-size: 12.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .archivo.con-archivo { border-style: solid; border-color: var(--forest); background: color-mix(in oklab, var(--forest) 8%, white); }
+      .archivo.con-archivo .archivo-ico { color: var(--forest); }
+      .nota { margin: -6px 0 0; font-size: 12.5px; color: var(--mute); }
+      .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+      .acepto { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+      .acepto input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--deep); flex: none; }
+      .acepto a { color: var(--deep-2); }
+      .error { margin: 0; padding: 12px 14px; border-radius: 10px; background: color-mix(in oklab, var(--danger) 10%, white); color: #8f2a1d; font-size: 14px; font-weight: 500; }
+      .enviar { font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--deep); border: 0; border-radius: 12px; padding: 15px 22px; cursor: pointer; transition: background .15s, transform .1s; }
+      .enviar:hover { background: var(--deep-2); }
+      .enviar:active { transform: translateY(1px); }
+      .enviar:disabled { opacity: .7; cursor: wait; }
+
+      .listo { text-align: center; padding: 26px 6px; }
+      .listo-ico { width: 64px; height: 64px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; background: var(--forest); margin-bottom: 16px; }
+      .listo h2 { font-family: 'Bricolage Grotesque', 'Geist', sans-serif; font-size: 28px; margin: 0 0 8px; letter-spacing: -.015em; }
+      .listo p { margin: 0; color: var(--ink-2); }
+      .radicado { font-family: 'Bricolage Grotesque', 'Geist', sans-serif; font-size: clamp(32px, 5vw, 44px); font-weight: 800; letter-spacing: .02em; color: var(--deep) !important; margin: 6px 0 14px !important; font-variant-numeric: tabular-nums; }
+      .listo-txt { font-size: 14.5px; max-width: 400px; margin: 0 auto 22px !important; }
+      .otra { font: inherit; font-weight: 600; font-size: 15px; color: var(--deep-2); background: color-mix(in oklab, var(--deep) 10%, white); border: 0; border-radius: 10px; padding: 11px 18px; cursor: pointer; }
+      .pie { text-align: center; font-size: 12.5px; color: var(--mute); padding: 0 0 32px; }
+
+      @media (max-width: 880px) {
+        .wrap { grid-template-columns: 1fr; }
+        .intro { position: static; }
+        .pasos { display: none; }
+        .dato { display: none; }
+        .lede { margin-bottom: 4px; }
+      }
+      @media (max-width: 520px) {
+        .fila { grid-template-columns: 1fr; }
+        .top-tag { display: none; }
+      }
+    </style>
+  </body>
+</html>
