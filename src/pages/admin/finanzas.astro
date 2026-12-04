@@ -12,6 +12,8 @@ import { cargarEstado } from '../../lib/finanzas/acciones'
 
 const role = String(Astro.locals.role || '')
 if (!['admin', 'finanzas', 'gerencia'].includes(role)) return Astro.redirect('/admin')
+// Ajustes, cruces y bitácora: solo quien configura (admin y Gerencia), en la sección Configuración.
+const configura = role === 'admin' || role === 'gerencia'
 const usuario = String(Astro.locals.username || '')
 const sesion = { usuario, nombre: String(Astro.locals.user || usuario), rol: role }
 
@@ -37,7 +39,7 @@ const sinConciliar = estado?.caja ? estado.caja.conciliacion.movimientos.filter(
 const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === estado!.hoy.slice(0, 7)).length : 0
 ---
 
-<AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css', ...(role === 'finanzas' ? ['/admin/finanzas-simple.css'] : [])]} cuentas={cuentas}>
+<AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css', '/admin/finanzas-simple.css']} cuentas={cuentas}>
   <Fragment slot="avisos">
     {errorCarga && <div class="banner-error">{errorCarga}</div>}
   </Fragment>
@@ -71,16 +73,15 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <button class="subtab" data-tab="ajustes">Ajustes</button>
   </nav>
 
-  {role === 'finanzas' && (
-    <nav class="fs-nav" id="fin-nav-simple" aria-label="Secciones de Finanzas">
-      <button type="button" data-grupo="inicio">Inicio <span class="fs-cuenta" hidden></span></button>
-      <button type="button" data-grupo="impuestos">Impuestos <span class="fs-cuenta" hidden></span></button>
-      <button type="button" data-grupo="proveedores">Proveedores <span class="fs-cuenta" hidden></span></button>
-      <button type="button" data-grupo="bancos">Bancos y caja <span class="fs-cuenta" hidden></span></button>
-      <button type="button" data-grupo="revisiones">Revisiones <span class="fs-cuenta" hidden></span></button>
-    </nav>
-    <section id="panel-inicio" class="panel" aria-label="Inicio de Finanzas"></section>
-  )}
+  <nav class="fs-nav" id="fin-nav-simple" aria-label="Secciones de Finanzas">
+    <button type="button" data-grupo="inicio">Inicio <span class="fs-cuenta" hidden></span></button>
+    <button type="button" data-grupo="impuestos">Impuestos <span class="fs-cuenta" hidden></span></button>
+    <button type="button" data-grupo="proveedores">Proveedores <span class="fs-cuenta" hidden></span></button>
+    <button type="button" data-grupo="bancos">Bancos y caja <span class="fs-cuenta" hidden></span></button>
+    <button type="button" data-grupo="revisiones">Revisiones <span class="fs-cuenta" hidden></span></button>
+    {configura && <button type="button" data-grupo="config" class="fs-nav-config">Configuración <span class="fs-cuenta" hidden></span></button>}
+  </nav>
+  <section id="panel-inicio" class="panel" aria-label="Inicio de Finanzas"></section>
 
   <!-- CALENDARIO -->
   <section id="panel-calendario" class="panel is-active">
@@ -733,6 +734,6 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
     <script src="/admin/finanzas-archivo.js" type="module"></script>
     <script src="/admin/finanzas-terceros.js" type="module"></script>
     <script src="/admin/finanzas-caja.js" type="module"></script>
-    {role === 'finanzas' && <script src="/admin/finanzas-simple.js" type="module"></script>}
+    <script src="/admin/finanzas-simple.js" type="module"></script>
   </Fragment>
 </AdminLayout>

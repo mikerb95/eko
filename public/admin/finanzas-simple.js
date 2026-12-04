@@ -1,6 +1,9 @@
-// Vista simple de Finanzas para el rol finanzas (pedido del 2026-12-04): una persona que se
-// está capacitando y no es técnica. En vez de 14 pestañas ve 5 secciones por tarea y un Inicio
-// que solo muestra lo que necesita atención. Admin y Gerencia siguen con la vista completa.
+// Vista de Finanzas por secciones (pedido del 2026-12-04): en vez de 14 pestañas, 5 secciones
+// por tarea y un Inicio que solo muestra lo que necesita atención. La ven todos los que entran
+// al módulo (Mike lo corrigió el mismo día: una sola vista). Cada rol ve en el Inicio sus tareas:
+// Finanzas lo que prepara y paga, Gerencia lo que aprueba. Admin y Gerencia tienen además la
+// sección Configuración (ajustes, Siigo, Books y Siigo, terceros, resúmenes) y las tarjetas
+// avanzadas (data-avanzado), que al rol finanzas no le aparecen.
 //
 // No reemplaza nada: las pestañas de siempre siguen en la página (ocultas) y finanzas.js las
 // sigue manejando. Esta vista agrupa sus paneles, esconde lo avanzado (data-avanzado) y pinta
@@ -9,18 +12,20 @@
 import { $, $$, esc } from './comun.js'
 
 const F = window.FIN
-if (F && F.estado().sesion.rol === 'finanzas') iniciar()
+if (F) iniciar()
 
 function iniciar() {
   const E = () => F.estado()
   const pesos = F.pesos
 
+  const configura = !!E().puede?.configurar
   const GRUPOS = {
     inicio: ['inicio'],
     impuestos: ['calendario', 'pagos', 'documentos'],
     proveedores: ['ppagos', 'recibidas'],
     bancos: ['gastos', 'conciliacion', 'flujo', 'provisiones'],
     revisiones: ['dian', 'soportes'],
+    ...(configura ? { config: ['ajustes', 'proveedores', 'bookssiigo', 'terceros', 'resumenes'] } : {}),
   }
   const TITULOS = {
     calendario: 'Calendario de impuestos',
@@ -34,10 +39,16 @@ function iniciar() {
     flujo: 'Flujo de caja',
     dian: 'DIAN contra Siigo',
     soportes: 'Soportes del mes',
+    ajustes: 'Ajustes',
+    proveedores: 'Siigo',
+    bookssiigo: 'Books y Siigo',
+    terceros: 'Terceros de Books a Siigo',
+    resumenes: 'Resúmenes y bitácora',
   }
   const grupoDe = (tab) => Object.keys(GRUPOS).find((g) => GRUPOS[g].includes(tab)) || null
 
   document.body.classList.add('fin-simple')
+  if (!configura) document.body.classList.add('fin-basica')
   const nav = $('#fin-nav-simple')
   nav.hidden = false
   for (const [tab, t] of Object.entries(TITULOS)) {
@@ -75,6 +86,8 @@ function iniciar() {
   function tareas() {
     const e = E()
     const t = []
+    const prepara = !!e.puede?.preparar
+    const aprueba = !!e.puede?.aprobar
     const ACCION = { pendiente: 'Preparar borrador', borrador_listo: 'Revisar borrador', revisado: 'Preparar pago', aprobado: 'Pagar', pagado: 'Subir el acuse', presentado: 'Ver' }
     for (const o of e.obligaciones) {
       if (o.nivel !== 'vencida' && o.nivel !== 'urgente') continue
@@ -87,36 +100,51 @@ function iniciar() {
       })
     }
     for (const p of e.pagos) {
-      if (p.estado === 'aprobado') t.push({ grupo: 'impuestos', tono: 'azul', prio: 2, icono: 'banco', titulo: `Pago aprobado: ${p.obligacion?.concepto || 'impuesto'}`, sub: `Gerencia lo aprobó · ${pesos(p.valor)} · páguelo en el portal y regístrelo`, boton: 'Pagar', ir: () => { F.irA('pagos'); F.abrirPago(p.id) } })
+      if (aprueba && p.estado === 'por_aprobar' && p.preparado_por !== e.sesion.usuario) t.push({ grupo: 'impuestos', tono: 'azul', prio: 2, icono: 'aprobar', titulo: `Pago por aprobar: ${p.obligacion?.concepto || 'impuesto'}`, sub: `${p.preparadoNombre || 'Finanzas'} lo preparó · ${pesos(p.valor)} · revise el control y apruébelo`, boton: 'Revisar', ir: () => { F.irA('pagos'); F.abrirPago(p.id) } })
+      if (prepara && p.estado === 'aprobado') t.push({ grupo: 'impuestos', tono: 'azul', prio: 2, icono: 'banco', titulo: `Pago aprobado: ${p.obligacion?.concepto || 'impuesto'}`, sub: `Gerencia lo aprobó · ${pesos(p.valor)} · páguelo en el portal y regístrelo`, boton: 'Pagar', ir: () => { F.irA('pagos'); F.abrirPago(p.id) } })
       if (p.estado === 'rechazado' && p.preparado_por === e.sesion.usuario) t.push({ grupo: 'impuestos', tono: 'naranja', prio: 3, icono: 'atras', titulo: `Gerencia devolvió un pago: ${p.obligacion?.concepto || 'impuesto'}`, sub: 'Lea el motivo, corríjalo y vuelva a enviarlo', boton: 'Ver motivo', ir: () => { F.irA('pagos'); F.abrirPago(p.id) } })
     }
     for (const p of e.proveedoresPago?.pagos || []) {
       const prov = p.proveedor?.nombre || 'proveedor'
-      if (p.estado === 'aprobado') t.push({ grupo: 'proveedores', tono: 'azul', prio: 2, icono: 'banco', titulo: `Pago a ${prov} listo`, sub: `Gerencia lo aprobó · ${pesos(p.valor)} · páguelo en el banco y regístrelo`, boton: 'Ver pago', ir: () => F.irA('ppagos') })
+      if (aprueba && p.estado === 'por_aprobar') t.push({ grupo: 'proveedores', tono: 'azul', prio: 2, icono: 'aprobar', titulo: `Pago a ${prov} por aprobar`, sub: `${p.preparadoNombre || 'Finanzas'} lo preparó · ${pesos(p.valor)}`, boton: 'Revisar', ir: () => F.irA('ppagos') })
+      if (prepara && p.estado === 'aprobado') t.push({ grupo: 'proveedores', tono: 'azul', prio: 2, icono: 'banco', titulo: `Pago a ${prov} listo`, sub: `Gerencia lo aprobó · ${pesos(p.valor)} · páguelo en el banco y regístrelo`, boton: 'Ver pago', ir: () => F.irA('ppagos') })
       if (p.estado === 'rechazado' && p.preparado_por === e.sesion.usuario) t.push({ grupo: 'proveedores', tono: 'naranja', prio: 3, icono: 'atras', titulo: `Gerencia devolvió el pago a ${prov}`, sub: `${pesos(p.valor)} · lea el motivo y corríjalo`, boton: 'Ver motivo', ir: () => F.irA('ppagos') })
     }
+    const pp = e.proveedoresPago
+    const porVerificar = pp?.puede?.verificar ? pp.proveedores.reduce((n, x) => n + (x.porVerificar || 0), 0) : 0
+    if (porVerificar) t.push({ grupo: 'proveedores', tono: 'azul', prio: 2, icono: 'aprobar', titulo: `${porVerificar} cuenta${porVerificar === 1 ? '' : 's'} de proveedor por verificar`, sub: 'Compárela con el certificado bancario antes de que se le pueda pagar', boton: 'Verificar', ir: () => F.irA('ppagos') })
     const c = e.control
-    const recibidas = c ? c.recibidas.filter((r) => r.estado === 'pendiente') : []
+    const recibidas = c && prepara ? c.recibidas.filter((r) => r.estado === 'pendiente') : []
     if (recibidas.length) {
       const n = recibidas.length
       t.push({ grupo: 'proveedores', tono: 'naranja', prio: 4, icono: 'factura', titulo: `${n} factura${n === 1 ? '' : 's'} sin registrar en Siigo`, sub: 'Regístrelas en Books y en Siigo, y márquelas aquí', boton: 'Revisar', ir: () => F.irA('recibidas') })
     }
-    const difs = c ? c.dian.diferencias.filter((d) => d.estado === 'abierta' || d.estado === 'en_revision') : []
+    const difs = c && prepara ? c.dian.diferencias.filter((d) => d.estado === 'abierta' || d.estado === 'en_revision') : []
     if (difs.length) {
       const n = difs.length
       t.push({ grupo: 'revisiones', tono: 'naranja', prio: 4, icono: 'lista', titulo: `${n} diferencia${n === 1 ? '' : 's'} entre la DIAN y Siigo`, sub: 'Resuélvalas antes de declarar', boton: 'Resolver', ir: () => F.irA('dian') })
     }
     const mes = e.hoy.slice(0, 7)
-    const sinSoporte = e.soportesWd ? e.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === mes).length : 0
+    const sinSoporte = e.soportesWd && prepara ? e.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === mes).length : 0
     if (sinSoporte) t.push({ grupo: 'revisiones', tono: 'naranja', prio: 5, icono: 'clip', titulo: `${sinSoporte} documento${sinSoporte === 1 ? '' : 's'} del mes sin soporte`, sub: 'Pegue el enlace del comprobante en WorkDrive', boton: 'Completar', ir: () => F.irA('soportes') })
-    const conc = e.caja?.conciliacion
+    const conc = prepara ? e.caja?.conciliacion : null
     const sinPareja = conc ? (conc.movimientos || []).filter((m) => !m.conciliado).length : 0
     if (sinPareja) t.push({ grupo: 'bancos', tono: 'naranja', prio: 4, icono: 'banco', titulo: `${sinPareja} movimiento${sinPareja === 1 ? '' : 's'} del banco sin conciliar`, sub: 'Dígale al panel a qué pago o cobro corresponde cada uno', boton: 'Conciliar', ir: () => F.irA('conciliacion') })
     const sinBanco = conc ? (conc.registrosSinMov || []).length : 0
     if (sinBanco) t.push({ grupo: 'bancos', tono: 'naranja', prio: 4, icono: 'lista', titulo: `${sinBanco} pago${sinBanco === 1 ? '' : 's'} marcado${sinBanco === 1 ? '' : 's'} como pagado${sinBanco === 1 ? '' : 's'} que no aparece${sinBanco === 1 ? '' : 'n'} en el banco`, sub: 'Revise si salieron de verdad o si falta subir el extracto', boton: 'Revisar', ir: () => F.irA('conciliacion') })
     const caja = c?.provisiones?.caja
     if (caja && caja.alcanza === false) t.push({ grupo: 'bancos', tono: 'rojo', prio: 1, icono: 'caja', titulo: 'La caja no alcanza', sub: `Faltan ${pesos(-caja.diferencia)} para cubrir lo comprometido`, boton: 'Ver la caja', ir: () => F.irA('provisiones') })
-    else if (caja && (caja.saldo == null || caja.saldoViejo)) t.push({ grupo: 'bancos', tono: 'naranja', prio: 5, icono: 'caja', titulo: caja.saldo == null ? 'Registre el saldo en bancos' : 'El saldo en bancos tiene más de una semana', sub: 'Con el saldo al día el panel le dice si alcanza la caja', boton: 'Registrar saldo', ir: () => F.irA('provisiones') })
+    else if (prepara && caja && (caja.saldo == null || caja.saldoViejo)) t.push({ grupo: 'bancos', tono: 'naranja', prio: 5, icono: 'caja', titulo: caja.saldo == null ? 'Registre el saldo en bancos' : 'El saldo en bancos tiene más de una semana', sub: 'Con el saldo al día el panel le dice si alcanza la caja', boton: 'Registrar saldo', ir: () => F.irA('provisiones') })
+    // Lo que falta configurar: solo lo ve quien puede arreglarlo.
+    if (configura) {
+      if (!e.obligaciones.length) t.push({ grupo: 'config', tono: 'naranja', prio: 3, icono: 'ajustes', titulo: 'Todavía no hay obligaciones en el calendario', sub: 'Cargue el calendario del año en Ajustes', boton: 'Cargar', ir: () => F.irA('ajustes') })
+      if (!e.config?.confirmado) t.push({ grupo: 'config', tono: 'naranja', prio: 5, icono: 'ajustes', titulo: 'Las responsabilidades del RUT están por confirmar', sub: 'El calendario se armó con valores de arranque', boton: 'Revisar', ir: () => F.irA('ajustes') })
+      if (!(e.cuentas || []).some((x) => x.activa)) t.push({ grupo: 'config', tono: 'naranja', prio: 5, icono: 'ajustes', titulo: 'No hay cuentas de origen autorizadas', sub: 'Sin ellas no se pueden preparar pagos de impuestos', boton: 'Autorizar', ir: () => F.irA('ajustes') })
+    }
+    if (e.sesion.rol === 'admin') {
+      if (!e.entorno?.cron) t.push({ grupo: 'config', tono: 'naranja', prio: 6, icono: 'ajustes', titulo: 'Los avisos diarios no salen solos', sub: 'Falta la variable CRON_SECRET en Vercel', boton: 'Ver', ir: () => F.irA('resumenes') })
+      if (!e.entorno?.correo) t.push({ grupo: 'config', tono: 'naranja', prio: 6, icono: 'ajustes', titulo: 'El correo no está configurado', sub: 'Falta RESEND_API_KEY: los avisos no se envían', boton: 'Ver', ir: () => F.irA('resumenes') })
+    }
     return t.sort((a, b) => a.prio - b.prio)
   }
 
@@ -149,6 +177,8 @@ function iniciar() {
     clip: '<path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
     caja: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',
     ok: '<path d="M5 12l5 5 9-10"/>',
+    aprobar: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     subir: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
   }
   const ico = (n, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`

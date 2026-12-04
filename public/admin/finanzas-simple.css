@@ -6,12 +6,14 @@
 .fin-simple .subtabs,
 .fin-simple .fin-intro,
 .fin-simple .panel-head .panel-sub,
-.fin-simple [data-avanzado],
+/* Para todos: los avisos de configuración pasan a ser tareas del Inicio. */
 .fin-simple #fin-avisos-config,
-.fin-simple #nueva-obligacion,
-.fin-simple #pv2-kpis,
-.fin-simple #pv2-avisos,
 .fin-simple .dash-head > div > p:not([id]) { display: none !important; }
+/* Solo para quien no configura (rol finanzas): lo avanzado no aparece. */
+.fin-basica [data-avanzado],
+.fin-basica #nueva-obligacion,
+.fin-basica #pv2-kpis,
+.fin-basica #pv2-avisos { display: none !important; }
 .fin-simple .panel { display: none !important; }
 .fin-simple .panel.en-grupo { display: block !important; }
 .fin-simple .panel.en-grupo ~ .panel.en-grupo { margin-top: 34px; }
@@ -35,6 +37,7 @@
 .fs-cuenta.es-rojo { background: var(--danger); }
 .fs-nav button.is-active .fs-cuenta { background: rgba(255, 255, 255, .28); }
 .fs-cuenta[hidden] { display: none; }
+.fs-nav .fs-nav-config { margin-left: auto; }
 
 /* ---------- Tarjetas ---------- */
 .fs-card {
