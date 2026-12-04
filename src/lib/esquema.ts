@@ -1305,6 +1305,25 @@ export const TABLAS: readonly string[] = [
     items TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL
   )`,
+  // Portal de documentos pendientes (entregas.ts): archivos que sube la encargada
+  // de Finanzas para afinar el desarrollo. El archivo vive en Blob privado
+  // (finanzas/entregas/). Quitar uno no lo borra: queda marcado con quién y cuándo.
+  `CREATE TABLE IF NOT EXISTS fin_entregas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pendiente_id TEXT NOT NULL,
+    nombre TEXT NOT NULL DEFAULT '',
+    mime TEXT NOT NULL DEFAULT '',
+    tamano INTEGER NOT NULL DEFAULT 0,
+    ruta TEXT NOT NULL DEFAULT '',
+    nota TEXT NOT NULL DEFAULT '',
+    subido_por TEXT NOT NULL DEFAULT '',
+    subido_nombre TEXT NOT NULL DEFAULT '',
+    quitado INTEGER NOT NULL DEFAULT 0,
+    quitado_por TEXT NOT NULL DEFAULT '',
+    quitado_at TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_entregas_pendiente ON fin_entregas (pendiente_id)`,
 ]
 
 /**
@@ -1421,6 +1440,7 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_diferencias',
   'fin_documentos',
   'fin_entidades',
+  'fin_entregas',
   'fin_eventos',
   'fin_extractos',
   'fin_flujo_fotos',

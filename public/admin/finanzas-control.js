@@ -154,7 +154,7 @@ const listaDif = crearLista({
     { k: 'doc', lbl: 'Documento', html: (d) => `<div class="t1">${esc(d.documento || 'Sin número')}</div><div class="t2">${esc(d.tipoTexto)}${d.grupo ? ` · ${d.grupo === 'emitido' ? 'emitido' : 'recibido'}` : ''}</div>`, orden: (d) => d.documento },
     { k: 'ter', lbl: 'Tercero', html: (d) => `${esc(d.tercero_nombre || (d.tercero_nit ? `NIT ${d.tercero_nit}` : ''))}${d.tercero_nombre && d.tercero_nit ? `<div class="t2">NIT ${esc(d.tercero_nit)}</div>` : ''}` },
     { k: 'fecha', lbl: 'Fecha', cls: 'nw', html: (d) => esc(d.fecha_doc ? fmtCorto(d.fecha_doc) : ''), orden: (d) => d.fecha_doc },
-    { k: 'val', lbl: 'DIAN / Siigo', cls: 'num der', html: (d) => `${d.valor_dian != null ? esc(pesos(d.valor_dian)) : '—'}<div class="t2">${d.valor_siigo != null ? esc(pesos(d.valor_siigo)) : 'no está'}</div>` },
+    { k: 'val', lbl: 'DIAN / Siigo', cls: 'num der', html: (d) => `${d.valor_dian != null ? esc(pesos(d.valor_dian)) : 'no está'}<div class="t2">${d.valor_siigo != null ? esc(pesos(d.valor_siigo)) : 'no está'}</div>` },
     { k: 'resp', lbl: 'Responsable', html: (d) => esc(d.responsable || '') },
     { k: 'estado', lbl: 'Estado', html: (d) => `${pastilla(DIF_PUNTO[d.estado], d.estadoTexto)}${!cerrada(d) && !d.vigente ? '<div class="t2">Ya no aparece</div>' : ''}`, orden: (d) => d.estado },
   ],
@@ -386,7 +386,7 @@ function renderExtractos() {
 let archivoExtracto = null
 function previaHtml(p, banco, cuenta) {
   const enc = p.encabezados.length ? p.encabezados : (p.muestra[0] || []).map((_, i) => `Columna ${i + 1}`)
-  const sel = (k) => `<label>${esc(p.campos[k])}<select data-col="${k}"><option value="">—</option>${enc.map((h, i) => `<option value="${i}"${p.mapeo[k] === i ? ' selected' : ''}>${esc(h || `Columna ${i + 1}`)}</option>`).join('')}</select></label>`
+  const sel = (k) => `<label>${esc(p.campos[k])}<select data-col="${k}"><option value="">Ninguna</option>${enc.map((h, i) => `<option value="${i}"${p.mapeo[k] === i ? ' selected' : ''}>${esc(h || `Columna ${i + 1}`)}</option>`).join('')}</select></label>`
   return `<div class="grupo fin-previa">
     ${p.faltan.length ? `<p class="fin-aviso warn"><span>No se reconocieron las columnas ${esc(p.faltan.join(', '))}. Diga cuál es cuál y vuelva a revisar.</span></p>` : `<p class="fin-aviso ok"><span>Se leyeron ${p.movimientos} movimientos${p.omitidas ? ` (${p.omitidas} filas sin fecha, descripción o valor se omiten)` : ''}. Revise los primeros y confirme.</span></p>`}
     <details ${p.faltan.length ? 'open' : ''}><summary>Columnas</summary>

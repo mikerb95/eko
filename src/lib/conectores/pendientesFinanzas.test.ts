@@ -9,7 +9,7 @@ test('catálogo: ids únicos, grupos y responsables conocidos', () => {
     assert.ok(GRUPOS.some((g) => g.id === p.grupo), p.id)
     assert.ok(QUIENES.includes(p.quien), p.id)
     assert.ok(p.modulos.every((m) => m === 'General' || /^[ABC][1-5]$/.test(m)), p.id)
-    assert.ok(!/[—–]/.test(p.titulo + p.para), `sin rayas largas: ${p.id}`)
+    assert.ok(!/[\u2013\u2014]/.test(p.titulo + p.para), `sin rayas largas: ${p.id}`)
   }
 })
 

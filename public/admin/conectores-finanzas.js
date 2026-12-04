@@ -33,7 +33,7 @@ function itemHtml(i) {
     : ''
   return `<li class="cf-item is-${i.estado}${abierto === i.id ? ' is-abierto' : ''}">
     <button type="button" class="cf-fila" data-abrir="${i.id}" aria-expanded="${abierto === i.id}">
-      <span class="cf-marca" aria-hidden="true">${i.estado === 'listo' ? '✓' : i.estado === 'no_aplica' ? '–' : ''}</span>
+      <span class="cf-marca" aria-hidden="true">${i.estado === 'listo' ? '✓' : i.estado === 'no_aplica' ? '×' : ''}</span>
       <span class="cf-txt"><b>${esc(i.titulo)}</b><small>${esc(i.para)}</small>${vars}${i.nota && abierto !== i.id ? `<small class="cf-nota">${esc(i.nota)}</small>` : ''}</span>
       <span class="cf-meta"><span class="cf-quien">${esc(i.quien)}</span><span class="cf-mods">${i.modulos.map(esc).join(' · ')}</span><span class="cf-est">${ESTADOS[i.estado]}</span></span>
     </button>${detalle}</li>`

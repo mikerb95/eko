@@ -19,7 +19,7 @@ function iniciar() {
     inicio: ['inicio'],
     impuestos: ['calendario', 'pagos', 'documentos'],
     proveedores: ['ppagos', 'recibidas'],
-    bancos: ['gastos', 'provisiones'],
+    bancos: ['gastos', 'conciliacion', 'flujo', 'provisiones'],
     revisiones: ['dian', 'soportes'],
   }
   const TITULOS = {
@@ -30,6 +30,8 @@ function iniciar() {
     recibidas: 'Facturas que llegaron',
     gastos: 'Gastos bancarios',
     provisiones: 'Caja y pagos a los trabajadores',
+    conciliacion: 'Conciliación bancaria',
+    flujo: 'Flujo de caja',
     dian: 'DIAN contra Siigo',
     soportes: 'Soportes del mes',
   }

@@ -57,7 +57,7 @@
 .car-btn { margin-left: auto; }
 .tl-on .car-btn { font-size: 22px; padding: 16px 30px; }
 .car-carriles { display: grid; gap: 14px; }
-.tl-on .car-carriles { grid-template-columns: repeat(3, 1fr); gap: 24px; height: 470px; }
+.tl-on .car-carriles { grid-template-columns: repeat(3, 1fr); gap: 24px; height: 400px; }
 .car-carril { background: #fff; border-radius: 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-height: 0; position: relative; cursor: zoom-in; outline: none; transition: box-shadow .2s; }
 .car-carril:focus-visible { box-shadow: 0 0 0 3px var(--c); }
 .car-carril header { display: flex; align-items: center; gap: 12px; }
