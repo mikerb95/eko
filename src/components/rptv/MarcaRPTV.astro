@@ -1,0 +1,27 @@
+---
+// Marca de Rafael Poveda Televisión en /rptv y /rptv/guia. Usa el logo
+// oficial cuando LOGO_RPTV tiene ruta; mientras no llegue, el nombre como
+// marca de texto (no se usa un logo bajado de internet).
+import { LOGO_RPTV, MARCA } from '../../lib/rptv/contenido'
+
+interface Props {
+  alto?: string
+}
+const { alto = '40px' } = Astro.props
+---
+
+{LOGO_RPTV ? (
+  <img class="marca-rptv-img" src={LOGO_RPTV} alt={MARCA.nombre} style={`height:${alto}`} />
+) : (
+  <span class="marca-rptv" style={`--alto:${alto}`} aria-label={MARCA.nombre}>
+    <b>{MARCA.corto}</b>
+    <small>Rafael Poveda<br />Televisión</small>
+  </span>
+)}
+
+<style>
+  .marca-rptv-img { display: block; width: auto; }
+  .marca-rptv { display: inline-flex; align-items: center; gap: calc(var(--alto) * 0.22); height: var(--alto); color: #111; }
+  .marca-rptv b { font: 800 calc(var(--alto) * 0.78) / 1 var(--font-display); letter-spacing: -0.04em; }
+  .marca-rptv small { font: 600 calc(var(--alto) * 0.24) / 1.08 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; padding-left: calc(var(--alto) * 0.22); border-left: 2px solid currentColor; }
+</style>
