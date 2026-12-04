@@ -257,3 +257,30 @@ export async function resumen(p: {
   const text = `${p.titulo}\n${p.extra.map(([k, v]) => `${k}: ${v}`).join('\n')}\n${lin('Atrasadas', p.atrasadas)}${lin('Próximas', p.proximas)}\nAbrir el calendario: ${href}\n${p.nota ? `\n${p.nota}\n` : ''}`
   return enviar(p.to, p.titulo, html, text)
 }
+
+// ------------------------------------------------------------------ cuentas de cobro
+
+/**
+ * Aviso interno del portal de cuentas de cobro (cuenta nueva, por aprobar,
+ * decisión de Gerencia). `query` abre la cuenta, por ejemplo `?cc=12`.
+ */
+export async function avisoCuentasCobro(p: { to: string[]; asunto: string; titulo: string; intro: string; filas: Fila[]; boton: string; query: string; alerta?: boolean }): Promise<Envio> {
+  const href = `${SITE_URL}/admin/finanzas/cuentas-cobro${p.query}`
+  const nota = 'El panel no hace pagos: Finanzas paga en el banco y deja aquí la constancia.'
+  return enviar(p.to, p.asunto, plantilla(p.titulo, p.intro, p.filas, p.boton, href, nota, p.alerta ? '#b4442f' : '#2f7d4f'), plano(p.titulo, p.intro, p.filas, href, nota))
+}
+
+/**
+ * Constancia de recibo para quien envió la cuenta de cobro (fuera de Ekosolv):
+ * sin enlaces al panel ni datos internos (orden asociada, reglas). Las
+ * respuestas van al correo de Finanzas.
+ */
+export async function acuseCuentaCobro(p: { to: string; replyTo: string[]; radicado: string; filas: Fila[] }): Promise<Envio> {
+  const titulo = `Recibimos su cuenta de cobro ${p.radicado}`
+  const intro = 'Gracias. Su cuenta de cobro quedó radicada y pasa a revisión del área de Finanzas de Ekosolv. Guarde este número para cualquier consulta.'
+  const nota = 'Este correo es una constancia de recibo, no de aprobación ni de pago. Si tiene preguntas, responda a este mensaje.'
+  const cuerpo = p.filas.filter(([, v]) => String(v || '').trim()).map(([k, v]) => `${k}: ${v}`).join('\n')
+  return enviar([p.to], `Recibimos su cuenta de cobro (radicado ${p.radicado})`, plantilla(titulo, intro, [['Radicado', p.radicado], ...p.filas], '', '', nota, '#2f7d4f', 'Ekosolv'), `${titulo}\n\n${intro}\n\nRadicado: ${p.radicado}\n${cuerpo}\n\n${nota}\n`, {
+    replyTo: p.replyTo,
+  })
+}
