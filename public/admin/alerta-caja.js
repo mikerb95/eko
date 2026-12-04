@@ -12,8 +12,9 @@ let abierta = false
 let datos = null
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-const pesos = (n) => `$ ${Math.round(Math.abs(Number(n) || 0)).toLocaleString('es-CO')}`
-const conSigno = (n) => `${n < 0 ? '− ' : ''}${pesos(n)}`
+// Espacio duro: el signo nunca queda solo al final del renglón.
+const pesos = (n) => `$\u00a0${Math.round(Math.abs(Number(n) || 0)).toLocaleString('es-CO')}`
+const conSigno = (n) => `${n < 0 ? '−\u00a0' : ''}${pesos(n)}`
 const MES = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.']
 const dia = (iso, hoy) => {
   if (iso === hoy) return 'hoy'

@@ -328,8 +328,10 @@ function detalle() {
 // ------------------------------------------------------------------ alerta de falta de caja
 
 const API_CAJA = '/api/admin/finanzas/alerta-caja'
-const LINEA_TXT = { con: 'Contando los cobros esperados', sin: 'Solo con lo que hay en el banco' }
-const conSigno = (n) => `${n < 0 ? '− ' : ''}${pesos(Math.abs(n))}`
+const LINEA_TXT = { con: 'Contando los cobros esperados', sin: 'Solo con lo que hay en el banco', igual: 'Con o sin los cobros esperados' }
+// Espacio duro: el signo nunca queda solo al final del renglón.
+const pesosNb = (n) => pesos(n).replace(' ', '\u00a0')
+const conSigno = (n) => `${n < 0 ? '−\u00a0' : ''}${pesosNb(Math.abs(n))}`
 const efectos = new Map()
 
 /** Qué le pasa a la caja con una obligación nueva. Si falla, no frena el guardado. */
@@ -343,17 +345,20 @@ async function simularCaja(b) {
   }
 }
 
-function simHtml(sim, quien) {
-  const malas = sim.lineas.filter((l) => l.hueco)
+function simHtml(sim, quien, cierre) {
+  let malas = sim.lineas.filter((l) => l.hueco)
+  // Sin cobros esperados las dos líneas dan lo mismo: un solo renglón.
+  const igual = malas.length === 2 && malas[0].peor.fecha === malas[1].peor.fecha && malas[0].peor.queda === malas[1].peor.queda
+  if (igual) malas = [{ ...malas[0], linea: 'igual' }]
   if (!malas.length) {
     const con = sim.lineas.find((l) => l.linea === 'con')
     const sin = sim.lineas.find((l) => l.linea === 'sin')
-    return `<div class="ac-sim es-ok"><b>Alcanza la caja</b><p>El ${esc(fecha(sim.fecha))} queda en ${esc(conSigno(con.despues))} con los cobros esperados y en ${esc(conSigno(sin.despues))} solo con lo del banco${sim.colchon ? `, sin bajar del colchón de ${esc(pesos(sim.colchon))}` : ''}.</p></div>`
+    return `<div class="ac-sim es-ok"><b>Alcanza la caja</b><p>El ${esc(fecha(sim.fecha))} queda en ${esc(conSigno(con.despues))} con los cobros esperados y en ${esc(conSigno(sin.despues))} solo con lo del banco${sim.colchon ? `, sin bajar del colchón de ${esc(pesosNb(sim.colchon))}` : ''}.</p></div>`
   }
-  const grave = malas.some((l) => l.linea === 'con')
+  const grave = malas.some((l) => l.linea !== 'sin')
   return `<div class="ac-sim ${grave ? '' : 'es-aviso'}"><b>${esc(quien)} la caja no alcanza${grave ? '' : ' si los clientes no pagan a tiempo'}</b>
-    <ul>${malas.map((l) => `<li>${esc(LINEA_TXT[l.linea])}: el ${esc(fecha(l.peor.fecha))} queda en <b>${esc(conSigno(l.peor.queda))}</b>, faltan <b>${esc(pesos(l.falta))}</b>${sim.colchon ? ` para el colchón de ${esc(pesos(sim.colchon))}` : ''}.${l.yaHabia ? ' Ya había un hueco antes de esto: lo empeora.' : ''}</li>`).join('')}</ul>
-    <p>El pago sería el ${esc(fecha(sim.fecha))} por ${esc(pesos(sim.valor))}. Si la guarda, Finanzas y Gerencia ven la alerta en el panel y les llega un correo si es un hueco nuevo.</p></div>`
+    <ul>${malas.map((l) => `<li>${esc(LINEA_TXT[l.linea])}: el ${esc(fecha(l.peor.fecha))} queda en <b>${esc(conSigno(l.peor.queda))}</b>, faltan <b>${esc(pesosNb(l.falta))}</b>${sim.colchon ? ` para el colchón de ${esc(pesosNb(sim.colchon))}` : ''}.${l.yaHabia ? ' Ya había un hueco antes de esto: lo empeora.' : ''}</li>`).join('')}</ul>
+    <p>${cierre || `El pago sería el ${esc(fecha(sim.fecha))} por ${esc(pesosNb(sim.valor))}. Si la guarda, Finanzas y Gerencia ven la alerta en el panel y les llega un correo si es un hueco nuevo.`}</p></div>`
 }
 
 /** Cómo queda la caja el día que se paga una cuenta de cobro. Se carga una vez por cuenta. */
@@ -370,7 +375,7 @@ function efectoHtml(id) {
   }
   if (e === 'cargando') return '<p class="cc-gris">Revisando la caja…</p>'
   if (!e) return '<p class="cc-gris">No se pudo calcular: falta el saldo en bancos en Finanzas, o la cuenta ya no está pendiente.</p>'
-  return simHtml(e, 'Al pagar esta cuenta')
+  return simHtml(e, 'Al pagar esta cuenta', `Se pagaría el ${esc(fecha(e.fecha))}: es la fecha de la cuenta más el plazo de pago que fijó Gerencia, o la fecha de pago de su orden de compra. Ya cuenta en el flujo de caja y en la alerta del panel.`)
 }
 
 // ------------------------------------------------------------------ órdenes de compra
