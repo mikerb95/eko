@@ -136,15 +136,16 @@ Bloque `--ink` con radio grande, título en `--paper` con énfasis `--aqua`, cif
 
 ## 6. Logo
 
-Se descargan del sitio de Ekosolv en la carpeta `/brand/` (por ejemplo, `/brand/ekosolv-horizontal.svg`):
+Se descargan del sitio de Ekosolv en la carpeta `/brand/` (por ejemplo, `/brand/ekosolv-horizontal.png`). El logo oficial es el de las hojas verdes con el aro azul y la palabra EKOSOLV en dorado:
 
 | Archivo | Uso |
 |---|---|
-| `ekosolv-horizontal.svg` | Versión principal sobre fondo claro |
-| `ekosolv-horizontal-white.svg` | Sobre fondo oscuro (`--ink`, `--deep`, fotos) |
-| `ekosolv-vertical.svg` | Espacios cuadrados o verticales |
-| `ekosolv-isotype.svg` | Solo el símbolo: avatar, favicon, sellos |
-| `*.png` | Para Canva, Word o correos donde no entra SVG |
+| `ekosolv-horizontal.png` | Versión principal sobre fondo claro |
+| `ekosolv-horizontal-white.png` | Sobre fondo oscuro (`--ink`, `--deep`, fotos) |
+| `ekosolv-isotype.png` | Solo el símbolo: avatar, favicon, sellos |
+| `ekosolv-logo-original.png` | Archivo original de referencia |
+
+**No existe versión SVG del logo.** Los SVG que hubo (una hoja en forma de "V" con la palabra EKOSOLV en verde y naranja) eran un logo equivocado y se borraron el 2026-12-04: nunca se vuelven a crear, dibujar ni copiar de otro proyecto.
 
 No deformar, no recolorear, no ponerle sombra ni contorno. Dejar alrededor un espacio libre de al menos la altura del símbolo.
 
