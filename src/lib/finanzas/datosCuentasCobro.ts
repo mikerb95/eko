@@ -242,7 +242,7 @@ export async function estadoCC(s: SesionCC) {
   return {
     yo: { usuario: s.usuario, rol: s.rol },
     config: cfg,
-    falta_correo: !(await correosFinanzas(cfg)).length,
+    falta_correo: !cfg.correos_finanzas.length,
     puedeReglas: s.rol !== 'finanzas',
     puedePreparar: s.rol === 'finanzas' || s.rol === 'admin',
     cuentas: vistaCuentas,
