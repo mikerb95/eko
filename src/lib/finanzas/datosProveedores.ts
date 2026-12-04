@@ -217,6 +217,11 @@ export interface PagoProvFila {
   comprobante_mime: string
   verificacion: string[]
   pagado_at: string
+  /** Aviso al proveedor (avisoPago.ts): '' si todavía no se intentó. */
+  aviso_estado: string
+  aviso_correo: string
+  aviso_at: string
+  aviso_motivo: string
   created_at: string
 }
 
@@ -245,6 +250,10 @@ const filaPago = (f: any): PagoProvFila => ({
   comprobante_mime: String(f.comprobante_mime),
   verificacion: json(f.verificacion, []),
   pagado_at: String(f.pagado_at),
+  aviso_estado: String(f.aviso_estado ?? ''),
+  aviso_correo: String(f.aviso_correo ?? ''),
+  aviso_at: String(f.aviso_at ?? ''),
+  aviso_motivo: String(f.aviso_motivo ?? ''),
   created_at: String(f.created_at),
 })
 
@@ -303,11 +312,11 @@ export async function crearPagoProveedor(p: {
 
 export async function actualizarPagoProveedor(
   id: number,
-  c: Partial<Pick<PagoProvFila, 'estado' | 'aprobado_por' | 'aprobado_at' | 'motivo_rechazo' | 'pagado_at' | 'comprobante_ruta' | 'comprobante_nombre' | 'comprobante_mime'>> & { chequeos?: unknown[]; verificacion?: string[] },
+  c: Partial<Pick<PagoProvFila, 'estado' | 'aprobado_por' | 'aprobado_at' | 'motivo_rechazo' | 'pagado_at' | 'comprobante_ruta' | 'comprobante_nombre' | 'comprobante_mime' | 'aviso_estado' | 'aviso_correo' | 'aviso_at' | 'aviso_motivo'>> & { chequeos?: unknown[]; verificacion?: string[] },
 ): Promise<void> {
   const sets: string[] = []
   const args: any[] = []
-  for (const k of ['estado', 'aprobado_por', 'aprobado_at', 'motivo_rechazo', 'pagado_at', 'comprobante_ruta', 'comprobante_nombre', 'comprobante_mime'] as const) {
+  for (const k of ['estado', 'aprobado_por', 'aprobado_at', 'motivo_rechazo', 'pagado_at', 'comprobante_ruta', 'comprobante_nombre', 'comprobante_mime', 'aviso_estado', 'aviso_correo', 'aviso_at', 'aviso_motivo'] as const) {
     if (c[k] !== undefined) {
       sets.push(`${k} = ?`)
       args.push(c[k])

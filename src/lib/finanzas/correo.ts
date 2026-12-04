@@ -26,7 +26,12 @@ export interface Envio {
   motivo?: string
 }
 
-async function enviar(to: string[], subject: string, html: string, text: string): Promise<Envio> {
+export interface Adjunto {
+  nombre: string
+  datos: Uint8Array
+}
+
+async function enviar(to: string[], subject: string, html: string, text: string, extra: { replyTo?: string[]; adjuntos?: Adjunto[] } = {}): Promise<Envio> {
   const destinos = [...new Set(to.map((c) => c.trim().toLowerCase()).filter(Boolean))]
   if (!destinos.length) return { enviado: false, motivo: 'sin destinatarios' }
   if (!correoConfigurado()) {
@@ -37,8 +42,16 @@ async function enviar(to: string[], subject: string, html: string, text: string)
     const res = await fetch(env('FIN_RESEND_URL') || RESEND_ENDPOINT, {
       method: 'POST',
       headers: { authorization: `Bearer ${env('RESEND_API_KEY')}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env('FIN_FROM') || FROM_DEFECTO, to: destinos, subject, html, text }),
-      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        from: env('FIN_FROM') || FROM_DEFECTO,
+        to: destinos,
+        subject,
+        html,
+        text,
+        ...(extra.replyTo?.length ? { reply_to: extra.replyTo } : {}),
+        ...(extra.adjuntos?.length ? { attachments: extra.adjuntos.map((a) => ({ filename: a.nombre, content: Buffer.from(a.datos).toString('base64') })) } : {}),
+      }),
+      signal: AbortSignal.timeout(extra.adjuntos?.length ? 20000 : 8000),
     })
     if (!res.ok) {
       console.error('[finanzas/correo] Resend respondió', res.status, (await res.text().catch(() => '')).slice(0, 300))
@@ -66,7 +79,7 @@ const url = (q = '') => `${SITE_URL}/admin/finanzas${q}`
 type Fila = [string, string]
 
 /** Plantilla con bgcolor además de background-color (Gmail a veces borra `background`). */
-function plantilla(titulo: string, intro: string, filas: Fila[], boton: string, href: string, nota = '', color = '#2f7d4f'): string {
+function plantilla(titulo: string, intro: string, filas: Fila[], boton: string, href: string, nota = '', color = '#2f7d4f', marca = 'Ekosolv · Finanzas'): string {
   const celdas = filas
     .filter(([, v]) => String(v || '').trim())
     .map(
@@ -75,14 +88,14 @@ function plantilla(titulo: string, intro: string, filas: Fila[], boton: string, 
     .join('')
   return `<div style="margin:0;padding:24px;background-color:#f4f6f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:560px;margin:0 auto;background-color:#ffffff;border-radius:12px;overflow:hidden">
-    <tr><td bgcolor="#16261e" style="padding:20px 24px;background-color:#16261e"><span style="color:#ffffff;font-size:15px;font-weight:600;letter-spacing:.02em">Ekosolv · Finanzas</span></td></tr>
+    <tr><td bgcolor="#16261e" style="padding:20px 24px;background-color:#16261e"><span style="color:#ffffff;font-size:15px;font-weight:600;letter-spacing:.02em">${esc(marca)}</span></td></tr>
     <tr><td style="padding:24px">
       <h1 style="margin:0 0 12px;font-size:18px;line-height:1.35;color:#16261e">${esc(titulo)}</h1>
       ${intro ? `<p style="margin:0 0 16px;color:#3d4b44;font-size:14px;line-height:1.55">${esc(intro)}</p>` : ''}
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">${celdas}</table>
-      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0"><tr><td bgcolor="${color}" style="border-radius:8px;background-color:${color}">
+      ${boton ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0"><tr><td bgcolor="${color}" style="border-radius:8px;background-color:${color}">
         <a href="${esc(href)}" style="display:inline-block;padding:12px 22px;color:#ffffff;border-radius:8px;text-decoration:none;font-size:15px;font-weight:600">${esc(boton)}</a>
-      </td></tr></table>
+      </td></tr></table>` : ''}
       ${nota ? `<p style="margin:20px 0 0;color:#5b6b62;font-size:12px;line-height:1.5">${esc(nota)}</p>` : ''}
     </td></tr>
   </table>
@@ -182,6 +195,16 @@ export async function pagoDecidido(p: { to: string[]; pagoId: number; obligacion
 export async function avisoProveedores(p: { to: string[]; asunto: string; titulo: string; intro: string; filas: Fila[]; boton: string; query: string; alerta?: boolean }): Promise<Envio> {
   const href = url(p.query)
   return enviar(p.to, p.asunto, plantilla(p.titulo, p.intro, p.filas, p.boton, href, NOTA_LIMITE, p.alerta ? '#b4442f' : '#2f7d4f'), plano(p.titulo, p.intro, p.filas, href, NOTA_LIMITE))
+}
+
+/**
+ * Aviso de pago al PROVEEDOR (fuera de Ekosolv): sin botón ni enlaces al panel,
+ * con el comprobante adjunto y respuesta a Finanzas.
+ */
+export async function avisoPagoProveedor(p: { to: string; replyTo: string[]; asunto: string; titulo: string; intro: string; filas: Fila[]; nota: string; adjunto: Adjunto | null }): Promise<Envio> {
+  const cuerpo = p.filas.filter(([, v]) => String(v || '').trim()).map(([k, v]) => `${k}: ${v}`).join('\n')
+  const text = `${p.titulo}\n\n${p.intro}\n\n${cuerpo}\n\n${p.nota}\n`
+  return enviar([p.to], p.asunto, plantilla(p.titulo, p.intro, p.filas, '', '', p.nota, '#2f7d4f', 'Ekosolv'), text, { replyTo: p.replyTo, adjuntos: p.adjunto ? [p.adjunto] : [] })
 }
 
 export interface LineaResumen {

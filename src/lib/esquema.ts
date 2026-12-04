@@ -973,6 +973,142 @@ export const TABLAS: readonly string[] = [
     updated_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS fin_prov_pagos_proveedor ON fin_prov_pagos (proveedor_id)`,
+
+  // Facturas electrónicas recibidas (XML o ZIP que sube Finanzas; después, el
+  // buzón de Zoho Mail). `clave` = CUFE, o NIT del emisor y número si no lo trae.
+  `CREATE TABLE IF NOT EXISTS fin_recibidas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    clave TEXT NOT NULL UNIQUE,
+    cufe TEXT NOT NULL DEFAULT '',
+    tipo TEXT NOT NULL DEFAULT 'factura',
+    numero TEXT NOT NULL DEFAULT '',
+    prefijo TEXT NOT NULL DEFAULT '',
+    emisor_nit TEXT NOT NULL DEFAULT '',
+    emisor_nombre TEXT NOT NULL DEFAULT '',
+    receptor_nit TEXT NOT NULL DEFAULT '',
+    receptor_nombre TEXT NOT NULL DEFAULT '',
+    fecha TEXT NOT NULL DEFAULT '',
+    vence TEXT NOT NULL DEFAULT '',
+    moneda TEXT NOT NULL DEFAULT 'COP',
+    subtotal REAL NOT NULL DEFAULT 0,
+    impuestos TEXT NOT NULL DEFAULT '[]',
+    retenciones TEXT NOT NULL DEFAULT '[]',
+    total REAL NOT NULL DEFAULT 0,
+    referencia TEXT NOT NULL DEFAULT '',
+    validada_dian TEXT NOT NULL DEFAULT '',
+    alertas TEXT NOT NULL DEFAULT '[]',
+    repetida_de INTEGER,
+    estado TEXT NOT NULL DEFAULT 'pendiente',
+    estado_nota TEXT NOT NULL DEFAULT '',
+    estado_por TEXT NOT NULL DEFAULT '',
+    estado_at TEXT NOT NULL DEFAULT '',
+    xml_ruta TEXT NOT NULL DEFAULT '',
+    xml_nombre TEXT NOT NULL DEFAULT '',
+    pdf_ruta TEXT NOT NULL DEFAULT '',
+    pdf_nombre TEXT NOT NULL DEFAULT '',
+    origen TEXT NOT NULL DEFAULT 'archivo',
+    subida_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_recibidas_emisor ON fin_recibidas (emisor_nit, numero)`,
+
+  // Listados de la DIAN que sube Finanzas (los documentos van en JSON) y la
+  // bitácora de diferencias contra Siigo. `clave` evita repetir una diferencia
+  // al volver a subir el listado; `vigente` = 0 si ya no salió en el último cruce.
+  `CREATE TABLE IF NOT EXISTS fin_dian_cargas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    archivo TEXT NOT NULL DEFAULT '',
+    desde TEXT NOT NULL DEFAULT '',
+    hasta TEXT NOT NULL DEFAULT '',
+    docs TEXT NOT NULL DEFAULT '[]',
+    emitidos INTEGER NOT NULL DEFAULT 0,
+    recibidos INTEGER NOT NULL DEFAULT 0,
+    omitidas INTEGER NOT NULL DEFAULT 0,
+    rechazadas INTEGER NOT NULL DEFAULT 0,
+    cruce_at TEXT NOT NULL DEFAULT '',
+    cruce TEXT NOT NULL DEFAULT '',
+    subido_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS fin_diferencias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    clave TEXT NOT NULL UNIQUE,
+    origen TEXT NOT NULL DEFAULT 'cruce',
+    tipo TEXT NOT NULL DEFAULT 'otra',
+    grupo TEXT NOT NULL DEFAULT '',
+    documento TEXT NOT NULL DEFAULT '',
+    tercero_nit TEXT NOT NULL DEFAULT '',
+    tercero_nombre TEXT NOT NULL DEFAULT '',
+    fecha_doc TEXT NOT NULL DEFAULT '',
+    valor_dian REAL,
+    valor_siigo REAL,
+    detalle TEXT NOT NULL DEFAULT '',
+    estado TEXT NOT NULL DEFAULT 'abierta',
+    responsable TEXT NOT NULL DEFAULT '',
+    resolucion TEXT NOT NULL DEFAULT '',
+    cerrada_por TEXT NOT NULL DEFAULT '',
+    cerrada_at TEXT NOT NULL DEFAULT '',
+    vigente INTEGER NOT NULL DEFAULT 1,
+    carga_id INTEGER,
+    ultimo_cruce TEXT NOT NULL DEFAULT '',
+    historial TEXT NOT NULL DEFAULT '[]',
+    creado_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+
+  // Extractos bancarios que sube Finanzas, sus movimientos y las reglas que
+  // clasifican los gastos bancarios. `clave` evita cargar dos veces el mismo movimiento.
+  `CREATE TABLE IF NOT EXISTS fin_extractos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    banco TEXT NOT NULL,
+    cuenta TEXT NOT NULL DEFAULT '',
+    archivo TEXT NOT NULL DEFAULT '',
+    desde TEXT NOT NULL DEFAULT '',
+    hasta TEXT NOT NULL DEFAULT '',
+    movimientos INTEGER NOT NULL DEFAULT 0,
+    nuevos INTEGER NOT NULL DEFAULT 0,
+    subido_por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS fin_movimientos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    extracto_id INTEGER NOT NULL,
+    banco TEXT NOT NULL,
+    cuenta TEXT NOT NULL DEFAULT '',
+    fecha TEXT NOT NULL,
+    descripcion TEXT NOT NULL DEFAULT '',
+    referencia TEXT NOT NULL DEFAULT '',
+    valor REAL NOT NULL DEFAULT 0,
+    tipo_gasto TEXT NOT NULL DEFAULT '',
+    regla_id INTEGER,
+    manual INTEGER NOT NULL DEFAULT 0,
+    clave TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_movimientos_fecha ON fin_movimientos (fecha)`,
+  `CREATE TABLE IF NOT EXISTS fin_reglas_gasto (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    palabras TEXT NOT NULL DEFAULT '[]',
+    tipo TEXT NOT NULL,
+    banco TEXT NOT NULL DEFAULT '',
+    activa INTEGER NOT NULL DEFAULT 1,
+    orden INTEGER NOT NULL DEFAULT 100,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+
+  // Saldo en bancos que registra Finanzas para comparar con las provisiones.
+  `CREATE TABLE IF NOT EXISTS fin_saldos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha TEXT NOT NULL,
+    valor INTEGER NOT NULL,
+    nota TEXT NOT NULL DEFAULT '',
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
 ]
 
 /**
@@ -989,6 +1125,11 @@ export const COLUMNAS: readonly (readonly [tabla: string, columna: string])[] = 
   // Eventos de pagos a proveedores: id del proveedor y del pago (texto, '' si no aplica).
   ['fin_eventos', 'proveedor_id'],
   ['fin_eventos', 'prov_pago_id'],
+  // Aviso de pago al proveedor: enviado | fallido | sin_correo, a qué correo, cuándo y por qué falló.
+  ['fin_prov_pagos', 'aviso_estado'],
+  ['fin_prov_pagos', 'aviso_correo'],
+  ['fin_prov_pagos', 'aviso_at'],
+  ['fin_prov_pagos', 'aviso_motivo'],
   ['posts', 'image'],
   ['contacts', 'consent_at'],
   ['contacts', 'consent_version'],
@@ -1071,14 +1212,21 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_config',
   'fin_cuentas',
   'fin_destinatarios',
+  'fin_dian_cargas',
+  'fin_diferencias',
   'fin_documentos',
   'fin_entidades',
   'fin_eventos',
+  'fin_extractos',
+  'fin_movimientos',
   'fin_obligaciones',
   'fin_pagos',
   'fin_prov_cuentas',
   'fin_prov_pagos',
   'fin_proveedores',
+  'fin_recibidas',
+  'fin_reglas_gasto',
+  'fin_saldos',
   'fin_soportes',
   'normativas',
   'order_events',

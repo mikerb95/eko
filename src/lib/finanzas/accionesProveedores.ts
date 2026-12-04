@@ -15,6 +15,7 @@
 import { UserError } from '../apiError.ts'
 import { hoyEnBogota } from '../agente/diasHabiles.ts'
 import { guardar, leer as leerArchivo, TAMANO_MAXIMO, TIPOS_PERMITIDOS } from './almacen.ts'
+import { contenidoAviso, destinoAviso, type EstadoAviso } from './avisoPago.ts'
 import { pesos } from './control.ts'
 import * as correo from './correo.ts'
 import * as D from './datos.ts'
@@ -186,6 +187,52 @@ async function avisarCuentaCargada(p: P.ProveedorFila, c: { id: number; banco: s
     query: `?pcuenta=${c.id}`,
     alerta: c.es_cambio || !!c.tercero_motivo,
   })
+}
+
+/**
+ * Aviso de pago al proveedor, con el comprobante adjunto. Nunca lanza: si no se
+ * puede enviar, queda registrado por qué y Finanzas lo reenvía desde el pago.
+ */
+async function enviarAvisoPago(s: Sesion, pagoId: number): Promise<{ estado: EstadoAviso; motivo: string }> {
+  const pg = await P.leerPagoProveedor(pagoId)
+  if (!pg) return { estado: 'fallido', motivo: 'El pago no existe.' }
+  const p = await P.leerProveedor(pg.proveedor_id)
+  const guardarResultado = async (estado: EstadoAviso, correoUsado: string, motivo: string) => {
+    await P.actualizarPagoProveedor(pg.id, { aviso_estado: estado, aviso_correo: correoUsado, aviso_at: new Date().toISOString(), aviso_motivo: motivo.slice(0, 300) })
+    await ev(s, { proveedor_id: pg.proveedor_id, prov_pago_id: pg.id, accion: 'prov_aviso', detalle: estado === 'enviado' ? `Aviso de pago enviado a ${correoUsado}` : `Aviso de pago sin enviar: ${motivo}` })
+    return { estado, motivo }
+  }
+  try {
+    const destino = destinoAviso(p?.correo ?? '')
+    if (destino.ok === false) return await guardarResultado('sin_correo', '', destino.motivo)
+    const cuenta = pg.cuenta_destino_id ? await P.leerCuentaProveedor(pg.cuenta_destino_id) : null
+    const comprobante = pg.comprobante_ruta ? await leerArchivo(pg.comprobante_ruta) : null
+    const fecha = new Date(pg.pagado_at || Date.now()).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+    const c = contenidoAviso({
+      empresa: 'Ekosolv',
+      proveedor: p!.nombre,
+      nit: p!.nit,
+      valor: pg.valor,
+      factura: pg.factura,
+      concepto: pg.concepto,
+      fecha,
+      banco: cuenta?.banco ?? '',
+      tipoCuenta: cuenta?.tipo ?? '',
+      numeroCuenta: cuenta?.numero ?? '',
+      conComprobante: !!comprobante,
+    })
+    const r = await correo.avisoPagoProveedor({
+      to: destino.correo,
+      replyTo: await destinosDe('finanzas'),
+      ...c,
+      adjunto: comprobante ? { nombre: pg.comprobante_nombre || 'comprobante.pdf', datos: comprobante } : null,
+    })
+    if (!r.enviado) return await guardarResultado('fallido', destino.correo, r.motivo === 'correo sin configurar' ? 'El correo del panel no está configurado (RESEND_API_KEY).' : `El servicio de correo no lo aceptó (${r.motivo}).`)
+    return await guardarResultado('enviado', destino.correo, '')
+  } catch (e: any) {
+    console.error('[finanzas/proveedores] aviso de pago', e?.message || e)
+    return { estado: 'fallido', motivo: 'No se pudo enviar el aviso.' }
+  }
 }
 
 // ------------------------------------------------------------------ acciones con archivo
@@ -498,6 +545,17 @@ export const ACCIONES_PROVEEDORES: Record<string, Accion> = {
     await P.actualizarPagoProveedor(pg.id, { estado: 'pagado', pagado_at: new Date().toISOString(), verificacion: marcados })
     const p = await P.leerProveedor(pg.proveedor_id)
     await ev(s, { proveedor_id: pg.proveedor_id, prov_pago_id: pg.id, accion: 'prov_pago_registrado', detalle: `Pago #${pg.id} a ${p?.nombre}: ${pesos(pg.valor)}, factura ${pg.factura}` })
-    return null
+    const aviso = await enviarAvisoPago(s, pg.id)
+    return { aviso }
+  },
+
+  /** Reenvía el aviso al proveedor (por ejemplo, después de corregir su correo en la ficha). */
+  async prov_reenviar_aviso(s, b) {
+    exigir(s, PREPARAN, 'enviar avisos de pago')
+    const pg = await pagoOError(b.id)
+    if (pg.estado !== 'pagado') throw new UserError('El aviso se envía cuando el pago ya está registrado como hecho.')
+    const aviso = await enviarAvisoPago(s, pg.id)
+    if (aviso.estado !== 'enviado') throw new UserError(aviso.motivo)
+    return { aviso }
   },
 }
