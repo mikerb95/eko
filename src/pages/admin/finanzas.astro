@@ -361,9 +361,14 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
 
   <!-- FLUJO DE CAJA -->
   <section id="panel-flujo" class="panel">
-    <p class="fin-intro">Lo que va a entrar y salir en las próximas semanas, desde el último saldo en bancos: facturas por cobrar y por pagar de Books (o Siigo), pagos aprobados en el panel, impuestos del calendario y la nómina estimada con Talento Humano. Abajo, lo que de verdad pasó según los extractos y el reporte del mes para el cierre. Es una previsión para decidir pagos, no la contabilidad.</p>
+    <p class="fin-intro">Lo que va a entrar y salir en las próximas semanas, desde el último saldo en bancos: facturas por cobrar y por pagar de Books (o Siigo), cuentas de cobro y órdenes de compra sin pagar, pagos aprobados en el panel, impuestos del calendario y la nómina estimada con Talento Humano. Abajo, lo que de verdad pasó según los extractos y el reporte del mes para el cierre. Es una previsión para decidir pagos, no la contabilidad.</p>
     <div id="fl-avisos"></div>
     <div class="kpi-grid" id="fl-kpis"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>¿Alcanza la caja?</h3><p>Día a día, con y sin los cobros esperados, contra el colchón mínimo que fija Gerencia. Si no alcanza, avisa en todo el panel y por correo.</p></div></header>
+      <div id="fl-alerta"></div>
+      <form id="fl-alerta-cfg" class="fin-form"></form>
+    </article>
     <article class="dash-card">
       <header class="dash-head"><div><h3>Por semana</h3><p>Abra una semana para ver qué entra y qué sale.</p></div>
         <button type="button" class="btn-ghost btn-sm" id="fl-actualizar" hidden>Actualizar de Books y Siigo</button></header>
