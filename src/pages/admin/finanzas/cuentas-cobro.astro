@@ -1,0 +1,54 @@
+---
+// Cuentas de cobro (pedido del 2026-12-04): lo que llega por el portal
+// público /cuentas-de-cobro, atado a su orden de compra, con su historial
+// completo. Finanzas revisa y paga; si una regla lo pide, la envía a
+// Gerencia, que aprueba o devuelve. Lo ven Finanzas, Gerencia y admin.
+// public/admin/cuentas-cobro.js pinta la pantalla y habla con
+// /api/admin/finanzas/cuentas-cobro.
+export const prerender = false
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import { estadoCC, ROLES_CC } from '../../../lib/finanzas/datosCuentasCobro'
+import { SITE_URL } from '../../../lib/site'
+
+const role = String(Astro.locals.role || '')
+if (!(ROLES_CC as readonly string[]).includes(role)) return Astro.redirect('/admin')
+const usuario = String(Astro.locals.username || '')
+const s = { usuario, nombre: String(Astro.locals.user || usuario), rol: role }
+
+let errorCarga = ''
+let estado: Awaited<ReturnType<typeof estadoCC>> | null = null
+try {
+  estado = await estadoCC(s)
+} catch (e: any) {
+  console.error('[admin/finanzas/cuentas-cobro] carga', e?.stack || e)
+  errorCarga = 'No se pudieron cargar las cuentas de cobro.'
+}
+const portal = `${SITE_URL}/cuentas-de-cobro`
+---
+
+<AdminLayout titulo="Cuentas de cobro · EKOSOLV" activo="cuentas-cobro" css={['/admin/cuentas-cobro.css']}>
+  <Fragment slot="avisos">
+    {errorCarga && <div class="banner-error">{errorCarga}</div>}
+  </Fragment>
+
+  <div class="panel-head">
+    <div>
+      <h2>Cuentas de cobro</h2>
+      <p class="panel-sub">Lo que envían proveedores y contratistas por el portal, atado a su orden de compra.</p>
+    </div>
+    <div class="cc-head-acc">
+      <button type="button" class="btn-ghost btn-sm" id="cc-copiar" data-url={portal}>Copiar enlace del portal</button>
+      <a class="btn-ghost btn-sm" href="/cuentas-de-cobro" target="_blank" rel="noopener">Abrir el portal</a>
+    </div>
+  </div>
+
+  <div id="cc-raiz"></div>
+
+  <Fragment slot="fuera">
+    <script is:inline define:vars={{ estado, portal }}>
+      window.__CC__ = estado
+      window.__CC_PORTAL__ = portal
+    </script>
+    <script src="/admin/cuentas-cobro.js" type="module"></script>
+  </Fragment>
+</AdminLayout>
