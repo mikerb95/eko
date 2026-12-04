@@ -13,7 +13,7 @@
  * mismos del flujo de caja, para que la alerta y la vista nunca se contradigan.
  */
 import { hoyEnBogota } from '../agente/diasHabiles.ts'
-import { avisosNuevos, LINEAS, simular, type Hueco, type Simulacion } from './alertaCaja.ts'
+import { avisosNuevos, fechaPago, LINEAS, simular, type Hueco, type Simulacion } from './alertaCaja.ts'
 import { calcularAlerta, itemsDelFlujo } from './accionesCaja.ts'
 import { fechaLarga } from './avisoPago.ts'
 import { pesos } from './control.ts'
@@ -38,13 +38,14 @@ const leerPesos = (v: unknown) => (typeof v === 'number' ? Math.round(v) : Numbe
  * Qué le pasa a la caja con una obligación nueva, antes de guardarla. `null`
  * si no hay saldo en bancos registrado (no hay contra qué comparar).
  */
-export async function simularCaja(b: { valor?: unknown; fecha?: unknown; concepto?: unknown }, hoy = hoyEnBogota()): Promise<Simulacion | null> {
+export async function simularCaja(b: { valor?: unknown; fecha?: unknown; fecha_doc?: unknown; concepto?: unknown }, hoy = hoyEnBogota()): Promise<Simulacion | null> {
   const valor = leerPesos(b.valor)
   if (!Number.isFinite(valor) || valor <= 0) throw new Error('Escriba el valor para revisar la caja.')
-  const fecha = String(b.fecha || '')
   const f = await itemsDelFlujo(hoy)
   if (!f.saldo) return null
-  return simular(f.items, f.saldo.valor, hoy, f.hasta, { fecha: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : hoy, valor, concepto: String(b.concepto || 'Obligación nueva') }, f.cfgAlerta.colchon)
+  // Sin fecha de pago escrita: la del documento más el plazo de pago configurado (igual que en el flujo).
+  const fecha = fechaPago(String(b.fecha || ''), String(b.fecha_doc || ''), f.cfgAlerta.plazoPago, hoy)
+  return simular(f.items, f.saldo.valor, hoy, f.hasta, { fecha, valor, concepto: String(b.concepto || 'Obligación nueva') }, f.cfgAlerta.colchon)
 }
 
 /**

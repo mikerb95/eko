@@ -20,12 +20,12 @@ const dia = (iso, hoy) => {
   const [a, m, d] = iso.split('-').map(Number)
   return `el ${d} de ${MES[m - 1]}${a !== Number(hoy.slice(0, 4)) ? ` de ${a}` : ''}`
 }
-const NOMBRE = { con: 'Contando los cobros esperados', sin: 'Solo con lo que hay en el banco' }
+const NOMBRE = { con: 'Contando los cobros esperados', sin: 'Solo con lo que hay en el banco', igual: 'Con o sin los cobros esperados' }
 
-function linea(h, hoy) {
+function linea(h, hoy, igual = false) {
   const pagos = h.delDia.map((p) => `<li><span>${esc(p.concepto)}${p.vencida ? ' <em>vencido</em>' : ''}</span><b>${pesos(p.valor)}</b></li>`).join('')
   return `<div class="ac-linea">
-    <p class="ac-linea-tit"><span class="ac-punto ${h.linea === 'con' ? 'es-grave' : 'es-aviso'}" aria-hidden="true"></span>${NOMBRE[h.linea]}: no alcanza ${esc(dia(h.fecha, hoy))}</p>
+    <p class="ac-linea-tit"><span class="ac-punto ${h.linea === 'con' ? 'es-grave' : 'es-aviso'}" aria-hidden="true"></span>${NOMBRE[igual ? 'igual' : h.linea]}: no alcanza ${esc(dia(h.fecha, hoy))}</p>
     <dl class="ac-cifras">
       <div><dt>Se debe hasta ese día</dt><dd>${pesos(h.debe)}</dd></div>
       <div><dt>Caja con la que se cuenta</dt><dd>${pesos(h.caja)}</dd></div>
@@ -70,7 +70,7 @@ function pintar() {
     <div class="ac-txt"><b>${esc(titulo)}</b><span>${esc(sub)}</span></div>
     <div class="ac-acciones"><button type="button" class="ac-detalle" aria-expanded="${abierta}" aria-controls="ac-cuerpo">${abierta ? 'Ocultar detalle' : 'Ver detalle'}</button>${ir}</div>
     <div class="ac-cuerpo" id="ac-cuerpo" ${abierta ? '' : 'hidden'}>
-      ${d.huecos.map((h) => linea(h, d.hoy)).join('')}
+      ${con && sin && con.fecha === sin.fecha && con.queda === sin.queda ? linea(con, d.hoy, true) : d.huecos.map((h) => linea(h, d.hoy)).join('')}
       <p class="ac-nota">Saldo de partida: ${pesos(d.saldo.valor)}, registrado ${esc(dia(d.saldo.fecha, d.hoy))}. Incluye cuentas de cobro y órdenes de compra sin pagar, facturas de Books o Siigo, impuestos del calendario y nómina estimada.</p>
     </div>
   </div>`

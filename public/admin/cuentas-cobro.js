@@ -316,12 +316,61 @@ function detalle() {
       ${archivos(c)}
       <h4>Orden de compra</h4>
       ${bloqueOrden(c)}
+      ${['pagada', 'rechazada'].includes(c.estado) ? '' : `<h4>¿Alcanza la caja?</h4><div id="cc-caja-efecto">${efectoHtml(c.id)}</div>`}
       <h4>Qué sigue</h4>
       ${bloqueAcciones(c)}
       <h4>Historial</h4>
       <ol class="cc-linea">${linea}</ol>
     </div>
   </aside>`
+}
+
+// ------------------------------------------------------------------ alerta de falta de caja
+
+const API_CAJA = '/api/admin/finanzas/alerta-caja'
+const LINEA_TXT = { con: 'Contando los cobros esperados', sin: 'Solo con lo que hay en el banco' }
+const conSigno = (n) => `${n < 0 ? '− ' : ''}${pesos(Math.abs(n))}`
+const efectos = new Map()
+
+/** Qué le pasa a la caja con una obligación nueva. Si falla, no frena el guardado. */
+async function simularCaja(b) {
+  try {
+    const r = await fetch(API_CAJA, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accion: 'simular', ...b }) })
+    const j = await r.json().catch(() => ({}))
+    return r.ok ? j.simulacion : null
+  } catch {
+    return null
+  }
+}
+
+function simHtml(sim, quien) {
+  const malas = sim.lineas.filter((l) => l.hueco)
+  if (!malas.length) {
+    const con = sim.lineas.find((l) => l.linea === 'con')
+    const sin = sim.lineas.find((l) => l.linea === 'sin')
+    return `<div class="ac-sim es-ok"><b>Alcanza la caja</b><p>El ${esc(fecha(sim.fecha))} queda en ${esc(conSigno(con.despues))} con los cobros esperados y en ${esc(conSigno(sin.despues))} solo con lo del banco${sim.colchon ? `, sin bajar del colchón de ${esc(pesos(sim.colchon))}` : ''}.</p></div>`
+  }
+  const grave = malas.some((l) => l.linea === 'con')
+  return `<div class="ac-sim ${grave ? '' : 'es-aviso'}"><b>${esc(quien)} la caja no alcanza${grave ? '' : ' si los clientes no pagan a tiempo'}</b>
+    <ul>${malas.map((l) => `<li>${esc(LINEA_TXT[l.linea])}: el ${esc(fecha(l.peor.fecha))} queda en <b>${esc(conSigno(l.peor.queda))}</b>, faltan <b>${esc(pesos(l.falta))}</b>${sim.colchon ? ` para el colchón de ${esc(pesos(sim.colchon))}` : ''}.${l.yaHabia ? ' Ya había un hueco antes de esto: lo empeora.' : ''}</li>`).join('')}</ul>
+    <p>El pago sería el ${esc(fecha(sim.fecha))} por ${esc(pesos(sim.valor))}. Si la guarda, Finanzas y Gerencia ven la alerta en el panel y les llega un correo si es un hueco nuevo.</p></div>`
+}
+
+/** Cómo queda la caja el día que se paga una cuenta de cobro. Se carga una vez por cuenta. */
+function efectoHtml(id) {
+  const e = efectos.get(id)
+  if (e === undefined) {
+    efectos.set(id, 'cargando')
+    fetch(`${API_CAJA}?cc=${id}`, { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { efectos.set(id, j?.efecto ?? null) })
+      .catch(() => { efectos.set(id, null) })
+      .finally(() => { const el = document.getElementById('cc-caja-efecto'); if (el && abierta === id) el.innerHTML = efectoHtml(id) })
+    return '<p class="cc-gris">Revisando la caja…</p>'
+  }
+  if (e === 'cargando') return '<p class="cc-gris">Revisando la caja…</p>'
+  if (!e) return '<p class="cc-gris">No se pudo calcular: falta el saldo en bancos en Finanzas, o la cuenta ya no está pendiente.</p>'
+  return simHtml(e, 'Al pagar esta cuenta')
 }
 
 // ------------------------------------------------------------------ órdenes de compra
@@ -339,9 +388,11 @@ function formNuevaOrden(prellenar) {
     </div>
     <div class="cc-dos">
       <label class="cc-campo"><span>Valor total</span><input name="valor" required inputmode="numeric" data-pesos placeholder="0" /></label>
-      <label class="cc-campo"><span>Concepto (opcional)</span><input name="concepto" maxlength="600" /></label>
+      <label class="cc-campo"><span>Fecha de pago al proveedor</span><input type="date" name="fecha_pago" min="${hoy()}" /></label>
     </div>
-    <p class="cc-gris">Al guardarla, el sistema ata solo las cuentas de este proveedor que estaban esperando orden.</p>
+    <label class="cc-campo"><span>Concepto (opcional)</span><input name="concepto" maxlength="600" /></label>
+    <p class="cc-gris">Al guardarla, el sistema ata solo las cuentas de este proveedor que estaban esperando orden. Con la fecha de pago, el panel revisa antes de guardar si la caja alcanza ese día; sin ella, usa la fecha de la orden más el plazo de pago que fijó Gerencia.</p>
+    <div data-sim></div>
     <div class="cc-botones"><button type="submit" class="btn-primary">Guardar orden</button><button type="button" class="btn-ghost" data-cancelar-orden>Cancelar</button></div>
   </form>`
 }
@@ -523,6 +574,12 @@ raiz.addEventListener('click', async (ev) => {
 
 raiz.addEventListener('input', (ev) => {
   const t = ev.target
+  const fo = t.closest('form[data-form="orden"]')
+  if (fo?.dataset.confirmado && ['valor', 'fecha', 'fecha_pago'].includes(t.name)) {
+    delete fo.dataset.confirmado
+    fo.querySelector('[data-sim]').innerHTML = ''
+    fo.querySelector('button[type=submit]').textContent = 'Guardar orden'
+  }
   if (t.matches('[data-buscar]')) {
     buscar = t.value
     const pos = t.selectionStart
@@ -560,6 +617,18 @@ raiz.addEventListener('submit', async (ev) => {
         break
       case 'orden': {
         const b = Object.fromEntries(fd)
+        // Alerta de falta de caja: antes de guardar, revisa si la caja alcanza el día del pago.
+        if (!f.dataset.confirmado) {
+          const sim = await simularCaja({ valor: b.valor, fecha: b.fecha_pago, fecha_doc: b.fecha, concepto: `Orden de compra ${b.numero}` })
+          if (sim?.alerta) {
+            f.querySelector('[data-sim]').innerHTML = simHtml(sim, 'Con esta orden')
+            f.dataset.confirmado = '1'
+            boton.textContent = 'Guardar de todos modos'
+            boton.disabled = false
+            f.querySelector('[data-sim]').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+            return
+          }
+        }
         await enviar({ accion: 'crear_orden', ...b })
         formOrden = false
         avisar('Orden guardada.')
@@ -587,7 +656,9 @@ raiz.addEventListener('submit', async (ev) => {
         break
       }
     }
+    efectos.clear()
     pintar()
+    window.alertaCaja?.refrescar()
   } catch (e) {
     avisar(e.message, true)
     if (boton) boton.disabled = false
