@@ -58,7 +58,7 @@ const plantilla = readFileSync(resolve(aqui, 'plantilla.html'), 'utf-8')
   .replace('{{GEIST}}', dataUri('scripts/og/fuentes/geist.woff2', 'font/woff2'))
   .replace('{{SERIF}}', dataUri('scripts/og/fuentes/instrument-serif.woff2', 'font/woff2'))
   .replace('{{SERIF_ITALIC}}', dataUri('scripts/og/fuentes/instrument-serif-italic.woff2', 'font/woff2'))
-  .replace('{{LOGO}}', dataUri('public/brand/ekosolv-horizontal-white.svg', 'image/svg+xml'))
+  .replace('{{LOGO}}', dataUri('public/brand/ekosolv-horizontal-white.png', 'image/png'))
 
 // Dentro del repo y no en /tmp ni en un directorio oculto: el Chromium
 // empaquetado como snap está confinado y solo escribe en rutas visibles del
