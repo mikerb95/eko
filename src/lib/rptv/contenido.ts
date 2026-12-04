@@ -14,10 +14,12 @@
  */
 
 /**
- * Logo de RPTV (ruta en public/). Vacío mientras no llegue el archivo
- * oficial: las páginas muestran el nombre como marca de texto.
+ * Logo de RPTV sin fondo (Mike lo entregó el 2026-12-04, original sobre
+ * negro). logo-rptv.png es para fondos claros: la parte blanca ("rp") pasa a
+ * tinta oscura para que no desaparezca en el papel. logo-rptv-oscuro.png
+ * conserva los colores originales, para fondos oscuros.
  */
-export const LOGO_RPTV = ''
+export const LOGO_RPTV = '/rptv/logo-rptv.png'
 
 export const MARCA = { corto: 'RPTV', nombre: 'Rafael Poveda Televisión' }
 

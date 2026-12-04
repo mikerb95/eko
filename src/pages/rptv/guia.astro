@@ -36,14 +36,14 @@ const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
           <p class="kicker">Guía rápida · Capacitación en IA</p>
           <h1>Claude a trabajar<br /><span>Gestión administrativa</span></h1>
         </div>
-        <MarcaRPTV alto="0.42in" />
+        <MarcaRPTV alto="1.05in" />
       </header>
 
       <section>
         <h2>Qué modelo usar</h2>
         <div class="modelos">
           {MODELOS.map((m, i) => (
-            <div class="caja" style={`--c: ${['#1F2A44', '#C8102E', '#8A8D91'][i]}`}>
+            <div class="caja" style={`--c: ${['#1A1A1A', '#FBB040', '#58595B'][i]}`}>
               <b>{m.nombre} <span>{m.apodo}</span></b>
               <p>{m.para}</p>
             </div>
@@ -99,7 +99,7 @@ const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
   .barra { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; padding: 14px; background: rgba(233, 231, 228, .92); }
   .barra button { border: 0; cursor: pointer; font: 600 14px/1.2 var(--font-sans); padding: 10px 18px; border-radius: 999px; background: #111; color: #fff; }
 
-  .hoja { --acento: #C8102E; --gris: #5E6166; --fondo: #F4F3F1; width: 8.5in; height: 11in; margin: 0 auto 28px; background: #fff; box-sizing: border-box; padding: 0.5in 0.6in 0.4in; display: flex; flex-direction: column; gap: 0.15in; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .08); }
+  .hoja { --acento: #A35F00; --gris: #5E6166; --fondo: #F4F3F1; width: 8.5in; height: 11in; margin: 0 auto 28px; background: #fff; box-sizing: border-box; padding: 0.5in 0.6in 0.4in; display: flex; flex-direction: column; gap: 0.15in; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .08); }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.3in; }
   .kicker { font: 500 8pt/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--acento); margin: 0 0 0.06in; }
   h1 { font: 700 22pt/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; }
@@ -128,7 +128,7 @@ const sinEsquema = (u: string) => u.replace(/^https?:\/\//, '')
   .lista li { font-size: 8.8pt; line-height: 1.32; }
   .lista li b { font-weight: 600; }
   .puntos li { display: grid; grid-template-columns: 0.12in 1fr; }
-  .puntos li::before { content: ''; width: 0.05in; height: 0.05in; border-radius: 50%; background: var(--acento); margin-top: 0.05in; }
+  .puntos li::before { content: ''; width: 0.05in; height: 0.05in; border-radius: 50%; background: #FBB040; margin-top: 0.05in; }
   .aviso { margin: 0.1in 0 0; padding: 0.07in 0.1in; border-radius: 0.07in; background: #FFF7E6; color: #6B4A00; font-size: 8.2pt; line-height: 1.35; }
 
   .cierre { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.16in; }
