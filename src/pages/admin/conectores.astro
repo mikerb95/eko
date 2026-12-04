@@ -23,6 +23,9 @@ try {
   errorCarga = 'No se pudo cargar el estado de los conectores.'
 }
 const reglas = { diasPrueba: DIAS_VIGENCIA_PRUEBA, diasVerificacion: DIAS_VIGENCIA_VERIFICACION, escrituras: ESCRITURAS, estados: ESTADOS_REGISTRO }
+// Pendientes del desarrollo de Finanzas (sesión propuesta-ia-finanzas).
+import { estadoPendientes } from '../../lib/conectores/pendientesFinanzasDatos'
+const pendFin = await estadoPendientes(role).catch((e) => { console.error('[admin/conectores] pendientes de Finanzas', e?.stack || e); return null })
 ---
 
 <AdminLayout titulo="Conectores · EKOSOLV" activo="conectores" css={['/admin/automatizaciones.css', '/admin/conectores.css']}>
@@ -83,6 +86,18 @@ const reglas = { diasPrueba: DIAS_VIGENCIA_PRUEBA, diasVerificacion: DIAS_VIGENC
       </section>
 
       <!-- SECCION FINANZAS: pendientes (sesión propuesta-ia-finanzas) -->
+      {pendFin && (
+        <section class="au-grupo" aria-labelledby="cf-h">
+          <link rel="stylesheet" href="/admin/conectores-finanzas.css" />
+          <header class="au-grupo-head">
+            <h3 id="cf-h">Pendientes para terminar Finanzas</h3>
+            <p>Documentos, accesos, variables, decisiones y pruebas reales que necesita el desarrollo de la automatización de Finanzas. Abra cada uno para marcarlo y dejar una nota; las variables en verde ya existen en este ambiente.</p>
+          </header>
+          <div id="cf-pendientes"></div>
+          <script is:inline define:vars={{ pendFin }}>window.__PEND_FIN__ = pendFin</script>
+          <script src="/admin/conectores-finanzas.js" type="module"></script>
+        </section>
+      )}
 
     </>
   )}
