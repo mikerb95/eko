@@ -98,6 +98,7 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
     {css.map((h) => <link rel="stylesheet" href={h} />)}
     <link rel="stylesheet" href="/admin/crm.css" />
     {veFinanzas && <link rel="stylesheet" href="/admin/notificaciones.css" />}
+    {veFinanzas && <link rel="stylesheet" href="/admin/alerta-caja.css" />}
     {datosGuia && <link rel="stylesheet" href="/admin/guia.css" />}
   </head>
   <body class="crm">
@@ -152,6 +153,8 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
             <a href="/" class="btn-ghost btn-sm" target="_blank">Ver sitio<Fragment set:html={ico('externo', 'ext')} /></a>
           </div>
         </header>
+        {/* Alerta de falta de caja: franja fija mientras el flujo proyectado no alcance (public/admin/alerta-caja.js). */}
+        {veFinanzas && <div class="alerta-caja" id="alerta-caja" role="status" aria-live="polite" hidden></div>}
         <slot name="avisos" />
         <main class="admin-main crm-main">
           <slot />
@@ -162,6 +165,7 @@ const enlace = (i: Item) => i.href ?? (i.id === 'inicio' ? '/admin' : `/admin?ta
     <slot name="fuera" />
 
     {veFinanzas && <script src="/admin/notificaciones.js" type="module"></script>}
+    {veFinanzas && <script src="/admin/alerta-caja.js" type="module"></script>}
     {datosGuia && <script is:inline define:vars={{ datosGuia }}>window.__GUIAS__ = datosGuia</script>}
     {datosGuia && <script src="/admin/guia.js" type="module"></script>}
 
