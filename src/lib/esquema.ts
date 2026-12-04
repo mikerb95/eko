@@ -1474,6 +1474,9 @@ export const COLUMNAS: readonly (readonly [tabla: string, columna: string])[] = 
   // Pasos de ingreso y de retiro ya hechos: JSON { idDelPaso: 'AAAA-MM-DD' }.
   ['th_empleados', 'pasos_ingreso'],
   ['th_empleados', 'pasos_retiro'],
+  // Alerta de falta de caja (alertaCaja.ts): cuándo se le paga al proveedor lo
+  // de la orden. Vacío = fecha de la orden más el plazo de pago configurado.
+  ['fin_ordenes_compra', 'fecha_pago'],
 ]
 
 /** Tablas que deben existir al terminar. Sirve para verificar tras migrar. */

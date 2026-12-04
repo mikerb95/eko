@@ -221,16 +221,22 @@ export interface Externos {
   por: string
   cxc: { fecha: string; valor: number; concepto: string; numero: string }[]
   cxp: { fecha: string; valor: number; concepto: string; numero: string }[]
+  /**
+   * Órdenes de compra abiertas de Books (todavía sin factura). `fecha` es la
+   * de la orden, `entrega` la de entrega y `plazo` los días de pago del
+   * proveedor, si Books los trae. La fecha de pago la pone alertaCaja.fechaPago.
+   */
+  oc?: { numero: string; proveedor: string; fecha: string; entrega: string; plazo: number | null; valor: number }[]
   fuenteCxc: string
   fuenteCxp: string
   truncado: boolean
   errores: string[]
 }
-const SIN_EXTERNOS: Externos = { at: '', por: '', cxc: [], cxp: [], fuenteCxc: '', fuenteCxp: '', truncado: false, errores: [] }
+const SIN_EXTERNOS: Externos = { at: '', por: '', cxc: [], cxp: [], oc: [], fuenteCxc: '', fuenteCxp: '', truncado: false, errores: [] }
 export const leerExternos = () => leerConfigJson<Externos>('flujoExternos', SIN_EXTERNOS)
 
 export async function traerExternos(por: string): Promise<Externos> {
-  const e: Externos = { ...SIN_EXTERNOS, at: ahora(), por, cxc: [], cxp: [], errores: [] }
+  const e: Externos = { ...SIN_EXTERNOS, at: ahora(), por, cxc: [], cxp: [], oc: [], errores: [] }
   if (booksConfigured()) {
     try {
       const inv = await todasBooks('invoices?filter_by=Status.Unpaid', 'invoices')
@@ -244,6 +250,24 @@ export async function traerExternos(por: string): Promise<Externos> {
         .map((x) => ({ fecha: String(x.due_date || x.date || '').slice(0, 10), valor: Math.round(Number(x.balance)), concepto: `Factura ${x.bill_number} de ${x.vendor_name}`, numero: String(x.bill_number || '') }))
       e.fuenteCxp = 'Books'
       e.truncado ||= inv.truncado || bills.truncado
+      // Órdenes de compra abiertas (sin factura todavía): son pagos que vienen.
+      // Si el permiso de Books no las deja leer, el resto del flujo sigue.
+      try {
+        const oc = await todasBooks('purchaseorders?filter_by=Status.Open', 'purchaseorders')
+        e.oc = oc.filas
+          .filter((x) => Number(x?.total) > 0 && String(x?.status || 'open') === 'open')
+          .map((x) => ({
+            numero: String(x.purchaseorder_number || ''),
+            proveedor: String(x.vendor_name || '').trim(),
+            fecha: String(x.date || '').slice(0, 10),
+            entrega: String(x.delivery_date || '').slice(0, 10),
+            plazo: Number.isInteger(Number(x.payment_terms)) && x.payment_terms !== '' && x.payment_terms != null ? Number(x.payment_terms) : null,
+            valor: Math.round(Number(x.total)),
+          }))
+        e.truncado ||= oc.truncado
+      } catch (x: any) {
+        e.errores.push(`Books (órdenes de compra): ${x?.message || 'no respondió'}`)
+      }
     } catch (x: any) {
       e.errores.push(`Books: ${x?.message || 'no respondió'}`)
     }

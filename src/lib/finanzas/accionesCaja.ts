@@ -22,6 +22,9 @@ import * as K from './datosCaja.ts'
 import * as C from './datosControl.ts'
 import * as P from './datosProveedores.ts'
 import { acumulado, provisionMes, proximosPagos } from './provisiones.ts'
+import { diaADia, fechaPago, huecos, limpiarConfigAlerta, saldoViejo, type Hueco } from './alertaCaja.ts'
+import { normOrden, radicado } from './cuentasCobro.ts'
+import * as AC from './datosAlertaCaja.ts'
 
 const PREPARAN = ['finanzas', 'admin']
 const exigir = (s: Sesion, roles: string[], que: string) => {
@@ -154,8 +157,12 @@ async function estadoConciliacion(hoy: string) {
   }
 }
 
-async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof estadoConciliacion>>['movimientos']) {
-  const [param, externos, saldos, obligaciones, pagosProv, provs, empleados, parametrosNomina] = await Promise.all([
+/**
+ * Todo lo que va a entrar y salir de hoy al final del horizonte: lo usan la
+ * vista del flujo de caja y la alerta de falta de caja (accionesAlertaCaja.ts).
+ */
+export async function itemsDelFlujo(hoy: string) {
+  const [param, externos, saldos, obligaciones, pagosProv, provs, empleados, parametrosNomina, cfgAlerta, portal] = await Promise.all([
     K.leerParametrosFlujo(),
     K.leerExternos(),
     C.listarSaldos(1),
@@ -164,6 +171,8 @@ async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof esta
     P.listarProveedores(),
     empleadosNomina(hoy),
     C.leerParametrosNomina(),
+    AC.leerConfigAlerta(),
+    AC.pendientesPortal(),
   ])
   const ss = semanas(hoy, param.semanas)
   const hasta = ss[ss.length - 1]!.fin
@@ -174,6 +183,34 @@ async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof esta
     const pr = provs.find((x) => x.id === p.proveedor_id)
     enPanel.add(plano(p.factura))
     items.push({ fecha: hoy, concepto: `Pago a ${pr?.nombre || 'proveedor'} (factura ${p.factura})${p.estado === 'por_aprobar' ? ', por aprobar' : ''}`, valor: Math.round(p.valor), sentido: 'salida', categoria: 'proveedores', origen: 'Panel', estimado: false })
+  }
+  // Cuentas de cobro del portal sin pagar. Si está atada a una orden con fecha
+  // de pago, se paga ese día; si no, en la fecha de la cuenta más el plazo.
+  const ordenPorId = new Map(portal.ordenes.map((o) => [o.id, o]))
+  const ccPorOrdenBooks = new Map<string, number>()
+  for (const c of portal.cuentas) {
+    if (!(c.valor > 0)) continue
+    enPanel.add(plano(c.numero))
+    const o = c.orden_id ? ordenPorId.get(c.orden_id) : undefined
+    if (!c.orden_id && c.orden_numero) ccPorOrdenBooks.set(normOrden(c.orden_numero), (ccPorOrdenBooks.get(normOrden(c.orden_numero)) ?? 0) + c.valor)
+    const estado = { recibida: 'por revisar', por_aprobar: 'en Gerencia', aprobada: 'aprobada', devuelta: 'devuelta por Gerencia' }[c.estado] ?? c.estado
+    items.push({ fecha: fechaPago(o?.fecha_pago ?? '', c.fecha, cfgAlerta.plazoPago, hoy), concepto: `Cuenta de cobro ${radicado(c.id, c.created_at)} de ${c.nombre}${c.numero ? ` (n.º ${c.numero})` : ''}, ${estado}`, valor: Math.round(c.valor), sentido: 'salida', categoria: 'proveedores', origen: 'Cuentas de cobro', estimado: false })
+  }
+  // Órdenes de compra abiertas: lo que falta por cobrar de cada una.
+  const ordenesPanel = new Set<string>()
+  for (const o of portal.ordenes) {
+    ordenesPanel.add(normOrden(o.numero))
+    const pendiente = Math.round(o.valor - o.consumido)
+    if (pendiente <= 0) continue
+    items.push({ fecha: fechaPago(o.fecha_pago, o.fecha, cfgAlerta.plazoPago, hoy), concepto: `Orden de compra ${o.numero} de ${o.proveedor}${o.consumido ? ` (saldo por cobrar)` : ''}`, valor: pendiente, sentido: 'salida', categoria: 'proveedores', origen: 'Órdenes de compra', estimado: false })
+  }
+  for (const o of externos.oc ?? []) {
+    const n = normOrden(o.numero)
+    if (ordenesPanel.has(n)) continue
+    const pendiente = Math.round(o.valor - (ccPorOrdenBooks.get(n) ?? 0))
+    if (pendiente <= 0) continue
+    const escrita = o.entrega && o.plazo !== null ? K.sumarDias(o.entrega, o.plazo) : ''
+    items.push({ fecha: fechaPago(escrita, o.entrega || o.fecha, cfgAlerta.plazoPago, hoy), concepto: `Orden de compra ${o.numero} de ${o.proveedor}`, valor: pendiente, sentido: 'salida', categoria: 'proveedores', origen: 'Books (orden de compra)', estimado: false })
   }
   for (const c of externos.cxp) {
     if (enPanel.has(plano(c.numero))) continue
@@ -192,8 +229,21 @@ async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof esta
   items.push(...itemsNomina(tot, param, ss[0]!.inicio, hasta))
   const acums = empleados.map((e) => acumulado(e, parametrosNomina, hoy)).filter((a) => a.aplica)
   for (const x of proximosPagos(acums, hoy, param.semanas * 7 + 7)) if (x.fecha <= hasta) items.push({ fecha: x.fecha, concepto: x.concepto, valor: Math.round(x.valor), sentido: 'salida', categoria: 'prestaciones', origen: 'Talento Humano (estimado)', estimado: true })
+  return { param, externos, saldo: saldos[0] ?? null, items, hasta, sinValor, nomina: tot, cfgAlerta, portal: { cuentas: portal.cuentas.length, ordenes: portal.ordenes.length, ocBooks: externos.oc?.length ?? 0 } }
+}
 
-  const saldo = saldos[0] ?? null
+/** Huecos de las dos líneas con los ítems del flujo. Sin saldo registrado no hay cálculo. */
+export function calcularAlerta(f: Awaited<ReturnType<typeof itemsDelFlujo>>, hoy: string) {
+  const colchon = f.cfgAlerta.colchon
+  if (!f.saldo) return { colchon, plazoPago: f.cfgAlerta.plazoPago, saldo: null, saldoViejo: false, huecos: [] as Hueco[], hasta: f.hasta }
+  const dias = diaADia(f.items, f.saldo.valor, hoy, f.hasta)
+  return { colchon, plazoPago: f.cfgAlerta.plazoPago, saldo: { valor: f.saldo.valor, fecha: f.saldo.fecha }, saldoViejo: saldoViejo(f.saldo.fecha, hoy), huecos: huecos(dias, f.items, f.saldo.valor, colchon, hoy), hasta: f.hasta }
+}
+
+async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof estadoConciliacion>>['movimientos']) {
+  const f = await itemsDelFlujo(hoy)
+  const { param, externos, items, sinValor, nomina: tot } = f
+  const saldo = f.saldo
   const proy = proyectar(items, saldo?.valor ?? null, hoy, param.semanas)
   if (items.length) await K.tomarFoto(proy[0]!.inicio, proy[0]!.entradas, proy[0]!.salidas, proy[0]!.porCategoria, proy[0]!.items)
 
@@ -210,6 +260,8 @@ async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof esta
     sinValor,
     externos: { at: externos.at, fuenteCxc: externos.fuenteCxc, fuenteCxp: externos.fuenteCxp, cxc: externos.cxc.length, cxp: externos.cxp.length, truncado: externos.truncado, errores: externos.errores },
     nomina: tot,
+    alerta: calcularAlerta(f, hoy),
+    portal: f.portal,
     comparacion: comparar(fotos, realPorSemana(movsFlujo, pasadas)),
     reportes: meses.map((m) => reporteMes(movsFlujo, m)),
     categorias: CATEGORIAS,
@@ -219,7 +271,7 @@ async function estadoFlujo(hoy: string, movsConc: Awaited<ReturnType<typeof esta
 export async function estadoCaja(s: Sesion, hoy = hoyEnBogota()) {
   const conciliacion = await estadoConciliacion(hoy)
   const flujo = await estadoFlujo(hoy, conciliacion.movimientos)
-  return { conciliacion, flujo, puede: { preparar: PREPARAN.includes(s.rol) } }
+  return { conciliacion, flujo, puede: { preparar: PREPARAN.includes(s.rol), colchon: ['gerencia', 'admin'].includes(s.rol) } }
 }
 
 // ------------------------------------------------------------------ acciones
@@ -308,6 +360,20 @@ export const ACCIONES_CAJA: Record<string, Accion> = {
     const e = await K.traerExternos(s.usuario)
     await ev(s, 'flujo_actualizado', `Flujo de caja: ${e.cxc.length} facturas por cobrar (${e.fuenteCxc || 'sin fuente'}) y ${e.cxp.length} por pagar (${e.fuenteCxp || 'sin fuente'})`)
     return { cxc: e.cxc.length, cxp: e.cxp.length, errores: e.errores }
+  },
+
+  /** Colchón mínimo y plazo de pago de la alerta de falta de caja. Solo Gerencia y el admin técnico. */
+  async alerta_caja_config(s, b) {
+    exigir(s, ['gerencia', 'admin'], 'cambiar el colchón de la alerta de caja')
+    let c: ReturnType<typeof limpiarConfigAlerta>
+    try {
+      c = limpiarConfigAlerta(b, await AC.leerConfigAlerta())
+    } catch (e: any) {
+      throw new UserError(e.message)
+    }
+    await AC.guardarConfigAlerta(c)
+    await ev(s, 'alerta_caja_config', `Alerta de caja: colchón mínimo ${pesos(c.colchon)}, plazo de pago ${c.plazoPago} días`)
+    return null
   },
 
   async flujo_parametros(s, b) {
