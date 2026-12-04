@@ -269,3 +269,5 @@
 .fin-tr-despues dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 #tr-drawer [data-si][hidden], #tr-revisar[hidden] { display: none; }
 @media (max-width: 640px) { .fin-tr-tarjeta { grid-template-columns: 1fr; } }
+#tr-err:empty { display: none; }
+.fin-tr-antes { align-self: start; }

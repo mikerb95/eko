@@ -9,7 +9,7 @@
 export const prerender = false
 import AdminLayout from '../../layouts/AdminLayout.astro'
 import { cargarEstado, type EstadoConectores } from '../../lib/conectores/datos'
-import { DIAS_VIGENCIA_PRUEBA, DIAS_VIGENCIA_VERIFICACION, ESCRITURAS, ESTADOS_REGISTRO } from '../../lib/conectores/catalogo'
+import { DIAS_VIGENCIA_PRUEBA, DIAS_VIGENCIA_VERIFICACION } from '../../lib/conectores/catalogo'
 
 const role = String(Astro.locals.role || '')
 if (!['admin', 'gerencia'].includes(role)) return Astro.redirect('/admin')
@@ -22,7 +22,6 @@ try {
   console.error('[admin/conectores] carga', e?.stack || e)
   errorCarga = 'No se pudo cargar el estado de los conectores.'
 }
-const reglas = { diasPrueba: DIAS_VIGENCIA_PRUEBA, diasVerificacion: DIAS_VIGENCIA_VERIFICACION, escrituras: ESCRITURAS, estados: ESTADOS_REGISTRO }
 // Pendientes del desarrollo de Finanzas (sesión propuesta-ia-finanzas).
 import { estadoPendientes } from '../../lib/conectores/pendientesFinanzasDatos'
 const pendFin = await estadoPendientes(role).catch((e) => { console.error('[admin/conectores] pendientes de Finanzas', e?.stack || e); return null })
@@ -167,8 +166,8 @@ const pendFin = await estadoPendientes(role).catch((e) => { console.error('[admi
             </form>
           </div>
         </div>
-        <script is:inline define:vars={{ estado, reglas }}>
-          window.__CONECTORES__ = { estado, reglas }
+        <script is:inline define:vars={{ estado }}>
+          window.__CONECTORES__ = { estado }
         </script>
         <script src="/admin/conectores.js" type="module"></script>
       </>

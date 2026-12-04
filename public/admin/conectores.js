@@ -4,7 +4,6 @@
 import { $, $$, esc, fmtRel } from './comun.js'
 
 const API = '/api/admin/conectores'
-const { reglas } = window.__CONECTORES__
 let E = window.__CONECTORES__.estado
 
 const COLOR_TXT = { verde: 'Listo', amarillo: 'Por revisar', rojo: 'No opera', gris: 'Retirado' }
