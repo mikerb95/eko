@@ -274,6 +274,9 @@ export interface Alerta {
  * Lo que hay que mirar de una factura recibida antes de causarla o pagarla.
  * `otras` son las ya cargadas (para detectar el mismo número con otro CUFE).
  */
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const fechaCorta = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CORTOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
+
 export function revisarRecibida(
   f: Pick<FacturaLeida, 'tipo' | 'cufe' | 'numero' | 'emisor' | 'receptor' | 'vence' | 'validadaDian' | 'total' | 'referencia'>,
   ctx: { nitEmpresa: string; hoy: string; otras: readonly { id: number; clave: string; emisor_nit: string; numero: string }[] },
@@ -287,7 +290,7 @@ export function revisarRecibida(
   if (f.validadaDian === false) alertas.push({ id: 'dian', nivel: 'mal', texto: 'La respuesta de la DIAN que trae el XML no es de validación. Confirme en el portal de la DIAN que la factura es válida.' })
   if (f.tipo === 'nota_credito') alertas.push({ id: 'nota', nivel: 'info', texto: `Nota crédito${f.referencia ? ` sobre la factura ${f.referencia}` : ''}: descuenta del valor por pagar.` })
   if (f.tipo === 'documento_soporte') alertas.push({ id: 'soporte', nivel: 'info', texto: 'Documento soporte de adquisición a un no obligado a facturar.' })
-  if (f.vence && f.vence < ctx.hoy) alertas.push({ id: 'vencida', nivel: 'aviso', texto: `Venció el ${f.vence}.` })
+  if (f.vence && f.vence < ctx.hoy) alertas.push({ id: 'vencida', nivel: 'aviso', texto: `Venció el ${fechaCorta(f.vence)}.` })
   if (!(f.total > 0) && f.tipo === 'factura') alertas.push({ id: 'total', nivel: 'aviso', texto: 'La factura no trae un total por pagar mayor que cero.' })
   return { alertas, repetidaDe: mismoNumero?.id ?? null, yaCargada: ya?.id ?? null }
 }

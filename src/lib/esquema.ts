@@ -1109,6 +1109,47 @@ export const TABLAS: readonly string[] = [
     por TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
   )`,
+
+  // Books contra Siigo (booksSiigo.ts): cada consulta guarda su resultado
+  // completo para no volver a pedir a Books y Siigo cada vez que se abre el panel.
+  `CREATE TABLE IF NOT EXISTS fin_bs_consultas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    desde TEXT NOT NULL,
+    hasta TEXT NOT NULL,
+    resultado TEXT NOT NULL,
+    truncado INTEGER NOT NULL DEFAULT 0,
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  // Diferencias y novedades que ya se le avisaron a la contadora: no se repiten.
+  `CREATE TABLE IF NOT EXISTS fin_bs_avisados (
+    clave TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL
+  )`,
+  // Soportes en WorkDrive (soportesWorkDrive.ts): el enlace del soporte de
+  // cada orden de Books y de cada pago a proveedor. El panel no guarda el archivo.
+  `CREATE TABLE IF NOT EXISTS fin_wd_soportes (
+    origen TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    numero TEXT NOT NULL DEFAULT '',
+    tercero TEXT NOT NULL DEFAULT '',
+    fecha TEXT NOT NULL DEFAULT '',
+    total INTEGER NOT NULL DEFAULT 0,
+    banco TEXT NOT NULL DEFAULT '',
+    enlace TEXT NOT NULL DEFAULT '',
+    por TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (origen, ref)
+  )`,
+  `CREATE INDEX IF NOT EXISTS fin_wd_soportes_fecha ON fin_wd_soportes (fecha)`,
+  // Carpetas de WorkDrive ya encontradas o creadas: '2026-11' y '2026-11/bancolombia'.
+  `CREATE TABLE IF NOT EXISTS fin_wd_carpetas (
+    clave TEXT PRIMARY KEY,
+    carpeta_id TEXT NOT NULL,
+    enlace TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
 ]
 
 /**
@@ -1209,6 +1250,8 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'diagnostico_respuestas',
   'expedientes',
   'fin_avisos',
+  'fin_bs_avisados',
+  'fin_bs_consultas',
   'fin_config',
   'fin_cuentas',
   'fin_destinatarios',
@@ -1228,6 +1271,8 @@ export const TABLAS_ESPERADAS: readonly string[] = [
   'fin_reglas_gasto',
   'fin_saldos',
   'fin_soportes',
+  'fin_wd_carpetas',
+  'fin_wd_soportes',
   'normativas',
   'order_events',
   'orders',

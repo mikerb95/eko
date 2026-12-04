@@ -196,3 +196,44 @@
 .fin-pp-cuenta.reemplazada, .fin-pp-cuenta.rechazada, .fin-pp-cuenta.inactiva { opacity: .75; }
 .fin-pp-cuenta > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .fin-pp-hist summary { cursor: pointer; color: var(--ink-2); font-size: 13.5px; margin: 6px 0 10px; }
+
+/* Facturas recibidas, DIAN, gastos bancarios y provisiones (finanzas-control.js) */
+.fin-subir-linea { flex-wrap: wrap; margin-bottom: 6px; }
+.fin-subir-linea label { flex: 1 1 240px; }
+.fin-detalle { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.fin-cargas, .fin-lista-simple, .fin-reglas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fin-cargas li, .fin-reglas li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 11px; border-radius: 9px; background: var(--paper-2); }
+.fin-cargas small, .fin-reglas small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; line-height: 1.4; }
+.fin-reglas li.inactiva { opacity: .6; }
+.fin-lista-simple li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13.5px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.fin-lista-simple li:last-child { border-bottom: 0; }
+.fin-lista-simple li span { color: var(--ink-2); }
+.fin-totales { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 10px; }
+.fin-totales td, .fin-totales th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.fin-totales thead th { color: var(--mute); font-size: 12px; }
+.fin-totales tfoot th { font-weight: 700; border-bottom: 0; }
+.fin-totales .der { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-sel-mini { font-size: 12.5px; padding: 4px 6px; max-width: 190px; }
+.fin-previa details { margin: 8px 0; }
+.fin-previa summary { cursor: pointer; color: var(--ink-2); font-size: 13.5px; margin-bottom: 8px; }
+.fin-previa .grid3 { margin: 8px 0; }
+#gs-mes { min-width: 160px; }
+.crm .fin-subir-linea label input, .crm .fin-subir-linea label select { flex: none; width: 100%; }
+
+/* Books y Siigo (finanzas-books.js) */
+.fin-bs-boton { display: flex; align-items: flex-end; }
+.fin-bs-ult { margin: 12px 0 6px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.fin-bs-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fin-bs-lista li { padding: 9px 11px; border-radius: 9px; background: var(--paper-2); font-size: 13.5px; }
+.fin-bs-lista small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 3px; line-height: 1.4; }
+.fin-bs-correo { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.fin-bs-correo label { flex: 1 1 280px; }
+.fin-bs-correo .form-error { flex-basis: 100%; }
+
+/* Soportes en WorkDrive (finanzas-soportes.js) */
+.fin-wd-form { display: flex; gap: 6px; align-items: center; min-width: 260px; }
+.crm .fin-wd-form input { flex: 1 1 180px; min-width: 0; padding: 6px 8px; font-size: 13px; }
+.fin-wd-ok { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+.fin-wd-quitar { margin-top: 6px; font-size: 12.5px; }
+.fin-wd-carpetas { display: flex; flex-wrap: wrap; gap: 8px; }
+.fin-wd-nota { margin-top: 10px; font-size: 13px; }

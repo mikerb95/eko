@@ -151,6 +151,18 @@ export async function booksFetch(path: string, init: RequestInit = {}): Promise<
   return call(`https://www.zohoapis.${dc()}/books/v3/${path}${sep}organization_id=${encodeURIComponent(org)}`, init)
 }
 
+/**
+ * Llamada a la API de Zoho WorkDrive (`path` relativo a /workdrive/api/v1/).
+ * WorkDrive habla JSON:API, por eso los encabezados propios. Permisos del
+ * self client: WorkDrive.files.READ y WorkDrive.files.CREATE.
+ */
+export async function workdriveFetch(path: string, init: RequestInit = {}): Promise<ZohoResponse> {
+  return call(`https://www.zohoapis.${dc()}/workdrive/api/v1/${path}`, {
+    ...init,
+    headers: { accept: 'application/vnd.api+json', 'content-type': 'application/vnd.api+json', ...(init.headers || {}) },
+  })
+}
+
 // -------------------------------------------------------------------- Leads
 
 /** Escapa los caracteres que rompen la sintaxis de `criteria` en Zoho. */

@@ -31,6 +31,9 @@ const cuentas = {
 const porAprobar = estado ? estado.pagos.filter((p) => p.estado === 'por_aprobar').length : 0
 const pp = estado?.proveedoresPago
 const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').length + pp.proveedores.reduce((n, p) => n + p.porVerificar, 0) : 0
+const recibidasPend = estado ? estado.control.recibidas.filter((r) => r.estado === 'pendiente').length : 0
+const difAbiertas = estado ? estado.control.dian.diferencias.filter((d) => d.estado === 'abierta' || d.estado === 'en_revision').length : 0
+const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i.enlace && i.fecha.slice(0, 7) === estado!.hoy.slice(0, 7)).length : 0
 ---
 
 <AdminLayout titulo="Finanzas · EKOSOLV" activo="finanzas" css={['/admin/cumplimiento.css', '/admin/finanzas.css']} cuentas={cuentas}>
@@ -41,7 +44,7 @@ const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').l
   <div class="panel-head">
     <div>
       <h2>Finanzas<button type="button" class="guia-ayuda" data-guia-ayuda aria-haspopup="dialog" aria-label="Ayuda con esta pantalla"><span aria-hidden="true">?</span><span class="guia-ayuda-tip" aria-hidden="true">Ayuda con esta pantalla</span></button></h2>
-      <p class="panel-sub">Calendario tributario, expedientes y control antes de pagar. El panel prepara, verifica y avisa; la persona paga en el portal y Gerencia aprueba. Es una ayuda: las fechas y cifras que valen son las oficiales de la DIAN, Hacienda y Siigo.</p>
+      <p class="panel-sub">Calendario tributario, control antes de pagar, facturas recibidas, cruce con la DIAN, gastos bancarios y provisiones. El panel prepara, verifica y avisa; la persona paga en el portal y Gerencia aprueba. Es una ayuda: las fechas y cifras que valen son las oficiales de la DIAN, Hacienda y Siigo.</p>
     </div>
     <button class="btn-primary" type="button" id="nueva-obligacion" hidden>+ Nueva obligación</button>
   </div>
@@ -54,6 +57,12 @@ const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').l
     <button class="subtab" data-tab="ppagos">Pagos a proveedores <span class="count" data-cuenta="ppagos">{pendientesProv}</span></button>
     <button class="subtab" data-tab="proveedores">Siigo <span class="count" data-cuenta="proveedores" hidden></span></button>
     <button class="subtab" data-tab="documentos">Documentos</button>
+    <button class="subtab" data-tab="recibidas">Facturas recibidas <span class="count" data-cuenta="recibidas">{recibidasPend}</span></button>
+    <button class="subtab" data-tab="dian">DIAN <span class="count" data-cuenta="dian">{difAbiertas}</span></button>
+    <button class="subtab" data-tab="gastos">Gastos bancarios</button>
+    <button class="subtab" data-tab="provisiones">Provisiones</button>
+    <button class="subtab" data-tab="bookssiigo">Books y Siigo</button>
+    <button class="subtab" data-tab="soportes">Soportes <span class="count" data-cuenta="soportes">{sinSoporte}</span></button>
     <button class="subtab" data-tab="resumenes">Resúmenes</button>
     <button class="subtab" data-tab="ajustes">Ajustes</button>
   </nav>
@@ -160,6 +169,201 @@ const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').l
       <p class="muted fin-nota" id="doc-ia"></p>
     </article>
     <div id="doc-list"></div>
+  </section>
+
+  <!-- FACTURAS RECIBIDAS -->
+  <section id="panel-recibidas" class="panel">
+    <p class="fin-intro">Suba el XML o el ZIP que llega con cada factura electrónica. El panel lee los datos sin IA, avisa si la factura está repetida, si no es para Ekosolv o si la DIAN no la validó, y la deja pendiente hasta que Finanzas la registre en Books y en Siigo. Muy pronto se leerán solas del buzón de Zoho Mail.</p>
+    <article class="dash-card" id="rc-subir-card">
+      <header class="dash-head"><div><h3>Cargar facturas</h3><p>XML o ZIP de la factura electrónica, hasta 4 MB. Un ZIP puede traer varias.</p></div></header>
+      <form id="rc-form" class="fin-inline fin-subir-linea">
+        <label>Archivo<input type="file" name="archivo" accept=".xml,.zip,application/xml,text/xml,application/zip" required /></label>
+        <button type="submit" class="btn-primary">Cargar</button>
+      </form>
+      <p class="form-error" id="rc-err"></p>
+      <div id="rc-resultado"></div>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Facturas recibidas</h3><p>Primero lo pendiente, por fecha de vencimiento.</p></div></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="rc-q" placeholder="Buscar por proveedor, NIT o número" aria-label="Buscar facturas recibidas" /></label>
+        <div class="chips" id="rc-chips"></div>
+      </div>
+      <div id="rc-list"></div>
+    </article>
+  </section>
+
+  <!-- DIAN -->
+  <section id="panel-dian" class="panel">
+    <p class="fin-intro">Cada mes, descargue del portal de facturación de la DIAN el listado de documentos emitidos y recibidos y súbalo aquí. El panel lo cruza con las ventas, notas crédito y compras de Siigo, y cada diferencia queda en la bitácora con su responsable y cómo se resolvió. El panel nunca entra a la DIAN.</p>
+    <div id="dn-avisos"></div>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Subir el listado de la DIAN</h3><p>Excel (.xlsx) o CSV tal como lo descarga el portal, con emitidos y recibidos.</p></div></header>
+        <form id="dn-form" class="fin-inline fin-subir-linea">
+          <label>Archivo<input type="file" name="archivo" accept=".xlsx,.csv,.txt" required /></label>
+          <button type="submit" class="btn-primary">Subir y cruzar</button>
+        </form>
+        <p class="form-error" id="dn-err"></p>
+        <div id="dn-resultado"></div>
+        <div id="dn-cargas"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Antes de presentar</h3><p>Obligaciones de los próximos 30 días y diferencias abiertas por mes.</p></div></header>
+        <div id="dn-antes"></div>
+      </article>
+    </div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Bitácora de diferencias</h3><p>Lo que no cuadra entre la DIAN y Siigo. Nada se cierra sin escribir cómo se resolvió.</p></div>
+        <button type="button" class="btn-ghost btn-sm" id="dn-nueva" hidden>+ Diferencia</button></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="df-q" placeholder="Buscar por documento, tercero o detalle" aria-label="Buscar diferencias" /></label>
+        <div class="chips" id="df-chips"></div>
+      </div>
+      <div id="df-list"></div>
+    </article>
+  </section>
+
+  <!-- GASTOS BANCARIOS -->
+  <section id="panel-gastos" class="panel">
+    <p class="fin-intro">Suba el extracto de cada banco. El panel separa el 4x1000, las comisiones, el IVA de las comisiones, la cuota de manejo y el costo de cada transacción con reglas que se pueden ajustar, y deja el total del mes para el cierre y el acumulado del año.</p>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Cargar un extracto</h3><p>Excel o CSV del portal empresarial. Primero se revisa qué se leyó; nada se guarda hasta que lo confirme.</p></div></header>
+        <form id="gx-form" class="fin-form">
+          <div class="grid3">
+            <label>Banco<select name="banco" required></select></label>
+            <label>Últimos 4 dígitos de la cuenta<input name="cuenta" inputmode="numeric" maxlength="4" required /></label>
+            <label>Archivo<input type="file" name="archivo" accept=".xlsx,.csv,.txt" required /></label>
+          </div>
+          <button type="submit" class="btn-primary">Revisar el extracto</button>
+        </form>
+        <p class="form-error" id="gx-err"></p>
+        <div id="gx-previa"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Gastos del mes</h3><p>Por tipo, del mes elegido y acumulado del año.</p></div>
+          <div class="fin-inline"><input type="month" id="gs-mes" class="fin-mes" aria-label="Mes" /><select id="gs-banco" aria-label="Banco"></select></div></header>
+        <div id="gs-totales"></div>
+      </article>
+    </div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Gastos bancarios</h3><p>Del mes elegido. Puede cambiar el tipo de uno: las reglas ya no lo tocan.</p></div></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="gs-q" placeholder="Buscar en la descripción" aria-label="Buscar gastos" /></label>
+        <div class="chips" id="gs-chips"></div>
+      </div>
+      <div id="gs-list"></div>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Salidas sin clasificar</h3><p>Últimos 120 días. Si alguna es un gasto bancario, clasifíquela o cree una regla.</p></div></header>
+      <div id="gs-sin"></div>
+    </article>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Reglas</h3><p>Gana la primera que aplique, en orden. Cambiar una regla reclasifica todo lo que no se clasificó a mano.</p></div>
+          <button type="button" class="btn-ghost btn-sm" id="gr-nueva" hidden>+ Regla</button></header>
+        <div id="gr-list"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Extractos cargados</h3><p>Un movimiento que ya estaba no se carga dos veces.</p></div></header>
+        <div id="gx-list"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- PROVISIONES -->
+  <section id="panel-provisiones" class="panel">
+    <p class="fin-intro">Provisiones de prima, cesantías, intereses y vacaciones con los salarios de Talento Humano, y lo que la empresa debe aportar a seguridad social. Se comparan con el saldo en bancos y con los pagos ya comprometidos. Es una previsión para la caja: la nómina se sigue liquidando en Siigo Nómina.</p>
+    <div id="pv2-avisos"></div>
+    <div class="kpi-grid" id="pv2-kpis"></div>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>¿Alcanza la caja?</h3><p>Saldo en bancos contra lo causado con los trabajadores y lo ya comprometido.</p></div></header>
+        <div id="pv2-caja"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Próximos pagos legales</h3><p>Prima, intereses y cesantías de los próximos 75 días, con el valor causado a hoy.</p></div></header>
+        <div id="pv2-proximos"></div>
+      </article>
+    </div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3 id="pv2-mes-titulo">Provisión del mes</h3><p id="pv2-mes-sub"></p></div></header>
+      <div id="pv2-detalle"></div>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Parámetros de nómina</h3><p>Salario mínimo, auxilio de transporte y aportes. Confírmelos con la contadora cada año.</p></div></header>
+      <form id="pv2-param" class="fin-form"></form>
+    </article>
+  </section>
+
+  <!-- BOOKS Y SIIGO -->
+  <section id="panel-bookssiigo" class="panel">
+    <p class="fin-intro">El documento nace en Zoho Books y después se registra en Siigo. Aquí se ve lo que todavía no está en Siigo, lo que está en los dos pero no cuadra y lo que se registró en Siigo distinto a como se registra siempre ese proveedor. Solo lee: no cambia nada en Books ni en Siigo.</p>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Cruzar un periodo</h3><p>Se consulta con este botón, nunca al abrir el panel. Máximo seis meses de una vez.</p></div></header>
+      <form id="bs-form" class="fin-form">
+        <div class="grid3">
+          <label>Desde<input type="date" name="desde" required /></label>
+          <label>Hasta<input type="date" name="hasta" required /></label>
+          <div class="fin-bs-boton"><button type="submit" class="btn-primary">Cruzar Books y Siigo</button></div>
+        </div>
+        <p class="form-error" id="bs-err"></p>
+      </form>
+      <div id="bs-ult"></div>
+    </article>
+    <div class="kpi-grid" id="bs-kpis"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Diferencias</h3><p>Primero lo que falta registrar en Siigo, con los días que lleva.</p></div></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="bs-q" placeholder="Buscar por documento, tercero o NIT" aria-label="Buscar diferencias" /></label>
+        <div class="chips" id="bs-chips"></div>
+      </div>
+      <div id="bs-list"></div>
+    </article>
+    <div class="dash-grid">
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Registradas distinto a lo de siempre</h3><p>Compras del periodo con otra cuenta, otras retenciones u otro centro de costo que las anteriores del mismo proveedor.</p></div></header>
+        <div id="bs-novedades"></div>
+      </article>
+      <article class="dash-card">
+        <header class="dash-head"><div><h3>Totales por tercero</h3><p>Solo los terceros cuyo total en el periodo no es igual en Books y en Siigo.</p></div></header>
+        <div id="bs-terceros"></div>
+      </article>
+    </div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Avisos a la contadora</h3><p id="bs-correo-estado"></p></div></header>
+      <form id="bs-correo" class="fin-form fin-bs-correo">
+        <label>Correo de la contadora<input type="email" name="correo" placeholder="contadora@ejemplo.com" /></label>
+        <button type="submit" class="btn-ghost">Guardar</button>
+        <p class="form-error" id="bs-correo-err"></p>
+      </form>
+    </article>
+  </section>
+
+  <!-- SOPORTES EN WORKDRIVE -->
+  <section id="panel-soportes" class="panel">
+    <p class="fin-intro">Cada orden de compra o de venta de Books y cada pago a proveedor se soporta con el documento del banco guardado en Zoho WorkDrive. Aquí queda el enlace de cada soporte y lo que falta antes del cierre. El panel no guarda los archivos: estos siguen en WorkDrive.</p>
+    <div id="wd-avisos"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3 id="wd-titulo">Soportes del mes</h3><p>Traiga las órdenes de Books del mes; los pagos a proveedores del panel aparecen solos.</p></div>
+        <div class="fin-inline"><input type="month" id="wd-mes" class="fin-mes" aria-label="Mes" /><button type="button" class="btn-primary" id="wd-traer" hidden>Traer órdenes de Books</button></div></header>
+      <p class="form-error" id="wd-err"></p>
+    </article>
+    <div class="kpi-grid" id="wd-kpis"></div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Carpetas del mes en WorkDrive</h3><p>Una por banco dentro de la carpeta del mes. Si no existe, el panel la crea.</p></div></header>
+      <div id="wd-carpetas"></div>
+      <p class="form-error" id="wd-err-carpeta"></p>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Documentos del mes</h3><p>Pegue el enlace de WorkDrive del soporte (en WorkDrive: clic derecho, «Copiar enlace»).</p></div></header>
+      <div class="toolbar">
+        <label class="buscar"><Fragment set:html={ico('buscar')} /><input type="search" id="wd-q" placeholder="Buscar por número, tercero o banco" aria-label="Buscar soportes" /></label>
+        <div class="chips" id="wd-chips"></div>
+      </div>
+      <div id="wd-list"></div>
+    </article>
   </section>
 
   <!-- RESÚMENES -->
@@ -303,10 +507,46 @@ const pendientesProv = pp ? pp.pagos.filter((p) => p.estado === 'por_aprobar').l
       </div>
     </div>
 
+    <!-- FACTURA RECIBIDA -->
+    <div class="drawer" id="rc-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Factura recibida</p><h3 id="rc-titulo">Factura</h3><p class="fin-sub" id="rc-sub"></p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <div class="drawer-body" id="rc-cuerpo"></div>
+      </div>
+    </div>
+
+    <!-- DIFERENCIA -->
+    <div class="drawer" id="df-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel drawer-ancho">
+        <div class="drawer-head">
+          <div><p class="drawer-kicker">Bitácora DIAN</p><h3 id="df-titulo">Diferencia</h3><p class="fin-sub" id="df-sub"></p></div>
+          <button class="x" data-close aria-label="Cerrar">×</button>
+        </div>
+        <div class="drawer-body" id="df-cuerpo"></div>
+      </div>
+    </div>
+
+    <!-- NUEVA DIFERENCIA / REGLA -->
+    <div class="drawer" id="cx-drawer" hidden>
+      <div class="drawer-bg" data-close></div>
+      <div class="drawer-panel">
+        <div class="drawer-head"><div><p class="drawer-kicker" id="cx-kicker">Finanzas</p><h3 id="cx-titulo">Nuevo</h3></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+        <form id="cx-form" class="drawer-body fin-form"></form>
+      </div>
+    </div>
+
     <script is:inline define:vars={{ estado }}>
       window.__FIN__ = estado
     </script>
     <script src="/admin/finanzas.js" type="module"></script>
     <script src="/admin/finanzas-proveedores.js" type="module"></script>
+    <script src="/admin/finanzas-control.js" type="module"></script>
+    <script src="/admin/finanzas-books.js" type="module"></script>
+    <script src="/admin/finanzas-soportes.js" type="module"></script>
   </Fragment>
 </AdminLayout>

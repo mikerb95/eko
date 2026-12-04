@@ -7,7 +7,7 @@ import * as L from '../../public/admin/guia-logica.js'
 const raiz = new URL('../../', import.meta.url)
 const leer = (p: string) => readFileSync(new URL(p, raiz), 'utf8')
 const FUENTES: Record<string, string[]> = {
-  '/admin/finanzas': ['src/pages/admin/finanzas.astro', 'public/admin/finanzas.js', 'public/admin/finanzas-proveedores.js'],
+  '/admin/finanzas': ['src/pages/admin/finanzas.astro', 'public/admin/finanzas.js', 'public/admin/finanzas-proveedores.js', 'public/admin/finanzas-control.js', 'public/admin/finanzas-books.js', 'public/admin/finanzas-soportes.js'],
 }
 // Guion largo y semilargo, armados por código para no escribirlos en el archivo.
 const GUIONES = new RegExp('[' + String.fromCharCode(0x2014, 0x2013) + ']')

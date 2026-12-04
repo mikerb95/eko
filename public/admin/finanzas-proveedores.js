@@ -36,6 +36,8 @@ function renderBarra() {
   const bloqueados = pp.pagos.filter((p) => p.estado === 'aprobado' && p.control.chequeos.some((c) => c.id === 'destino' && c.ok === false))
   if (bloqueados.length) av.push(['warn', `${bloqueados.length} pago${bloqueados.length === 1 ? '' : 's'} aprobado${bloqueados.length === 1 ? '' : 's'} ya no se puede${bloqueados.length === 1 ? '' : 'n'} hacer porque la cuenta del proveedor cambió o se desactivó: anúlelo${bloqueados.length === 1 ? '' : 's'} y prepárelo${bloqueados.length === 1 ? '' : 's'} de nuevo.`])
   if (!E().cuentas.some((c) => c.activa)) av.push(['warn', 'No hay cuentas de origen autorizadas (Ajustes): sin ellas no se pueden preparar pagos.'])
+  const sinAviso = pp.pagos.filter((p) => p.estado === 'pagado' && (p.aviso_estado === 'fallido' || p.aviso_estado === 'sin_correo'))
+  if (P.preparar && sinAviso.length) av.push(['warn', `${sinAviso.length} pago${sinAviso.length === 1 ? '' : 's'} hecho${sinAviso.length === 1 ? '' : 's'} sin aviso al proveedor (correo faltante o error de envío). Ábralo${sinAviso.length === 1 ? '' : 's'} desde "Pagados" y reenvíe el aviso.`])
   if (P.preparar && !E().entorno.siigo) av.push(['info', 'Siigo no está conectado: para pagos sobre el tope, Finanzas deja constancia de que lo revisó a mano.'])
   $('#pp-avisos').innerHTML = av.map(([t, txt]) => `<div class="fin-aviso ${t}"><span>${esc(txt)}</span></div>`).join('')
   const n = pp.pagos.filter((p) => p.estado === 'por_aprobar').length + pp.proveedores.reduce((a, p) => a + p.porVerificar, 0)
@@ -179,7 +181,7 @@ function renderProv() {
       <legend>Datos</legend>
       <div class="grid2">
         <label>Nombre o razón social<input name="nombre" value="${esc(p.nombre)}" ${editar ? '' : 'disabled'} /></label>
-        <label>Correo<input name="correo" type="email" value="${esc(p.correo)}" ${editar ? '' : 'disabled'} /></label>
+        <label>Correo para avisos de pago<input name="correo" type="email" value="${esc(p.correo)}" ${editar ? '' : 'disabled'} />${p.correo ? '' : '<small class="muted">Sin correo, el proveedor no recibe el aviso de pago.</small>'}</label>
         <label>Teléfono de confirmación<input name="telefono" value="${esc(p.telefono)}" ${P.autorizar ? '' : 'disabled'} /><small class="muted">${P.autorizar ? 'Se usa para confirmar cambios de cuenta. Cámbielo solo con un número que Ekosolv ya conozca.' : 'Lo cambia Gerencia.'}</small></label>
         ${P.autorizar ? `<label class="fin-check"><input type="checkbox" name="activo" ${p.activo ? 'checked' : ''} /><span>Proveedor activo</span></label>` : ''}
       </div>
@@ -262,7 +264,13 @@ function renderPagoP() {
   } else if (p.estado === 'anulado') {
     acciones = `<p class="muted">Anulado${p.motivo_rechazo ? `: ${esc(p.motivo_rechazo)}` : ''}.</p>`
   } else if (p.estado === 'pagado') {
-    acciones = `<p class="fin-aviso ok">Pagado y registrado el ${esc(fmtDate(p.pagado_at.slice(0, 10)))}.</p>`
+    const AV = { enviado: 'ok', fallido: 'warn', sin_correo: 'warn' }
+    const aviso = p.aviso_estado === 'enviado'
+      ? `Aviso enviado al proveedor (${esc(p.aviso_correo)}) el ${esc(fechaHora(p.aviso_at))}.`
+      : p.aviso_estado ? `El aviso al proveedor no salió: ${esc(p.aviso_motivo)}` : 'Este pago se registró antes de que existiera el aviso al proveedor.'
+    acciones = `<p class="fin-aviso ok">Pagado y registrado el ${esc(fmtDate(p.pagado_at.slice(0, 10)))}.</p>
+      <p class="fin-aviso ${AV[p.aviso_estado] || 'info'}"><span>${aviso}</span></p>
+      ${P.preparar ? `<div class="fin-accion"><button type="button" class="btn-ghost btn-sm" id="ppa-reavisar">${p.aviso_estado === 'enviado' ? 'Reenviar el aviso' : 'Enviar el aviso'}</button><p class="form-error" id="ppa-err"></p></div>` : ''}`
   }
   const siigo = p.siigo ? (p.siigo.modo === 'manual' ? `Revisado a mano por ${p.siigo.por}${p.siigo.nota ? `: ${p.siigo.nota}` : ''}` : p.siigo.ok ? 'Sin problemas en Siigo' : 'Siigo encontró problemas') : ''
   const eventos = PP().eventos.filter((e) => e.prov_pago_id === p.id)
@@ -289,6 +297,7 @@ function renderPagoP() {
   }
   $('#ppa-rechazar')?.addEventListener('click', () => motivo('Devolver a Finanzas', 'Devolver', 'prov_rechazar_pago', true, 'Pago devuelto'))
   $('#ppa-anular')?.addEventListener('click', () => motivo('Anular el pago', 'Anular', 'prov_anular_pago', p.estado === 'aprobado', 'Pago anulado'))
+  $('#ppa-reavisar')?.addEventListener('click', (e) => F.conBoton(e.currentTarget, $('#ppa-err'), async () => { await F.enviar('prov_reenviar_aviso', { id: p.id }); F.avisoOk('Aviso enviado al proveedor') }))
   $('#ppa-rehacer')?.addEventListener('click', () => { ppDrawer.hidden = true; ppAbierto = null; formPago({ proveedor_id: p.proveedor_id, factura: p.factura, valor: p.valor, concepto: p.concepto }) })
   $('#ppc-subir')?.addEventListener('click', (e) => {
     const file = $('#ppc-archivo').files[0]
@@ -304,7 +313,7 @@ function renderPagoP() {
   $('#ppv-form')?.addEventListener('submit', (e) => {
     e.preventDefault()
     const marcados = $$('#ppv-form input[name=v]:checked').map((x) => x.value)
-    F.conBoton(e.currentTarget.querySelector('[type=submit]'), $('#ppv-err'), async () => { await F.enviar('prov_registrar_pago', { id: p.id, verificacion: marcados }); F.avisoOk('Pago registrado') })
+    F.conBoton(e.currentTarget.querySelector('[type=submit]'), $('#ppv-err'), async () => { const r = await F.enviar('prov_registrar_pago', { id: p.id, verificacion: marcados }); const a = r.resultado?.aviso; if (a && a.estado !== 'enviado') F.avisoError(`Pago registrado, pero el aviso al proveedor no salió: ${a.motivo}`); else F.avisoOk('Pago registrado y aviso enviado al proveedor') })
   })
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ver-prov]'); if (b) { ppDrawer.hidden = true; ppAbierto = null; abrirProv(Number(b.dataset.verProv)) } })
@@ -319,7 +328,7 @@ function formProveedor() {
     <label>NIT o cédula (sin dígito de verificación)<input name="nit" inputmode="numeric" required /></label>
     <label>Nombre o razón social<input name="nombre" required /></label>
     <label>Teléfono de confirmación<input name="telefono" inputmode="tel" required /><small class="muted">Un número que Ekosolv ya conozca (contrato, RUT, cámara de comercio). Se usa para confirmar cualquier cambio de cuenta.</small></label>
-    <label>Correo (opcional)<input name="correo" type="email" /></label>
+    <label>Correo para avisos de pago<input name="correo" type="email" /><small class="muted">Opcional, pero sin correo el proveedor no recibe el aviso cuando se le paga.</small></label>
     <div class="drawer-actions"><p class="form-error" id="pn-err"></p><button type="submit" class="btn-primary">Crear proveedor</button></div>`
   pnForm.onsubmit = (e) => {
     e.preventDefault()
