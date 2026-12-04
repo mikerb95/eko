@@ -368,17 +368,15 @@ const sinSoporte = estado?.soportesWd ? estado.soportesWd.items.filter((i) => !i
         <button type="button" class="btn-ghost btn-sm" id="fl-actualizar" hidden>Actualizar de Books y Siigo</button></header>
       <div id="fl-semanas"></div>
     </article>
-    <div class="dash-grid">
-      <article class="dash-card">
-        <header class="dash-head"><div><h3>Proyectado contra real</h3><p>Últimas 8 semanas.</p></div></header>
-        <div id="fl-comparar"></div>
-      </article>
-      <article class="dash-card">
-        <header class="dash-head"><div><h3>Reporte del mes</h3><p>Entradas y salidas reales por categoría, para el cierre.</p></div>
-          <div class="fin-inline"><select id="fl-mes" aria-label="Mes del reporte"></select><button type="button" class="btn-ghost btn-sm" id="fl-csv">Descargar CSV</button></div></header>
-        <div id="fl-reporte"></div>
-      </article>
-    </div>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Proyectado contra real</h3><p>Últimas 8 semanas.</p></div></header>
+      <div id="fl-comparar"></div>
+    </article>
+    <article class="dash-card">
+      <header class="dash-head"><div><h3>Reporte del mes</h3><p>Entradas y salidas reales por categoría, para el cierre.</p></div>
+        <div class="fin-inline"><select id="fl-mes" class="fc-mes-sel" aria-label="Mes del reporte"></select><button type="button" class="btn-ghost btn-sm" id="fl-csv">Descargar CSV</button></div></header>
+      <div id="fl-reporte"></div>
+    </article>
     <article class="dash-card" data-avanzado>
       <header class="dash-head"><div><h3>Parámetros</h3><p>Cómo se paga la nómina y cuántas semanas se proyectan.</p></div></header>
       <form id="fl-param" class="fin-form"></form>

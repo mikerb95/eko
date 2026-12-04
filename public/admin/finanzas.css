@@ -274,6 +274,9 @@
 
 /* Conciliación bancaria y flujo de caja (finanzas-caja.js) */
 .fc-filtros { flex-wrap: wrap; margin: 4px 0 12px; }
+.crm .fc-mes-sel { flex: none; min-width: 180px; }
+.fc-reporte-tablas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+@media (max-width: 760px) { .fc-reporte-tablas { grid-template-columns: 1fr; } }
 .fc-filtros label { flex: 0 1 240px; }
 .crm .fc-filtros label select { flex: none; width: 100%; }
 .fc-entra { color: #2f7a42; }

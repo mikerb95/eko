@@ -195,7 +195,7 @@ function renderFlujo() {
     ${cmp.map((c) => `<tr><td class="nw">${esc(fmtCorto(c.inicio))} al ${esc(fmtCorto(c.fin))}${!c.movimientos ? '<div class="t2">Sin extracto cargado</div>' : ''}</td><td class="num der">${esc(pesos(c.real.entradas))}<div class="t2">${c.proyectado ? esc(pesos(c.proyectado.entradas)) : 'sin proyección'}</div></td><td class="num der">${esc(pesos(c.real.salidas))}<div class="t2">${c.proyectado ? esc(pesos(c.proyectado.salidas)) : 'sin proyección'}</div></td><td class="num der${c.difSalidas > 0 ? ' fin-mal' : ''}">${c.difSalidas === null ? '<span class="muted">Sin proyección</span>' : `${c.difSalidas > 0 ? '+' : c.difSalidas < 0 ? '−' : ''} ${esc(pesos(Math.abs(c.difSalidas)))}`}</td></tr>`).join('')}
   </tbody></table></div><p class="muted fin-nota">Lo proyectado es lo que se veía al empezar cada semana; lo real sale de los extractos cargados. Un valor positivo en la última columna es plata que salió y no estaba prevista.</p>`
 
-  const mesSel = $('#fl-mes').value || f.reportes[0]?.mes
+  const mesSel = $('#fl-mes').value || (f.reportes.find((r) => r.movimientos) || f.reportes[0])?.mes
   $('#fl-mes').innerHTML = f.reportes.map((r) => `<option value="${r.mes}"${r.mes === mesSel ? ' selected' : ''}>${esc(nombreMes(r.mes))}</option>`).join('')
   renderReporte()
 
@@ -213,9 +213,11 @@ function renderReporte() {
   const filas = (s) => r.filas.filter((f) => f.sentido === s).map((f) => `<tr><td>${esc(f.nombre)}${f.movimientos ? ` <span class="muted">(${f.movimientos})</span>` : ''}</td><td class="der">${f.valor ? esc(pesos(f.valor)) : '<span class="muted">$0</span>'}</td></tr>`).join('')
   $('#fl-reporte').innerHTML = `
     ${!r.movimientos ? `<p class="fin-aviso info"><span>No hay movimientos de extractos en ${esc(nombreMes(r.mes))}.</span></p>` : ''}
-    <table class="fin-totales"><thead><tr><th>Entradas</th><th class="der">${esc(pesos(r.entradas))}</th></tr></thead><tbody>${filas('entrada')}</tbody></table>
-    <table class="fin-totales"><thead><tr><th>Salidas</th><th class="der">${esc(pesos(r.salidas))}</th></tr></thead><tbody>${filas('salida')}</tbody>
-    <tfoot><tr><th>Neto del mes</th><th class="der${r.neto < 0 ? ' fin-mal' : ''}">${r.neto < 0 ? '− ' : ''}${esc(pesos(Math.abs(r.neto)))}</th></tr></tfoot></table>
+    <div class="fc-reporte-tablas">
+      <table class="fin-totales"><thead><tr><th>Entradas</th><th class="der">${esc(pesos(r.entradas))}</th></tr></thead><tbody>${filas('entrada')}</tbody></table>
+      <table class="fin-totales"><thead><tr><th>Salidas</th><th class="der">${esc(pesos(r.salidas))}</th></tr></thead><tbody>${filas('salida')}</tbody></table>
+    </div>
+    <table class="fin-totales"><tfoot><tr><th>Neto del mes (entradas menos salidas)</th><th class="der${r.neto < 0 ? ' fin-mal' : ''}">${r.neto < 0 ? '− ' : ''}${esc(pesos(Math.abs(r.neto)))}</th></tr></tfoot></table>
     <p class="muted fin-nota">Las categorías salen de la conciliación: lo que no tiene pareja queda en "Otras entradas" u "Otras salidas".</p>`
 }
 
