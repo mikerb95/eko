@@ -19,6 +19,7 @@
  * reintenta una vez con la fecha sola.
  */
 import { SiigoError, siigoConfigurado, siigoFetch, siigoTodas } from '../siigo.ts'
+import { compraDianDeSiigo, notaDeSiigo, ventaDeSiigo } from './dian.ts'
 import { compraDeSiigo, cxpDeSiigo, egresoDeSiigo, revisar, verificarPago, type Compra, type CuentaPorPagar, type Egreso } from './proveedores.ts'
 
 export { siigoConfigurado }
@@ -201,4 +202,20 @@ export async function balancePrueba(p: { anio: number; mesInicio: number; mesFin
   const r = await siigoFetch(porTercero ? '/v1/test-balance-report-by-thirdparty' : '/v1/test-balance-report', { metodo: 'POST', cuerpo })
   if (!r?.file_url) throw new Error('Siigo no devolvió el enlace del balance.')
   return { url: String(r.file_url), id: String(r.file_id || '') }
+}
+
+/**
+ * Ventas, notas crédito y compras de Siigo para cruzarlas con el listado de la
+ * DIAN (dian.ts). Tres listados en serie; solo lectura.
+ */
+export async function traerParaDian(desde: string, hasta: string) {
+  const ventas = await siigoTodas('/v1/invoices', { date_start: desde, date_end: hasta })
+  const notas = await siigoTodas('/v1/credit-notes', { date_start: desde, date_end: hasta })
+  const compras = await comprasEntre(desde, hasta)
+  return {
+    ventas: ventas.filas.map(ventaDeSiigo),
+    notas: notas.filas.map(notaDeSiigo),
+    compras: compras.filas.map(compraDianDeSiigo),
+    truncado: ventas.truncado || notas.truncado || compras.truncado,
+  }
 }
