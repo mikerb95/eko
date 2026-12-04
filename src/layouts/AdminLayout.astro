@@ -25,6 +25,7 @@ interface Cuentas {
   propuesta?: number
   finanzas?: number
   finanzasAvisos?: number
+  entregas?: number
 }
 interface Props {
   titulo: string
@@ -60,7 +61,7 @@ const grupos: { titulo: string; items: Item[] }[] = [
     ],
   },
   ...(veFinanzas
-    ? [{ titulo: 'Finanzas', items: [{ id: 'finanzas', lbl: 'Finanzas', href: '/admin/finanzas', n: cuentas.finanzas, alerta: cuentas.finanzasAvisos, alertaTitulo: 'Obligaciones que vencen en 3 días hábiles o menos, o vencidas' }] }]
+    ? [{ titulo: 'Finanzas', items: [{ id: 'finanzas', lbl: 'Finanzas', href: '/admin/finanzas', n: cuentas.finanzas, alerta: cuentas.finanzasAvisos, alertaTitulo: 'Obligaciones que vencen en 3 días hábiles o menos, o vencidas' }, { id: 'entregas', lbl: 'Documentos pendientes', href: '/admin/finanzas/entregas', n: cuentas.entregas }] }]
     : []),
   {
     titulo: 'Contenido del sitio',

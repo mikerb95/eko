@@ -1,0 +1,48 @@
+---
+// Portal de documentos pendientes de Finanzas (pedido del 2026-12-04). La
+// encargada de Finanzas sube aquí los archivos de muestra que el desarrollo
+// necesita; cada uno queda en el proyecto (Blob privado) y marca el checklist
+// de /admin/conectores. Lo ven Finanzas, Gerencia y admin.
+// public/admin/entregas.js pinta la lista y envía a /api/admin/finanzas/entregas.
+export const prerender = false
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import { estadoEntregas, ROLES_ENTREGAS } from '../../../lib/finanzas/datosEntregas'
+
+const role = String(Astro.locals.role || '')
+if (!ROLES_ENTREGAS.includes(role)) return Astro.redirect('/admin')
+const usuario = String(Astro.locals.username || '')
+const s = { usuario, nombre: String(Astro.locals.user || usuario), rol: role }
+
+let errorCarga = ''
+let estado: Awaited<ReturnType<typeof estadoEntregas>> | null = null
+try {
+  estado = await estadoEntregas(s)
+} catch (e: any) {
+  console.error('[admin/finanzas/entregas] carga', e?.stack || e)
+  errorCarga = 'No se pudo cargar la lista de documentos.'
+}
+const faltan = estado ? estado.total - estado.entregados : 0
+---
+
+<AdminLayout titulo="Documentos pendientes · EKOSOLV" activo="entregas" css={['/admin/entregas.css']} cuentas={{ entregas: faltan }}>
+  <Fragment slot="avisos">
+    {errorCarga && <div class="banner-error">{errorCarga}</div>}
+  </Fragment>
+
+  <div class="panel-head">
+    <div>
+      <h2>Documentos pendientes</h2>
+      <p class="panel-sub">Los archivos que hacen falta para terminar de ajustar Finanzas. Suba cada uno en su tarjeta.</p>
+    </div>
+  </div>
+
+  <div id="en-raiz"></div>
+
+  <Fragment slot="fuera">
+    <script is:inline define:vars={{ estado, usuario }}>
+      window.__ENTREGAS__ = estado
+      window.__ENTREGAS_YO__ = usuario
+    </script>
+    <script src="/admin/entregas.js" type="module"></script>
+  </Fragment>
+</AdminLayout>
