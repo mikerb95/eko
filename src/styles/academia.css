@@ -302,6 +302,12 @@
 
 /* Registro de la sala (QR): primero el correo; si es nuevo, nombres y apellidos lado a lado y área debajo. */
 .sl-form { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+/* Correo conocido: nombre y área para confirmar antes de entrar. */
+.sl-confirma { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: var(--r-lg); background: color-mix(in oklab, var(--forest) 9%, #fff); }
+.sl-confirma[hidden] { display: none; }
+.sl-confirma-nombre { font-size: 20px; font-weight: 600; color: var(--ink); margin: 2px 0 0; overflow-wrap: anywhere; }
+.sl-confirma-area { font-size: 15px; color: #0f6f67; margin: 0; }
+.sl-corregir { align-self: flex-start; margin-top: 8px; padding: 6px 0; background: none; border: 0; font: 500 14px/1.3 var(--font-sans); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sl-nuevo { display: flex; flex-direction: column; gap: 14px; }
 .sl-nuevo[hidden] { display: none; }
 .sl-par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

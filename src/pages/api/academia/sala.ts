@@ -34,7 +34,7 @@ import type { PasoGuiado } from '../../../lib/talleres/tipos'
 // puede enviarle una pregunta a quien dicta, que la ve en el presentador.
 //
 // GET           → capacitación en curso, si la persona ya está registrada, pregunta abierta, sus respuestas y si hay práctica
-// POST {accion} → registrar (código y correo: si es nuevo responde {nuevo}; si no, deja el pase) | entrar | votar | practicar | preguntar | codigo_pc | opinion | reto | caso
+// POST {accion} → registrar (código y correo: si es nuevo responde {nuevo}; si ya existe responde {existe} con su nombre y área, y con confirmar deja el pase) | entrar | votar | practicar | preguntar | codigo_pc | opinion | reto | caso
 //
 // Capacitación 2: en las escenas de la práctica (consigna, retos) GET trae
 // `retos` (pasos y petición de su área, skill para descargar, los que ya hizo
@@ -131,8 +131,9 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
       // Entrada con el código de la sala (Mike, 2026-12-02: el enlace por
       // correo no funcionó bien en la capacitación 1). El código está en el QR
       // y en la pantalla; sin él no se registra a nadie. Después llega el
-      // correo: si ya se registró antes, entra con sus datos de esa vez; si
-      // no, el celular pide nombre, apellido y área (una sola vez).
+      // correo: si ya se registró antes, confirma su nombre y área y entra con
+      // esos datos (o los corrige); si no, el celular pide nombre, apellido y
+      // área (una sola vez).
       const ip = clientIp(request, clientAddress ?? '')
       const intentos = `sala-codigo:${ip}`
       if (isRateLimited(intentos, INTENTOS_CODIGO)) return json({ error: 'Demasiados códigos equivocados. Espere unos minutos o pídale ayuda a quien dicta.', campo: 'codigo' }, 429)
@@ -147,6 +148,9 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
       if (!b?.nombre && !b?.apellido) {
         const previo = await registroPorCorreo(correo)
         if (!previo || 'error' in registroSala({ ...previo, correo }, AREA_SALA_IDS)) return json({ nuevo: true })
+        // Correo conocido: primero se le muestran su nombre y su área para que
+        // los confirme (Mike, 2026-12-05); entra cuando toca "Sí, entrar".
+        if (b?.confirmar !== true) return json({ existe: { nombre: previo.nombre, apellido: previo.apellido, area: previo.area, areaNombre: nombreModulo(previo.area) } })
         datos = { ...previo, correo }
       }
       const r = registroSala(datos, AREA_SALA_IDS)

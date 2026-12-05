@@ -4,8 +4,9 @@
 // pública: se entra con el código de cuatro números de la sala y el correo,
 // sin usuario ni contraseña ni enlace por correo (Mike, 2026-12-02). El QR
 // trae el código (/sala/<código> → ?c=<código>); quien escribe la dirección a
-// mano lo copia de la pantalla. Si es la primera vez con ese correo pide
-// también nombres, apellidos y área. El celular queda recordado: los sábados
+// mano lo copia de la pantalla. Si el correo ya existe, muestra su nombre y
+// su área para confirmarlos (o corregirlos) y entra. Si es la primera vez con
+// ese correo pide también nombres, apellidos y área. El celular queda recordado: los sábados
 // siguientes, con escanear el QR entra sin escribir nada. Después muestra la pregunta
 // abierta en cada momento y guarda sus respuestas. Cuando no hay nada que
 // votar, muestra la idea de la escena en palabras sencillas y un ejemplo de su
@@ -157,8 +158,14 @@ const maquetas = [
           <span>Correo</span>
           <input name="correo" type="email" required maxlength="120" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value={correoYo ?? ''} />
         </label>
+        <div class="sl-confirma" data-sl-confirma hidden>
+          <p class="sl-nota">¿Es usted?</p>
+          <p class="sl-confirma-nombre" data-sl-confirma-nombre></p>
+          <p class="sl-confirma-area" data-sl-confirma-area></p>
+          <button type="button" class="sl-corregir" data-sl-corregir>No, corregir mis datos</button>
+        </div>
         <div class="sl-nuevo" data-sl-nuevo hidden>
-          <p class="sl-nota">Es la primera vez que entra con este correo. Díganos quién es (solo se lo pedimos esta vez).</p>
+          <p class="sl-nota" data-sl-nuevo-nota>Es la primera vez que entra con este correo. Díganos quién es (solo se lo pedimos esta vez).</p>
           <div class="sl-par">
             <label>
               <span>Nombres</span>

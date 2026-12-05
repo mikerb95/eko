@@ -2,7 +2,8 @@
  * La sala en el celular, en dos momentos:
  *
  * 1. Registro (sin cuenta): el código de la sala (si no vino en el QR) y el
- *    correo. Si ya se registró antes, entra de una. Si es nuevo, aparecen
+ *    correo. Si ya se registró antes, ve su nombre y su área, los confirma
+ *    con "Sí, entrar" (o los corrige) y entra. Si es nuevo, aparecen
  *    nombres y apellidos (con la primera letra de cada palabra en mayúscula
  *    mientras se escribe) y área, que se piden solo esa vez. Al registrarse
  *    queda la asistencia y la página recarga ya dentro de la sala.
@@ -134,14 +135,42 @@ function montarRegistro(form: HTMLFormElement) {
       codigo.value = codigo.value.replace(/\D/g, '').slice(0, 4)
     })
   }
-  const pedirDatos = (si: boolean) => {
+  const nota = nuevo.querySelector<HTMLElement>('[data-sl-nuevo-nota]')!
+  const notaNuevo = nota.textContent ?? ''
+  const pedirDatos = (si: boolean, corrigiendo = false) => {
     nuevo.hidden = !si
     for (const c of extras) c.disabled = !si
+    nota.textContent = corrigiendo ? 'Corrija lo que haga falta y toque Entrar.' : notaNuevo
   }
+  // Correo conocido: su nombre y su área para confirmar antes de entrar.
+  const confirma = form.querySelector<HTMLElement>('[data-sl-confirma]')!
+  const textoBoton = boton.textContent ?? 'Entrar'
+  let existe: { nombre: string; apellido: string; area: string; areaNombre: string } | null = null
+  const mostrarConfirma = (e: typeof existe) => {
+    existe = e
+    confirma.hidden = !e
+    boton.textContent = e ? 'Sí, entrar' : textoBoton
+    if (e) {
+      confirma.querySelector('[data-sl-confirma-nombre]')!.textContent = `${e.nombre} ${e.apellido}`
+      confirma.querySelector('[data-sl-confirma-area]')!.textContent = `Área: ${e.areaNombre}`
+    }
+  }
+  // "No, corregir mis datos": se abren nombre, apellido y área con lo que había.
+  confirma.querySelector('[data-sl-corregir]')!.addEventListener('click', () => {
+    const e = existe
+    if (!e) return
+    mostrarConfirma(null)
+    pedirDatos(true, true)
+    for (const c of extras) c.value = c.name === 'nombre' ? e.nombre : c.name === 'apellido' ? e.apellido : c.name === 'area' ? e.area : c.value
+    decir('')
+    extras[0].focus()
+  })
   // Si cambia el correo, se vuelve a preguntar si ya existe.
   let correoRevisado = ''
   correo.addEventListener('input', () => {
-    if (!nuevo.hidden && correoValido(correo.value) !== correoRevisado) pedirDatos(false)
+    if (correoValido(correo.value) === correoRevisado) return
+    if (!nuevo.hidden) pedirDatos(false)
+    if (existe) mostrarConfirma(null)
   })
   const marcar = (c: HTMLElement, msg: string) => {
     c.setAttribute('aria-invalid', 'true')
@@ -162,7 +191,19 @@ function montarRegistro(form: HTMLFormElement) {
     boton.disabled = true
     decir('Entrando…')
     try {
-      const r = (await enviar({ accion: 'registrar', ...Object.fromEntries(campos.map((c) => [c.name, c.value])) })) as { ok?: boolean; nuevo?: boolean }
+      const r = (await enviar({ accion: 'registrar', ...Object.fromEntries(campos.map((c) => [c.name, c.value])), ...(existe ? { confirmar: true } : {}) })) as {
+        ok?: boolean
+        nuevo?: boolean
+        existe?: { nombre: string; apellido: string; area: string; areaNombre: string }
+      }
+      if (r.existe) {
+        correoRevisado = correoValido(correo.value)
+        mostrarConfirma(r.existe)
+        boton.disabled = false
+        decir('')
+        boton.focus()
+        return
+      }
       if (r.nuevo) {
         correoRevisado = correoValido(correo.value)
         pedirDatos(true)
