@@ -251,6 +251,7 @@ function subpanel(tipo, c) {
   switch (tipo) {
     case 'pagar':
       return `<form data-form="pagar" data-id="${c.id}" class="cc-form">
+        ${c.orden && c.orden.estado !== 'abierta' ? `<div class="cc-caja t-clay"><b>La orden ${esc(c.orden.numero)} está ${c.orden.estado === 'anulada' ? 'anulada' : 'cerrada'}</b><span>Confirme que este cobro corresponde a trabajo de esa orden antes de pagarlo.</span></div>` : ''}
         <p class="cc-gris">Haga el pago en el banco y deje aquí la constancia. El panel no mueve dinero.${c.cuenta_bancaria === true ? ' Este proveedor tiene una cuenta bancaria verificada en Pagos a proveedores.' : c.cuenta_bancaria === false ? ' Ojo: este proveedor no tiene una cuenta bancaria verificada en Pagos a proveedores.' : ' Este proveedor no está registrado en Pagos a proveedores: confirme la cuenta antes de pagar.'}</p>
         <div class="cc-dos">
           <label class="cc-campo"><span>Fecha del pago</span><input type="date" name="fecha" value="${hoy()}" max="${hoy()}" required /></label>
@@ -276,7 +277,7 @@ function subpanel(tipo, c) {
       </form>`
     case 'rechazar':
       return `<form data-form="accion" data-accion="rechazar" data-id="${c.id}" class="cc-form">
-        <p class="cc-gris">La cuenta queda rechazada y deja de contar en el saldo de su orden. A quien cobra no le llega ningún aviso automático: avísele usted.</p>
+        <p class="cc-gris">La cuenta queda rechazada y deja de contar en el saldo de su orden. A quien cobra no le llega ningún aviso automático: avísele usted.${c.estado === 'aprobada' ? ' Gerencia ya la había aprobado: le llega un aviso con su motivo.' : ''}</p>
         ${nota('Ej. está repetida, el valor no corresponde, falta la planilla', true)}
         <div class="cc-botones"><button type="submit" class="btn-primary es-peligro">Rechazar la cuenta</button><button type="button" class="btn-ghost" data-panel="">Cancelar</button></div>
       </form>`
@@ -479,7 +480,7 @@ function ajustes() {
       <label class="cc-campo"><span>Tope sin aprobación</span><input name="tope" inputmode="numeric" data-pesos value="${r.tope ? Number(r.tope).toLocaleString('es-CO') : '0'}" ${bloqueo} /><small>Por encima de este valor, siempre va a Gerencia. 0 = sin tope.</small></label>
       ${sw('sin_orden', 'Si no tiene orden de compra', 'Pagar sin orden es una excepción que aprueba Gerencia.')}
       ${sw('supera_orden', 'Si supera el saldo de su orden', 'Cobra más de lo que queda en la orden.')}
-      ${sw('proveedor_nuevo', 'Si es un proveedor nuevo', 'Nunca se le ha pagado una cuenta de cobro a ese NIT.')}
+      ${sw('proveedor_nuevo', 'Si es un proveedor nuevo o escribe desde otro correo', 'Nunca se le ha pagado a ese NIT (aquí o en Pagos a proveedores), o la cuenta llega desde un correo que ese NIT no había usado.')}
       <p class="cc-gris">Las cuentas que parecen repetidas (mismo NIT y número, o el mismo archivo) siempre van a Gerencia.</p>
       ${E.puedeReglas ? '<div class="cc-botones"><button type="submit" class="btn-primary">Guardar reglas</button></div>' : ''}
     </form>

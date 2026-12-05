@@ -1,13 +1,14 @@
 /**
  * Soportes y documentos de Finanzas en Vercel Blob privado (prefijo
- * `finanzas/`). Nunca se borran solos. Solo se leen con el token del
+ * `finanzas/`). Nunca se borran solos: borrar() es solo para deshacer una
+ * subida que quedó sin dueño porque falló lo que venía después. Solo se leen con el token del
  * servidor; el panel los entrega por su propia API a quien tenga el rol.
  *
  * Modo local (`FIN_ALMACEN=local`, carpeta `data/finanzas/`) para las pruebas
  * sin tocar la tienda real. Nunca en Vercel, cuyo disco es de solo lectura.
  */
-import { get, put } from '@vercel/blob'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { del, get, put } from '@vercel/blob'
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
 function env(key: string): string {
@@ -58,5 +59,16 @@ export async function leer(ruta: string): Promise<Uint8Array | null> {
     return new Uint8Array(await new Response(r.stream).arrayBuffer())
   } catch {
     return null
+  }
+}
+
+/** Deshace una subida que no llegó a registrarse (ver el encabezado). Nunca lanza. */
+export async function borrar(ruta: string): Promise<void> {
+  if (!ruta.startsWith(PREFIJO)) return
+  try {
+    if (local()) await unlink(rutaLocal(ruta))
+    else await del(ruta, { token: token() })
+  } catch (e: any) {
+    console.error('[finanzas/almacen] no se pudo borrar', ruta, e?.message || e)
   }
 }

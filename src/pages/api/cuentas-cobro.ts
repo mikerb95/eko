@@ -45,9 +45,12 @@ export const POST: APIRoute = async (context) => {
       x ? { nombre: x.name, datos: new Uint8Array(await x.arrayBuffer()) } : null,
       ip,
     )
-    // Alerta de falta de caja: después de responder, para no demorar a quien envía.
+    // Después de responder, para no demorar a quien envía: el aviso a Finanzas y
+    // la constancia por correo, y la alerta de falta de caja. Si un correo falla,
+    // queda en el historial de la cuenta y Finanzas puede reenviar la constancia.
+    await defer('cuentas-cobro-correos', r.correos)
     await defer('alerta-caja', revisarAlertaCaja(`Llegó la cuenta de cobro ${r.radicado}`))
-    return json({ ok: true, radicado: r.radicado, acuse: r.acuse })
+    return json({ ok: true, radicado: r.radicado })
   } catch (e) {
     return fail('cuentas-cobro', e, 'No pudimos recibir su cuenta de cobro. Intente de nuevo en unos minutos.')
   }

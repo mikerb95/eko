@@ -179,9 +179,7 @@ const hoy = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)
           const j = await r.json().catch(() => ({}))
           if (!r.ok || !j.ok) throw new Error(j.error || 'No pudimos recibir su cuenta de cobro. Intente de nuevo.')
           document.getElementById('cc-radicado')!.textContent = j.radicado
-          document.getElementById('cc-listo-txt')!.textContent = j.acuse
-            ? `Le enviamos la constancia a ${fd.get('correo')}. Si no la ve, revise la carpeta de correo no deseado.`
-            : 'Anote este número: la constancia por correo puede tardar un poco.'
+          document.getElementById('cc-listo-txt')!.textContent = `En unos minutos le llega la constancia a ${fd.get('correo')}. Si no la ve, revise la carpeta de correo no deseado. Anote este número por si acaso.`
           form.hidden = true
           listo.hidden = false
           listo.scrollIntoView({ block: 'center', behavior: 'smooth' })

@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto'
 import { UserError } from '../apiError.ts'
 import { asegurarEsquema, cliente } from '../db.ts'
-import { guardar, leer } from './almacen.ts'
+import { borrar, guardar, leer } from './almacen.ts'
 import { acuseCuentaCobro, avisoCuentasCobro } from './correo.ts'
 import { correosDe, destinos } from './datos.ts'
 import { pesos } from './control.ts'
@@ -37,6 +37,7 @@ import {
   type CuentaCobro,
   type EstadoCC,
   type OrdenCompra,
+  type ProveedoresConocidos,
 } from './cuentasCobro.ts'
 
 export { ROLES_CC }
@@ -110,6 +111,15 @@ async function guardarConfigCC(s: SesionCC, b: any): Promise<void> {
 async function correosFinanzas(cfg: ConfigCC): Promise<string[]> {
   const extra = await destinos().then((d) => correosDe(d, 'finanzas')).catch(() => [] as string[])
   return [...new Set([...cfg.correos_finanzas, ...extra])]
+}
+
+/**
+ * A dónde responde quien cobra: solo el correo del área (el que se escribe en
+ * Ajustes), no los correos personales de los usuarios de Finanzas. Si el área
+ * todavía no tiene correo, a los usuarios, para que la respuesta no se pierda.
+ */
+async function respuestaA(cfg: ConfigCC): Promise<string[]> {
+  return cfg.correos_finanzas.length ? cfg.correos_finanzas : correosFinanzas(cfg)
 }
 
 async function correosGerencia(cfg: ConfigCC): Promise<string[]> {
@@ -224,26 +234,44 @@ async function cuentasBancarias(): Promise<Map<string, boolean>> {
   return new Map((r.rows as any[]).map((f) => [normNit(f.nit), !!Number(f.ok)]))
 }
 
+/** Lo que Pagos a proveedores sabe de cada NIT: si ya se le pagó y sus correos. */
+async function proveedoresConocidos(): Promise<ProveedoresConocidos> {
+  const [pag, cor] = await Promise.all([
+    db().execute(`SELECT DISTINCT p.nit FROM fin_prov_pagos g JOIN fin_proveedores p ON p.id = g.proveedor_id WHERE g.estado = 'pagado'`),
+    db().execute(`SELECT nit, correo FROM fin_proveedores WHERE correo <> ''`),
+  ])
+  const correos = new Map<string, Set<string>>()
+  for (const f of cor.rows as any[]) {
+    const nit = normNit(String(f.nit))
+    for (const c of String(f.correo).toLowerCase().split(/[\s,;]+/).filter(Boolean)) {
+      if (!correos.has(nit)) correos.set(nit, new Set())
+      correos.get(nit)!.add(c)
+    }
+  }
+  return { nitsPagados: new Set((pag.rows as any[]).map((f) => normNit(String(f.nit)))), correos }
+}
+
 export async function estadoCC(s: SesionCC) {
   await asegurarEsquema()
-  const [cfg, os, cs, ev, bancos] = await Promise.all([
+  const [cfg, os, cs, ev, bancos, conocidos] = await Promise.all([
     leerConfigCC(),
     ordenes(),
     cuentas(),
     // Solo lo que no es de una cuenta (órdenes y ajustes); el de cada cuenta lo trae eventosCuenta().
     db().execute(`SELECT * FROM fin_cc_eventos WHERE cuenta_id IS NULL ORDER BY id DESC`),
     cuentasBancarias(),
+    proveedoresConocidos(),
   ])
   const eventos = (ev.rows as any[]).map(filaEvento)
   const vistaCuentas = cs.map((c) => {
-    const motivos = motivosGerencia(c, cs, os, cfg.reglas)
+    const motivos = motivosGerencia(c, cs, os, cfg.reglas, conocidos)
     const orden = c.orden_id ? os.find((o) => o.id === c.orden_id) : undefined
     const sug = !c.orden_id ? asociarOrden(c, os, cs) : null
     return {
       ...c,
       radicado: radicado(c.id, c.created_at),
       estado_txt: ESTADO_CC_TXT[c.estado] ?? c.estado,
-      orden: orden ? { id: orden.id, numero: orden.numero, valor: orden.valor, saldo: saldoOrden(orden, cs, c.id) } : null,
+      orden: orden ? { id: orden.id, numero: orden.numero, valor: orden.valor, estado: orden.estado, saldo: saldoOrden(orden, cs, c.id) } : null,
       candidatas: sug ? os.filter((o) => o.estado === 'abierta' && normNit(o.nit) === normNit(c.documento)).map((o) => ({ id: o.id, numero: o.numero, saldo: saldoOrden(o, cs, c.id) })) : [],
       motivos,
       cuenta_bancaria: bancos.has(normNit(c.documento)) ? bancos.get(normNit(c.documento))! : null,
@@ -352,8 +380,10 @@ export interface ArchivoSubido {
 
 /**
  * Recibe la cuenta de cobro desde la página pública: valida, guarda el PDF,
- * la ata a su orden, avisa a Finanzas (correo y campana) y le manda la
- * constancia a quien la envió. Devuelve el radicado.
+ * la ata a su orden y avisa a Finanzas en la campana. Devuelve el radicado y
+ * `correos`: la promesa que manda el aviso a Finanzas y la constancia a quien
+ * la envió. La API la deja correr después de responder (defer), para que
+ * quien envía no espere a Resend.
  */
 export async function recibirCuentaPublica(campos: Record<string, unknown>, archivo: ArchivoSubido | null, anexo: ArchivoSubido | null, ip: string) {
   await asegurarEsquema()
@@ -404,11 +434,17 @@ export async function recibirCuentaPublica(campos: Record<string, unknown>, arch
   }
   const orden = a.orden_id ? os.find((o) => o.id === a.orden_id) : null
 
-  // Aviso a Finanzas: campana y correo.
-  const cfg = await leerConfigCC()
+  // Aviso a Finanzas en la campana (enseguida) y por correo (después de responder).
   const titulo = `Cuenta de cobro ${rad}: ${e.nombre}`
   const detalle = `${pesos(e.valor)}. ${orden ? `Orden ${orden.numero}.` : 'Sin orden de compra.'}`
   await notificar('finanzas', titulo, detalle, `/admin/finanzas/cuentas-cobro?cc=${id}`)
+  return { radicado: rad, correos: correosRecepcion(id, rad, ts, e, orden?.numero ?? null, a.nota) }
+}
+
+async function correosRecepcion(id: number, rad: string, ts: string, e: ReturnType<typeof limpiarEnvio>, ordenNumero: string | null, nota: string) {
+  const cfg = await leerConfigCC()
+  const orden = ordenNumero ? { numero: ordenNumero } : null
+  const a = { nota }
   const para = await correosFinanzas(cfg)
   const aviso = await avisoCuentasCobro({
     to: para,
@@ -433,7 +469,7 @@ export async function recibirCuentaPublica(campos: Record<string, unknown>, arch
   // Constancia a quien la envió.
   const acuse = await acuseCuentaCobro({
     to: e.correo,
-    replyTo: para,
+    replyTo: await respuestaA(cfg),
     radicado: rad,
     filas: [
       ['Cuenta de cobro', e.numero],
@@ -444,7 +480,7 @@ export async function recibirCuentaPublica(campos: Record<string, unknown>, arch
   })
   await db().execute({ sql: `UPDATE fin_cuentas_cobro SET acuse_estado = ? WHERE id = ?`, args: [acuse.enviado ? 'enviado' : `fallido:${acuse.motivo || ''}`, id] })
   await evento(id, null, 'acuse', acuse.enviado ? `Constancia de recibo enviada a ${e.correo}.` : `No salió la constancia a ${e.correo} (${acuse.motivo}).`, 'Sistema')
-  return { radicado: rad, acuse: acuse.enviado }
+  return { acuse: acuse.enviado }
 }
 
 // ------------------------------------------------------------------ acciones del panel
@@ -460,10 +496,10 @@ async function cambiarEstado(id: number, de: EstadoCC[], a: EstadoCC, sets: Reco
 }
 
 async function contexto(id: number, s: SesionCC, accion: AccionCC) {
-  const [cfg, os, cs] = await Promise.all([leerConfigCC(), ordenes(), cuentas()])
+  const [cfg, os, cs, conocidos] = await Promise.all([leerConfigCC(), ordenes(), cuentas(), proveedoresConocidos()])
   const c = cs.find((x) => x.id === id)
   if (!c) throw new UserError('No se encontró la cuenta de cobro.', 404)
-  const motivos = motivosGerencia(c, cs, os, cfg.reglas)
+  const motivos = motivosGerencia(c, cs, os, cfg.reglas, conocidos)
   const v = puede(accion, s.rol, c, motivos)
   if (v.ok === false) throw new UserError(v.motivo, 403)
   return { cfg, os, cs, c, motivos, rad: radicado(c.id, c.created_at) }
@@ -615,10 +651,33 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
     }
 
     case 'rechazar': {
-      const { c } = await contexto(id, s, 'rechazar')
+      const { c, cfg, rad } = await contexto(id, s, 'rechazar')
       if (nota.length < 5) throw new UserError('Escriba por qué se rechaza la cuenta de cobro.')
       await cambiarEstado(c.id, ['recibida', 'devuelta', 'aprobada'], 'rechazada', { rechazo_motivo: nota })
       await evento(c.id, c.orden_id, 'rechazada', `Rechazada: ${nota}`, quien(s))
+      // Gerencia ya la había aprobado: que sepa que no se va a pagar.
+      if (c.estado === 'aprobada') {
+        await notificar('gerencia', `No se pagará ${rad}`, `Finanzas rechazó la cuenta que usted aprobó: ${nota}`, `/admin/finanzas/cuentas-cobro?cc=${c.id}`)
+        const para = await correosGerencia(cfg)
+        const r = await avisoCuentasCobro({
+          to: para,
+          asunto: `Cuenta rechazada después de aprobada: ${rad} (${pesos(c.valor)})`,
+          titulo: 'Finanzas rechazó una cuenta que Gerencia había aprobado',
+          intro: 'No se va a pagar. Este es el motivo que dejó Finanzas.',
+          filas: [
+            ['Radicado', rad],
+            ['Quién cobra', `${c.nombre} (${c.documento})`],
+            ['Valor', pesos(c.valor)],
+            ['Aprobada por', c.decidida_por],
+            ['Rechazada por', quien(s)],
+            ['Motivo', nota],
+          ],
+          boton: 'Ver la cuenta',
+          query: `?cc=${c.id}`,
+          alerta: true,
+        })
+        await evento(c.id, null, 'aviso_gerencia', r.enviado ? `Correo a Gerencia: ${para.join(', ')}.` : `No salió el correo a Gerencia (${r.motivo}).`, 'Sistema')
+      }
       // Lo que esta cuenta ocupaba en la orden queda libre: las pendientes del mismo NIT vuelven a intentar atarse.
       await reasociarPendientes(c.documento)
       return null
@@ -628,7 +687,7 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
       if (!['finanzas', 'admin'].includes(s.rol)) throw new UserError('Solo Finanzas reenvía la constancia.', 403)
       const c = await cuenta(id)
       const rad = radicado(c.id, c.created_at)
-      const r = await acuseCuentaCobro({ to: c.correo, replyTo: await correosFinanzas(await leerConfigCC()), radicado: rad, filas: [['Cuenta de cobro', c.numero], ['Fecha', c.fecha], ['Valor', pesos(c.valor)]] })
+      const r = await acuseCuentaCobro({ to: c.correo, replyTo: await respuestaA(await leerConfigCC()), radicado: rad, filas: [['Cuenta de cobro', c.numero], ['Fecha', c.fecha], ['Valor', pesos(c.valor)]] })
       await db().execute({ sql: `UPDATE fin_cuentas_cobro SET acuse_estado = ? WHERE id = ?`, args: [r.enviado ? 'enviado' : `fallido:${r.motivo || ''}`, id] })
       await evento(id, null, 'acuse', r.enviado ? `Constancia reenviada a ${c.correo}.` : `No salió la constancia a ${c.correo} (${r.motivo}).`, quien(s))
       if (!r.enviado) throw new UserError('No se pudo enviar el correo. Revise que el correo esté configurado e intente más tarde.')
@@ -655,14 +714,20 @@ export async function pagarCC(s: SesionCC, id: number, b: { fecha?: unknown; ref
     if (!mime) throw new UserError('El comprobante debe ser un PDF, JPG o PNG.')
     comp = { ruta: await guardar(`cuentas-cobro/${c.documento}`, comprobante.nombre, comprobante.datos, mime), nombre: comprobante.nombre.slice(0, 200), mime }
   }
-  await cambiarEstado(c.id, ['recibida', 'aprobada'], 'pagada', {
-    pagada_por: quien(s),
-    pago_fecha: fecha,
-    pago_referencia: referencia,
-    comprobante_ruta: comp.ruta,
-    comprobante_nombre: comp.nombre,
-    comprobante_mime: comp.mime,
-  })
+  try {
+    await cambiarEstado(c.id, ['recibida', 'aprobada'], 'pagada', {
+      pagada_por: quien(s),
+      pago_fecha: fecha,
+      pago_referencia: referencia,
+      comprobante_ruta: comp.ruta,
+      comprobante_nombre: comp.nombre,
+      comprobante_mime: comp.mime,
+    })
+  } catch (err) {
+    // El pago no quedó: el comprobante recién subido no puede quedar sin dueño.
+    if (comp.ruta) await borrar(comp.ruta)
+    throw err
+  }
   await evento(c.id, c.orden_id, 'pagada', `Pago registrado: ${pesos(c.valor)} el ${fecha}, referencia ${referencia}${comp.nombre ? ', con comprobante' : ''}.`, quien(s))
   // Si con este pago la orden quedó sin saldo, se avisa en su historial (no se cierra sola).
   if (c.orden_id) {
