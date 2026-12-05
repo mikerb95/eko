@@ -16,7 +16,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
   try {
     const cc = Number(url.searchParams.get('cc'))
     if (cc) return json({ efecto: await efectoCuentaCobro(cc) })
-    return json(await estadoAlertaCaja())
+    // Solo Finanzas y admin registran el saldo en bancos (accionesControl.caja_saldo).
+    return json({ ...(await estadoAlertaCaja()), puedeSaldo: ['finanzas', 'admin'].includes(String(locals.role || '')) })
   } catch (e) {
     return fail('finanzas/alerta-caja', e)
   }

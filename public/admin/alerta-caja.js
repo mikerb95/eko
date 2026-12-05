@@ -6,7 +6,7 @@
 // consulta al cargar y al volver a la pestaña, como mucho cada 2 minutos.
 const API = '/api/admin/finanzas/alerta-caja'
 const raiz = document.getElementById('alerta-caja')
-const CLAVE = 'alertaCaja:v1'
+const CLAVE = 'alertaCaja:v2'
 const CADA = 120000
 let abierta = false
 let datos = null
@@ -42,16 +42,16 @@ function pintar() {
   if (!raiz || !datos) return
   const d = datos
   const enFinanzas = location.pathname === '/admin/finanzas'
-  const ir = enFinanzas ? '<button type="button" class="ac-ir" data-ir-tab="flujo">Ver el flujo de caja</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=flujo">Ver el flujo de caja</a>'
-  const irSaldo = enFinanzas ? '<button type="button" class="ac-ir" data-ir-tab="provisiones">Registrar saldo</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=provisiones">Registrar saldo</a>'
+  const ir = enFinanzas ? '<button type="button" class="ac-ir" data-ir-tab="flujo">Ver el flujo de caja</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=flujo&amp;desde=alerta">Ver el flujo de caja</a>'
+  const irSaldo = !d.puedeSaldo ? '' : enFinanzas ? '<button type="button" class="ac-ir" data-ir-tab="provisiones">Registrar saldo</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=provisiones&amp;desde=alerta">Registrar saldo</a>'
   if (!d.saldo) {
-    raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">No hay saldo en bancos registrado: la alerta de caja no puede saber si alcanza la plata. Se registra en Finanzas > Bancos y caja > Caja y pagos a los trabajadores.</p><div class="ac-acciones">${irSaldo}</div></div>`
+    raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">No hay saldo en bancos registrado: la alerta de caja no puede saber si alcanza la plata. ${d.puedeSaldo ? 'Se registra en Finanzas > Bancos y caja > Caja y pagos a los trabajadores.' : 'Lo registra Finanzas en Bancos y caja.'}</p><div class="ac-acciones">${irSaldo}</div></div>`
     raiz.hidden = false
     return
   }
   if (!d.huecos.length) {
     if (d.saldoViejo) {
-      raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">La caja alcanza, pero el saldo en bancos es de hace más de 7 días. Actualícelo en Finanzas > Bancos y caja > Caja y pagos a los trabajadores para que la alerta sea confiable.</p><div class="ac-acciones">${irSaldo}</div></div>`
+      raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">La caja alcanza, pero el saldo en bancos es de hace más de 7 días. ${d.puedeSaldo ? 'Actualícelo en Finanzas > Bancos y caja > Caja y pagos a los trabajadores' : 'Finanzas debe actualizarlo en Bancos y caja'} para que la alerta sea confiable.</p><div class="ac-acciones">${irSaldo}</div></div>`
       raiz.hidden = false
     } else {
       raiz.innerHTML = ''
@@ -103,9 +103,16 @@ raiz?.addEventListener('click', (e) => {
   // Dentro de Finanzas se cambia de sección sin recargar (sirve en la vista por secciones y en la de pestañas).
   const b = e.target.closest('[data-ir-tab]')
   if (b) {
-    if (window.FIN?.irA) { window.FIN.irA(b.dataset.irTab); window.scrollTo({ top: 0, behavior: 'smooth' }) } else location.href = `/admin/finanzas?tab=${b.dataset.irTab}`
+    if (window.FIN?.irA) { window.FIN.irA(b.dataset.irTab); enfocar(b.dataset.irTab) } else location.href = `/admin/finanzas?tab=${b.dataset.irTab}&desde=alerta`
   }
 })
+// La sección puede quedar abajo de otras del mismo grupo (el saldo va después de Gastos bancarios): se baja hasta ella.
+function enfocar(tab) {
+  // El formulario del saldo si está; si no, la sección. 'center' para que no lo tape la barra superior fija.
+  setTimeout(() => (document.getElementById(tab === 'provisiones' ? 'pv2-saldo' : '') || document.getElementById(`panel-${tab}`))?.scrollIntoView({ behavior: 'smooth', block: tab === 'provisiones' ? 'center' : 'start' }), 150)
+}
+const q = new URLSearchParams(location.search)
+if (location.pathname === '/admin/finanzas' && q.get('desde') === 'alerta' && q.get('tab')) setTimeout(() => enfocar(q.get('tab')), 400)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cargar() })
 // Otras pantallas la refrescan después de guardar algo que mueve la caja.
 window.alertaCaja = { refrescar: () => { sessionStorage.removeItem(CLAVE); return cargar(true) } }
