@@ -385,3 +385,5 @@
 .gm-tm-menos, .gm-tm-mas { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #3a3a3a; font-weight: 600; }
 .gm-tm-mas { background: #fff; color: #222; }
 @media (max-width: 560px) { .gm-tm-planes { grid-template-columns: 1fr; } }
+.gm-tm-resto { display: block; margin-top: .25em; }
+.gm-tm-planes .gm-cuenta-card > b.gm-cifra { font: 600 1.9em/1 var(--font-display, sans-serif); }
