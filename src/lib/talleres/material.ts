@@ -33,9 +33,10 @@ export async function enviarMaterial(taller: number, fecha: string): Promise<Res
       to: a.correo,
       nombre: a.nombre,
       capacitacion: `${nombreTaller(t)}: ${t.titulo}`,
-      area: area?.nombre ?? 'su área',
+      area: a.area === 'rptv' ? 'Gestión administrativa' : (area?.nombre ?? 'su área'),
       // Siempre el dominio público: es lo que la persona abre desde su correo.
-      url: `${SITE_URL}${area ? rutaRecursos(area.id) : '/academia/recursos'}`,
+      // RPTV no tiene banco en la academia: su material está en /rptv.
+      url: `${SITE_URL}${a.area === 'rptv' ? '/rptv' : area ? rutaRecursos(area.id) : '/academia/recursos'}`,
     })
     if (r.reason === 'not_configured') throw new UserError('El correo no está configurado (falta RESEND_API_KEY). No se envió nada.')
     if (r.sent) {

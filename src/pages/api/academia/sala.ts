@@ -2,13 +2,14 @@ import type { APIRoute } from 'astro'
 import { fail, json } from '../../../lib/apiError'
 import { SALA_COOKIE, codigoSala } from '../../../lib/auth'
 import { hoyEnBogota } from '../../../lib/agente/diasHabiles'
-import { AREA_IDS, nombreModulo } from '../../../lib/academia/reglas'
+import { AREA_SALA_IDS, nombreModulo } from '../../../lib/academia/reglas'
+import { retosParaArea } from '../../../lib/talleres/retosRptv'
 import { MAX_INSTRUCCION, MIN_INSTRUCCION, PRACTICAS_DIA, validarInstruccion } from '../../../lib/academia/practica'
 import { practicar, PracticaNoDisponible } from '../../../lib/academia/motorPractica'
 import { correoValido, INTENTOS_CODIGO, interaccionDe, limpiarCodigoSala, interaccionPublica, PREGUNTAS_DIA, registroSala, validarPregunta, votoValido, MAX_PREGUNTA } from '../../../lib/talleres/reglas'
 import { avisoPublico, codigoPC, codigoVigente, MINUTOS_CODIGO_PC, guardarOpinion, guardarPracticaSala, guardarPregunta, marcarEnSala, misRespuestas, opinionDe, practicasSalaDeHoy, preguntasDeHoyDe, registroPorCorreo, votar } from '../../../lib/talleres/datos'
 import { validarOpinion } from '../../../lib/talleres/opinion'
-import { ACLARACION_HERRAMIENTAS, herramientasDe } from '../../../lib/talleres/herramientas'
+import { aclaracionHerramientas, herramientasDe } from '../../../lib/talleres/herramientas'
 import { entrarASala, salaActual } from '../../../lib/talleres/sala'
 import { avanceDe, filaDeHoy, guardarAvance } from '../../../lib/talleres/datos'
 import { avisoTurno, miTurno, validarCaso } from '../../../lib/talleres/turnos'
@@ -90,7 +91,7 @@ export const GET: APIRoute = async ({ cookies }) => {
       })(),
       // Escenas marcadas: herramientas recomendadas del área (herramientas.ts).
       herramientas: t.celular?.[estado.escena]?.herramientas
-        ? { area: nombreModulo(asistente.area), items: herramientasDe(asistente.area), aclaracion: ACLARACION_HERRAMIENTAS }
+        ? { area: nombreModulo(asistente.area), items: herramientasDe(asistente.area), aclaracion: aclaracionHerramientas(asistente.area) }
         : null,
       mias: i ? await misRespuestas(t.n, i.id, asistente.id) : {},
       // Código para el PC que sigue vigente (si ya se usó, el celular lo quita).
@@ -99,7 +100,7 @@ export const GET: APIRoute = async ({ cookies }) => {
       retos:
         conRetos && avance
           ? {
-              items: t.retos!.map((r) => ({ id: r.id, concepto: r.concepto, titulo: r.titulo, meta: r.meta, pasos: r.pasos, peticion: r.peticion[asistente.area] ?? '', planB: r.planB ?? '', descarga: r.descarga ?? null })),
+              items: retosParaArea(t.retos!, asistente.area).map((r) => ({ id: r.id, concepto: r.concepto, titulo: r.titulo, meta: r.meta, pasos: r.pasos, peticion: r.peticion[asistente.area] ?? '', planB: r.planB ?? '', descarga: r.descarga ?? null })),
               hechos: avance.retos,
               caso: avance.caso,
               skill: SKILL_AREA[asistente.area] ? { ...SKILL_AREA[asistente.area]!, url: rutaSkill(asistente.area) } : null,
@@ -144,10 +145,10 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
       let datos = b
       if (!b?.nombre && !b?.apellido) {
         const previo = await registroPorCorreo(correo)
-        if (!previo || 'error' in registroSala({ ...previo, correo }, AREA_IDS)) return json({ nuevo: true })
+        if (!previo || 'error' in registroSala({ ...previo, correo }, AREA_SALA_IDS)) return json({ nuevo: true })
         datos = { ...previo, correo }
       }
-      const r = registroSala(datos, AREA_IDS)
+      const r = registroSala(datos, AREA_SALA_IDS)
       if ('error' in r) return json(r, 400)
       await entrarASala(t, r, cookies, ip, 'formulario')
       return json({ ok: true })

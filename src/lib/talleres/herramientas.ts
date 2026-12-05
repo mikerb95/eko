@@ -48,6 +48,10 @@ export const ESTADO_HERRAMIENTA: Record<EstadoHerramienta, { etiqueta: string; c
 export const ACLARACION_HERRAMIENTAS =
   'Las marcadas "Por crear" son personalizadas para Ekosolv: las debemos crear, todavía no existen. Las "Por verificar" existen, pero falta confirmar que funcionan con el plan y las herramientas de Ekosolv.'
 
+/** Para RPTV (área de la sala, no de Ekosolv) la aclaración no habla de Ekosolv. */
+export const aclaracionHerramientas = (area: string) =>
+  area === 'rptv' ? 'Las marcadas "Por verificar" existen, pero falta confirmar qué correo y calendario usa RPTV.' : ACLARACION_HERRAMIENTAS
+
 const ORDEN: EstadoHerramienta[] = ['lista', 'verificar', 'crear']
 
 const SEGUIMIENTO_PROPUESTAS: Herramienta = {
@@ -65,6 +69,14 @@ const ZOHO_MCP_COMERCIAL: Herramienta = {
 }
 
 const POR_AREA: Record<string, Herramienta[]> = {
+  // Gestión administrativa de Rafael Poveda Televisión (área solo de la sala, 2026-12-04).
+  rptv: [
+    { nombre: 'Skill control-asistencia-rptv', tipo: 'skill', estado: 'lista', para: 'La que crea hoy con su Excel del software de huella: cada semana adjunta el informe y sale el tablero de asistencia.' },
+    { nombre: 'Artefactos', tipo: 'incluida', estado: 'lista', para: 'Tableros y documentos que Claude arma a la vista, como el de asistencia, para revisar y compartir.' },
+    { nombre: 'App de Claude en el celular', tipo: 'incluida', estado: 'lista', para: 'Pegue una instrucción desde el celular y siga el mismo chat en el PC con la misma cuenta.' },
+    { nombre: 'Proyecto de gestión administrativa', tipo: 'proyecto', estado: 'lista', para: 'Un proyecto con sus instrucciones y documentos de siempre (circulares, control de vehículos) para no repetirlos.' },
+    { nombre: 'Conector del correo y el calendario', tipo: 'conector', estado: 'verificar', para: 'Que Claude lea los correos y la agenda de la gerencia para ordenarlos y dejar borradores. El envío lo hace usted.' },
+  ],
   gerencia: [
     { nombre: 'Conector Zoho CRM', tipo: 'conector', estado: 'lista', para: 'Ver cómo va cada oportunidad, los Briefs y las Quotes sin abrir Zoho. Cada cambio pide su permiso.' },
     { nombre: 'Proyecto de Gerencia', tipo: 'proyecto', estado: 'lista', para: 'Propuestas modelo, catálogo de servicios y tono de Ekosolv cargados una vez, para no repetirlos en cada conversación.' },
