@@ -82,7 +82,10 @@
 .mq-fijada { width: 1.3em; height: 1.3em; font-size: .75em; }
 .mq-logo { width: 2.2em; height: 2.2em; font-size: 1em; }
 .mq-logo.mq-zoho { background: linear-gradient(135deg, #e42527 0 25%, #089949 25% 50%, #226db4 50% 75%, #f9b21d 75%); }
-.mq-tienda, .mq-conector { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8em; padding: .8em; border-radius: .7em; background: #fff; border: 1px solid var(--mq-linea); }
+.mq-tienda, .mq-conector { display: flex; flex-wrap: wrap; align-items: center; gap: .8em; padding: .8em; border-radius: .7em; background: #fff; border: 1px solid var(--mq-linea); }
+/* En celular el botón baja a su propio renglón en vez de apretar el texto en una columna de pocos píxeles. */
+.mq-tienda > div, .mq-conector > div { flex: 1 1 8em; min-width: 0; }
+.mq-tienda > .mq-boton, .mq-conector > .mq-boton { margin-left: auto; }
 .mq-aviso { align-self: flex-start; padding: .45em .8em; border-radius: .5em; background: var(--mq-tinta); color: #fff; font-size: .8em; }
 
 /* ---------- Aplicación de escritorio ---------- */
