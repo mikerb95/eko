@@ -579,7 +579,8 @@ const totalMin = FASES.reduce((s, f) => s + f.min, 0)
   }
   @media (max-width: 520px) {
     .tm-roles div { grid-template-columns: 1fr; gap: 4px; }
-    .tm-pasos > li { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
+    .tm-pasos > li { grid-template-columns: 28px 1fr; gap: 10px; padding: 16px 16px 16px 12px; }
+    .tm-paso-n { width: 28px; height: 28px; }
     .tm-precios { grid-template-columns: 1fr; }
     .tm-ajustes { flex-direction: column; }
     .tm-menu { width: auto; flex-direction: row; flex-wrap: wrap; }
