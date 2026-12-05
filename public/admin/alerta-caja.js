@@ -42,15 +42,16 @@ function pintar() {
   if (!raiz || !datos) return
   const d = datos
   const enFinanzas = location.pathname === '/admin/finanzas'
-  const ir = enFinanzas ? '<button type="button" class="ac-ir" data-ir-flujo>Ver el flujo de caja</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=flujo">Ver el flujo de caja</a>'
+  const ir = enFinanzas ? '<button type="button" class="ac-ir" data-ir-tab="flujo">Ver el flujo de caja</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=flujo">Ver el flujo de caja</a>'
+  const irSaldo = enFinanzas ? '<button type="button" class="ac-ir" data-ir-tab="provisiones">Registrar saldo</button>' : '<a class="ac-ir" href="/admin/finanzas?tab=provisiones">Registrar saldo</a>'
   if (!d.saldo) {
-    raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">No hay saldo en bancos registrado: la alerta de caja no puede saber si alcanza la plata. Regístrelo en Finanzas, pestaña Provisiones.</p></div>`
+    raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">No hay saldo en bancos registrado: la alerta de caja no puede saber si alcanza la plata. Se registra en Finanzas > Bancos y caja > Caja y pagos a los trabajadores.</p><div class="ac-acciones">${irSaldo}</div></div>`
     raiz.hidden = false
     return
   }
   if (!d.huecos.length) {
     if (d.saldoViejo) {
-      raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">La caja alcanza, pero el saldo en bancos es de hace más de 7 días. Actualícelo en Finanzas, pestaña Provisiones, para que la alerta sea confiable.</p></div>`
+      raiz.innerHTML = `<div class="ac-franja es-info"><span class="ac-punto" aria-hidden="true"></span><p class="ac-txt">La caja alcanza, pero el saldo en bancos es de hace más de 7 días. Actualícelo en Finanzas > Bancos y caja > Caja y pagos a los trabajadores para que la alerta sea confiable.</p><div class="ac-acciones">${irSaldo}</div></div>`
       raiz.hidden = false
     } else {
       raiz.innerHTML = ''
@@ -99,9 +100,10 @@ async function cargar(forzar = false) {
 
 raiz?.addEventListener('click', (e) => {
   if (e.target.closest('.ac-detalle')) { abierta = !abierta; pintar() }
-  if (e.target.closest('[data-ir-flujo]')) {
-    const t = document.querySelector('.subtab[data-tab="flujo"]')
-    if (t) { t.click(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }) } else location.href = '/admin/finanzas?tab=flujo'
+  // Dentro de Finanzas se cambia de sección sin recargar (sirve en la vista por secciones y en la de pestañas).
+  const b = e.target.closest('[data-ir-tab]')
+  if (b) {
+    if (window.FIN?.irA) { window.FIN.irA(b.dataset.irTab); window.scrollTo({ top: 0, behavior: 'smooth' }) } else location.href = `/admin/finanzas?tab=${b.dataset.irTab}`
   }
 })
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cargar() })

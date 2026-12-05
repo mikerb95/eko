@@ -166,7 +166,7 @@ function renderAlerta() {
   const P = K().puede
   if (!a) { $('#fl-alerta').innerHTML = ''; $('#fl-alerta-cfg').innerHTML = ''; return }
   let html
-  if (!a.saldo) html = avisos([['warn', 'Sin saldo en bancos registrado no se puede saber si alcanza la plata. Regístrelo en "Provisiones".']])
+  if (!a.saldo) html = avisos([['warn', 'Sin saldo en bancos registrado no se puede saber si alcanza la plata. Regístrelo en "Bancos y caja > Caja y pagos a los trabajadores".']])
   else {
     html = `<div class="fc-alerta">${['con', 'sin'].map((l) => {
       const h = a.huecos.find((x) => x.linea === l)
@@ -178,7 +178,7 @@ function renderAlerta() {
         ${h.delDia.length ? `<ul class="fc-items">${h.delDia.slice(0, 6).map((it) => `<li class="${it.vencida ? 'is-vencido' : ''}"><span class="fc-it-f">${esc(fmtCorto(it.fecha))}${it.vencida ? ' · vencido' : ''}</span><span class="fc-it-c">${esc(it.concepto)}<small>${esc(catNombre(it.categoria))} · ${esc(it.origen)}</small></span><span class="fc-it-v fc-sale">− ${esc(pesos(it.valor))}</span></li>`).join('')}</ul>` : ''}
         <p class="t2">${esc(ayuda)}</p></div>`
     }).join('')}</div>`
-    if (a.saldoViejo) html = avisos([['info', `El saldo de partida es del ${fmtCorto(a.saldo.fecha)}: actualícelo en "Provisiones" para que la alerta sea confiable.`]]) + html
+    if (a.saldoViejo) html = avisos([['info', `El saldo de partida es del ${fmtCorto(a.saldo.fecha)}: actualícelo en "Bancos y caja > Caja y pagos a los trabajadores" para que la alerta sea confiable.`]]) + html
   }
   $('#fl-alerta').innerHTML = html
   const ed = P.colchon ? '' : 'disabled'
@@ -206,8 +206,8 @@ function renderFlujo() {
   const f = K().flujo
   const P = K().puede
   const av = []
-  if (!f.saldo) av.push(['warn', 'No hay saldo en bancos registrado: la proyección muestra entradas y salidas, pero no el saldo. Regístrelo en "Provisiones".'])
-  else if (f.saldo.fecha < new Date(Date.parse(`${E().hoy}T12:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10)) av.push(['info', `El saldo es del ${fmtCorto(f.saldo.fecha)}: actualícelo en "Provisiones" para que la proyección arranque de lo real.`])
+  if (!f.saldo) av.push(['warn', 'No hay saldo en bancos registrado: la proyección muestra entradas y salidas, pero no el saldo. Regístrelo en "Bancos y caja > Caja y pagos a los trabajadores".'])
+  else if (f.saldo.fecha < new Date(Date.parse(`${E().hoy}T12:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10)) av.push(['info', `El saldo es del ${fmtCorto(f.saldo.fecha)}: actualícelo en "Bancos y caja > Caja y pagos a los trabajadores" para que la proyección arranque de lo real.`])
   if (!f.externos.at) av.push(['info', 'Todavía no se han traído las cuentas por cobrar y por pagar de Books o Siigo: use "Actualizar" para incluirlas.'])
   for (const e of f.externos.errores || []) av.push(['warn', e])
   if (f.externos.truncado) av.push(['warn', 'Books o Siigo devolvieron más documentos de los que se leen: la proyección puede estar incompleta.'])
@@ -222,7 +222,7 @@ function renderFlujo() {
   const conSaldo = ss.filter((s) => s.saldoFinal !== null)
   const peor = conSaldo.length ? conSaldo.reduce((a, s) => (s.saldoFinal < a.saldoFinal ? s : a)) : null
   const k = [
-    ['Saldo en bancos', f.saldo ? pesos(f.saldo.valor) : 'Sin registrar', '#1f8a8a', f.saldo ? `Al ${fmtCorto(f.saldo.fecha)}` : 'Se registra en Provisiones'],
+    ['Saldo en bancos', f.saldo ? pesos(f.saldo.valor) : 'Sin registrar', '#1f8a8a', f.saldo ? `Al ${fmtCorto(f.saldo.fecha)}` : 'Se registra en Caja y pagos a los trabajadores'],
     [`Entra en ${ss.length} semanas`, pesos(entra), '#46a85b', 'Facturas por cobrar'],
     [`Sale en ${ss.length} semanas`, pesos(sale), '#e8920c', 'Proveedores, impuestos, nómina'],
     ['Semana más apretada', peor ? pesos(peor.saldoFinal) : 'Sin saldo', peor && peor.saldoFinal < 0 ? '#d8453a' : '#8b5cf6', peor ? `Semana del ${fmtCorto(peor.inicio)}` : 'Registre el saldo', peor && peor.saldoFinal < 0],
