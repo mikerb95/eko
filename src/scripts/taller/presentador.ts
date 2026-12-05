@@ -217,6 +217,34 @@ function montar(d: DatosPr) {
     pintarTema()
   })
   pintarTema()
+
+  // Pantalla completa: botón de ícono junto al tema y tecla F. Se esconde si el navegador no lo permite.
+  const pantallaBtn = $<HTMLButtonElement>('[data-pantalla-btn]')
+  const pintarPantalla = () => {
+    const on = !!document.fullscreenElement
+    pantallaBtn.setAttribute('aria-pressed', String(on))
+    const txt = on ? 'Salir de pantalla completa' : 'Pantalla completa'
+    pantallaBtn.setAttribute('aria-label', txt)
+    pantallaBtn.title = `${txt} (F)`
+  }
+  const alternarPantalla = () => {
+    const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+    p?.catch((err) => console.error('[presentador] pantalla completa', err))
+  }
+  if (!document.fullscreenEnabled) pantallaBtn.hidden = true
+  pantallaBtn.addEventListener('click', alternarPantalla)
+  document.addEventListener('fullscreenchange', pintarPantalla)
+  pintarPantalla()
+  addEventListener('keydown', (ev) => {
+    if ((ev.key === 'f' || ev.key === 'F') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && document.fullscreenEnabled) {
+      const el = ev.target as HTMLElement | null
+      if (!el?.closest('input, textarea, select, [contenteditable="true"]')) {
+        ev.preventDefault()
+        alternarPantalla()
+        return
+      }
+    }
+  })
   addEventListener('keydown', (ev) => {
     const dir = direccionTecla(ev)
     if (dir) {
