@@ -25,6 +25,7 @@ import {
   listaCorreos,
   motivosGerencia,
   normOrden,
+  porRevisar,
   puede,
   radicado,
   ROLES_CC,
@@ -67,23 +68,31 @@ export async function leerConfigCC(): Promise<ConfigCC> {
 }
 
 /**
- * Finanzas, Gerencia y el administrador escriben los correos. Las reglas
- * (tope y cuándo va a Gerencia) solo las cambian Gerencia y el administrador:
- * Finanzas no se afloja sus propios controles.
+ * Los correos de Finanzas los escriben Finanzas, Gerencia y el administrador.
+ * Los de Gerencia y las reglas (tope y cuándo va a Gerencia) solo Gerencia:
+ * quien registra pagos (Finanzas y el administrador) no puede aflojarse sus
+ * propios controles ni sacar a Gerencia de los avisos.
  */
 async function guardarConfigCC(s: SesionCC, b: any): Promise<void> {
   const actual = await leerConfigCC()
   const nueva: ConfigCC = { ...actual, reglas: { ...actual.reglas } }
   try {
     if (b.correos_finanzas !== undefined) nueva.correos_finanzas = listaCorreos(b.correos_finanzas)
-    if (b.correos_gerencia !== undefined) nueva.correos_gerencia = listaCorreos(b.correos_gerencia)
+    if (b.correos_gerencia !== undefined) {
+      const lista = listaCorreos(b.correos_gerencia)
+      if (s.rol !== 'gerencia' && JSON.stringify(lista) !== JSON.stringify(actual.correos_gerencia)) throw new UserError('Los correos de Gerencia los cambia Gerencia.', 403)
+      nueva.correos_gerencia = lista
+    }
   } catch (e: any) {
+    if (e instanceof UserError) throw e
     throw new UserError(e.message)
   }
   if (b.reglas !== undefined) {
-    if (s.rol === 'finanzas') throw new UserError('Las reglas de aprobación las cambia Gerencia.')
+    if (s.rol !== 'gerencia') throw new UserError('Las reglas de aprobación las cambia Gerencia.', 403)
     const r = b.reglas || {}
-    const tope = Number(String(r.tope ?? '').replace(/\D/g, ''))
+    const crudo = String(r.tope ?? '').replace(/\D/g, '')
+    if (!crudo) throw new UserError('Escriba el tope. Si no quiere tope, escriba 0.')
+    const tope = Number(crudo)
     if (!Number.isFinite(tope)) throw new UserError('El tope no es un valor válido.')
     nueva.reglas = { tope, sin_orden: !!r.sin_orden, supera_orden: !!r.supera_orden, proveedor_nuevo: !!r.proveedor_nuevo }
   }
@@ -120,6 +129,7 @@ const filaOrden = (f: any): OrdenCompra & { creada_por: string; created_at: stri
   fecha: String(f.fecha),
   estado: String(f.estado) as OrdenCompra['estado'],
   creada_por: String(f.creada_por),
+  creada_rol: String(f.creada_rol ?? ''),
   created_at: String(f.created_at),
 })
 
@@ -179,6 +189,26 @@ async function cuenta(id: number): Promise<FilaCuenta> {
   return filaCuenta(r.rows[0])
 }
 
+const filaEvento = (f: any) => ({
+  id: Number(f.id),
+  cuenta_id: f.cuenta_id == null ? null : Number(f.cuenta_id),
+  orden_id: f.orden_id == null ? null : Number(f.orden_id),
+  accion: String(f.accion),
+  detalle: String(f.detalle),
+  por: String(f.por),
+  created_at: String(f.created_at),
+})
+
+/**
+ * Historial completo de una cuenta, en orden. Se pide aparte al abrirla: así
+ * ninguna cuenta vieja pierde su historial por un límite de la carga general.
+ */
+export async function eventosCuenta(id: number) {
+  await asegurarEsquema()
+  const r = await db().execute({ sql: `SELECT * FROM fin_cc_eventos WHERE cuenta_id = ? ORDER BY id ASC`, args: [id] })
+  return (r.rows as any[]).map(filaEvento)
+}
+
 async function evento(cuentaId: number | null, ordenId: number | null, accion: string, detalle: string, por: string) {
   await db().execute({
     sql: `INSERT INTO fin_cc_eventos (cuenta_id, orden_id, accion, detalle, por, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
@@ -200,18 +230,11 @@ export async function estadoCC(s: SesionCC) {
     leerConfigCC(),
     ordenes(),
     cuentas(),
-    db().execute(`SELECT * FROM fin_cc_eventos ORDER BY id DESC LIMIT 3000`),
+    // Solo lo que no es de una cuenta (órdenes y ajustes); el de cada cuenta lo trae eventosCuenta().
+    db().execute(`SELECT * FROM fin_cc_eventos WHERE cuenta_id IS NULL ORDER BY id DESC`),
     cuentasBancarias(),
   ])
-  const eventos = (ev.rows as any[]).map((f) => ({
-    id: Number(f.id),
-    cuenta_id: f.cuenta_id == null ? null : Number(f.cuenta_id),
-    orden_id: f.orden_id == null ? null : Number(f.orden_id),
-    accion: String(f.accion),
-    detalle: String(f.detalle),
-    por: String(f.por),
-    created_at: String(f.created_at),
-  }))
+  const eventos = (ev.rows as any[]).map(filaEvento)
   const vistaCuentas = cs.map((c) => {
     const motivos = motivosGerencia(c, cs, os, cfg.reglas)
     const orden = c.orden_id ? os.find((o) => o.id === c.orden_id) : undefined
@@ -225,7 +248,6 @@ export async function estadoCC(s: SesionCC) {
       motivos,
       cuenta_bancaria: bancos.has(normNit(c.documento)) ? bancos.get(normNit(c.documento))! : null,
       puede: Object.fromEntries((['asociar', 'enviar_gerencia', 'aprobar', 'devolver', 'pagar', 'rechazar'] as AccionCC[]).map((a) => [a, puede(a, s.rol, c, motivos).ok])),
-      eventos: eventos.filter((e) => e.cuenta_id === c.id).reverse(),
     }
   })
   const vistaOrdenes = os.map((o) => {
@@ -234,16 +256,17 @@ export async function estadoCC(s: SesionCC) {
     return {
       ...o,
       saldo: saldoOrden(o, cs),
+      por_revisar: porRevisar(o.id, cs),
       pagado,
       cuentas: suyas.map((c) => ({ id: c.id, radicado: radicado(c.id, c.created_at), valor: c.valor, estado: c.estado, estado_txt: ESTADO_CC_TXT[c.estado] })),
-      eventos: eventos.filter((e) => e.orden_id === o.id && e.cuenta_id == null).reverse(),
+      eventos: eventos.filter((e) => e.orden_id === o.id).reverse(),
     }
   })
   return {
     yo: { usuario: s.usuario, rol: s.rol },
     config: cfg,
     falta_correo: !cfg.correos_finanzas.length,
-    puedeReglas: s.rol !== 'finanzas',
+    puedeReglas: s.rol === 'gerencia',
     puedePreparar: s.rol === 'finanzas' || s.rol === 'admin',
     cuentas: vistaCuentas,
     ordenes: vistaOrdenes,
@@ -293,6 +316,35 @@ export async function pendientesDeRol(rol: string): Promise<number> {
 
 // ------------------------------------------------------------------ recepción pública
 
+/**
+ * Límites del formulario público contados en la base, no en la memoria del
+ * servidor: Vercel corre varias copias y cada una lleva su propia cuenta, así
+ * que el límite en memoria solo frena a quien cae siempre en la misma. Cada
+ * envío dispara una constancia al correo que se escriba: sin esto, un robot
+ * podría usar el portal para mandar correos a terceros con el nombre de Ekosolv.
+ */
+export const LIMITES_PUBLICOS = { porIpHora: 6, porCorreoDia: 10, totalHora: 40 }
+
+async function limitesPublicos(ip: string, correo: string) {
+  const hace = (ms: number) => new Date(Date.now() - ms).toISOString()
+  const hora = hace(3600_000)
+  const r = await db().execute({
+    sql: `SELECT
+            SUM(CASE WHEN ip = ? AND created_at > ? THEN 1 ELSE 0 END) AS ip,
+            SUM(CASE WHEN correo = ? THEN 1 ELSE 0 END) AS correo,
+            SUM(CASE WHEN created_at > ? THEN 1 ELSE 0 END) AS total
+          FROM fin_cuentas_cobro WHERE created_at > ?`,
+    args: [ip.slice(0, 60), hora, correo, hora, hace(24 * 3600_000)],
+  })
+  const f = (r.rows[0] || {}) as any
+  if (Number(f.ip || 0) >= LIMITES_PUBLICOS.porIpHora) throw new UserError('Ha enviado varias cuentas seguidas. Intente de nuevo en una hora.', 429)
+  if (Number(f.correo || 0) >= LIMITES_PUBLICOS.porCorreoDia) throw new UserError('Este correo ya envió varias cuentas hoy. Si necesita enviar más, escríbale a Finanzas.', 429)
+  if (Number(f.total || 0) >= LIMITES_PUBLICOS.totalHora) {
+    console.error('[cuentas-cobro] tope global de envíos por hora alcanzado')
+    throw new UserError('El portal está recibiendo muchas cuentas en este momento. Intente de nuevo en una hora.', 429)
+  }
+}
+
 export interface ArchivoSubido {
   nombre: string
   datos: Uint8Array
@@ -312,6 +364,7 @@ export async function recibirCuentaPublica(campos: Record<string, unknown>, arch
     throw new UserError(err.message)
   }
   if (!archivo || !archivo.datos.length) throw new UserError('Adjunte el PDF de la cuenta de cobro.')
+  await limitesPublicos(ip, e.correo)
   const total = archivo.datos.length + (anexo?.datos.length || 0)
   if (total > TAMANO_TOTAL_MAXIMO) throw new UserError('Los archivos pesan más de 4 MB entre los dos. Reduzca el tamaño del PDF o envíe el anexo aparte.')
   const mime = tipoArchivo(archivo.datos)
@@ -386,7 +439,6 @@ export async function recibirCuentaPublica(campos: Record<string, unknown>, arch
       ['Cuenta de cobro', e.numero],
       ['Fecha', e.fecha],
       ['Valor', pesos(e.valor)],
-      ['Concepto', e.concepto],
       ['Recibida', new Date(ts).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'long', timeStyle: 'short' })],
     ],
   })
@@ -454,8 +506,8 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
       if (ya.rows[0]) throw new UserError(`Ya existe una orden con el número ${o.numero}.`)
       const ts = ahora()
       const r = await db().execute({
-        sql: `INSERT INTO fin_ordenes_compra (numero, numero_norm, nit, proveedor, concepto, valor, fecha, fecha_pago, estado, creada_por, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'abierta', ?, ?, ?)`,
-        args: [o.numero, normOrden(o.numero), o.nit, o.proveedor, o.concepto, o.valor, o.fecha, fechaPago, quien(s), ts, ts],
+        sql: `INSERT INTO fin_ordenes_compra (numero, numero_norm, nit, proveedor, concepto, valor, fecha, fecha_pago, estado, creada_por, creada_rol, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'abierta', ?, ?, ?, ?)`,
+        args: [o.numero, normOrden(o.numero), o.nit, o.proveedor, o.concepto, o.valor, o.fecha, fechaPago, quien(s), s.rol, ts, ts],
       })
       const oid = Number(r.lastInsertRowid)
       await evento(null, oid, 'orden_creada', `Orden ${o.numero} para ${o.proveedor} (${o.nit}) por ${pesos(o.valor)}${fechaPago ? `, se paga el ${fechaPago}` : ''}.`, quien(s))
@@ -491,12 +543,14 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
         if (!o || o.estado !== 'abierta') throw new UserError('Esa orden no está abierta.')
         if (normNit(o.nit) !== normNit(c.documento)) throw new UserError('La orden es de otro proveedor (otro NIT): no se puede atar a esta cuenta.')
         const saldo = saldoOrden(o, cs, c.id)
-        await db().execute({ sql: `UPDATE fin_cuentas_cobro SET orden_id = ?, asociacion = 'manual', asociacion_nota = ?, updated_at = ? WHERE id = ?`, args: [o.id, `Atada a mano a la orden ${o.numero}.`, ahora(), c.id] })
+        const u = await db().execute({ sql: `UPDATE fin_cuentas_cobro SET orden_id = ?, asociacion = 'manual', asociacion_nota = ?, updated_at = ? WHERE id = ? AND estado IN ('recibida', 'devuelta')`, args: [o.id, `Atada a mano a la orden ${o.numero}.`, ahora(), c.id] })
+        if (!u.rowsAffected) throw new UserError('La cuenta cambió mientras la revisaba. Recargue la página.', 409)
         await evento(c.id, o.id, 'asociada', `Atada a mano a la orden ${o.numero} (saldo ${pesos(saldo)}).${nota ? ` ${nota}` : ''}`, quien(s))
       } else {
         if (!c.orden_id) return null
         const antes = os.find((x) => x.id === c.orden_id)
-        await db().execute({ sql: `UPDATE fin_cuentas_cobro SET orden_id = NULL, asociacion = '', asociacion_nota = ?, updated_at = ? WHERE id = ?`, args: ['Se quitó la orden a mano.', ahora(), c.id] })
+        const u = await db().execute({ sql: `UPDATE fin_cuentas_cobro SET orden_id = NULL, asociacion = '', asociacion_nota = ?, updated_at = ? WHERE id = ? AND estado IN ('recibida', 'devuelta')`, args: ['Se quitó la orden a mano.', ahora(), c.id] })
+        if (!u.rowsAffected) throw new UserError('La cuenta cambió mientras la revisaba. Recargue la página.', 409)
         await evento(c.id, c.orden_id, 'desasociada', `Se quitó la orden ${antes?.numero ?? ''}.${nota ? ` ${nota}` : ''}`, quien(s))
       }
       return null
@@ -565,6 +619,8 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
       if (nota.length < 5) throw new UserError('Escriba por qué se rechaza la cuenta de cobro.')
       await cambiarEstado(c.id, ['recibida', 'devuelta', 'aprobada'], 'rechazada', { rechazo_motivo: nota })
       await evento(c.id, c.orden_id, 'rechazada', `Rechazada: ${nota}`, quien(s))
+      // Lo que esta cuenta ocupaba en la orden queda libre: las pendientes del mismo NIT vuelven a intentar atarse.
+      await reasociarPendientes(c.documento)
       return null
     }
 
@@ -572,7 +628,7 @@ export async function ejecutarCC(s: SesionCC, accion: string, b: any) {
       if (!['finanzas', 'admin'].includes(s.rol)) throw new UserError('Solo Finanzas reenvía la constancia.', 403)
       const c = await cuenta(id)
       const rad = radicado(c.id, c.created_at)
-      const r = await acuseCuentaCobro({ to: c.correo, replyTo: await correosFinanzas(await leerConfigCC()), radicado: rad, filas: [['Cuenta de cobro', c.numero], ['Fecha', c.fecha], ['Valor', pesos(c.valor)], ['Concepto', c.concepto]] })
+      const r = await acuseCuentaCobro({ to: c.correo, replyTo: await correosFinanzas(await leerConfigCC()), radicado: rad, filas: [['Cuenta de cobro', c.numero], ['Fecha', c.fecha], ['Valor', pesos(c.valor)]] })
       await db().execute({ sql: `UPDATE fin_cuentas_cobro SET acuse_estado = ? WHERE id = ?`, args: [r.enviado ? 'enviado' : `fallido:${r.motivo || ''}`, id] })
       await evento(id, null, 'acuse', r.enviado ? `Constancia reenviada a ${c.correo}.` : `No salió la constancia a ${c.correo} (${r.motivo}).`, quien(s))
       if (!r.enviado) throw new UserError('No se pudo enviar el correo. Revise que el correo esté configurado e intente más tarde.')
