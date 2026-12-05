@@ -168,6 +168,20 @@ test('una orden registrada después de la cuenta la manda a Gerencia, salvo que 
   assert.deepEqual(motivosGerencia(c, [pagada, c], [tarde], { ...reglas, sin_orden: false }), [])
 })
 
+test('proveedor nuevo mira Pagos a proveedores; correo distinto de un NIT conocido va a Gerencia', () => {
+  const reglas = { ...REGLAS_DEFECTO, sin_orden: false }
+  const c = cc(2, { valor: 100_000, correo: 'ana@x.co' })
+  assert.deepEqual(motivosGerencia(c, [c], [], reglas).map((m) => m.id), ['proveedor_nuevo'])
+  assert.deepEqual(motivosGerencia(c, [c], [], reglas, { nitsPagados: new Set(['1020304050']) }), [])
+  const pagada = cc(1, { estado: 'pagada', correo: 'ana@x.co' })
+  assert.deepEqual(motivosGerencia(c, [pagada, c], [], reglas), [])
+  const otro = cc(3, { valor: 100_000, correo: 'falso@y.co' })
+  assert.deepEqual(motivosGerencia(otro, [pagada, otro], [], reglas).map((m) => m.id), ['correo_nuevo'])
+  const conocidos = { nitsPagados: new Set(['1020304050']), correos: new Map([['1020304050', new Set(['pagos@ana.co'])]]) }
+  assert.deepEqual(motivosGerencia(otro, [otro], [], reglas, conocidos).map((m) => m.id), ['correo_nuevo'])
+  assert.deepEqual(motivosGerencia(otro, [otro], [], { ...reglas, proveedor_nuevo: false }, conocidos), [])
+})
+
 test('el número de la cuenta no admite enlaces ni símbolos raros', () => {
   assert.equal(limpiarEnvio(envio({ numero: 'CC-015/2026 #3' }), HOY).numero, 'CC-015/2026 #3')
   assert.equal(limpiarEnvio(envio({ numero: 'https://spam.io' }), HOY).numero, 'https//spamio')

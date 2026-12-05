@@ -289,7 +289,7 @@ export function leerConfig(v: unknown): ConfigCC {
 }
 
 export interface MotivoGerencia {
-  id: 'tope' | 'sin_orden' | 'orden_posterior' | 'supera_orden' | 'proveedor_nuevo' | 'repetida'
+  id: 'tope' | 'sin_orden' | 'orden_posterior' | 'supera_orden' | 'proveedor_nuevo' | 'correo_nuevo' | 'repetida'
   texto: string
 }
 
@@ -298,11 +298,20 @@ export interface MotivoGerencia {
  * Vacío = Finanzas puede pagar sin enviarla. "Posible repetida" siempre cuenta,
  * no se apaga.
  */
+/** Lo que se sabe del proveedor fuera de este módulo (Pagos a proveedores). */
+export interface ProveedoresConocidos {
+  /** NIT a los que ya se les registró un pago hecho en Pagos a proveedores. */
+  nitsPagados?: ReadonlySet<string>
+  /** Correos registrados de cada NIT en Pagos a proveedores. */
+  correos?: ReadonlyMap<string, ReadonlySet<string>>
+}
+
 export function motivosGerencia(
   c: CuentaCobro,
   todas: readonly CuentaCobro[],
   ordenes: readonly OrdenCompra[],
   reglas: ReglasCC,
+  conocidos: ProveedoresConocidos = {},
 ): MotivoGerencia[] {
   const out: MotivoGerencia[] = []
   if (reglas.tope > 0 && c.valor > reglas.tope) out.push({ id: 'tope', texto: `Supera el tope de ${pesos(reglas.tope)}.` })
@@ -321,8 +330,16 @@ export function motivosGerencia(
   }
   if (reglas.proveedor_nuevo) {
     const nit = normNit(c.documento)
-    const pagadasAntes = todas.some((x) => x.id !== c.id && x.estado === 'pagada' && normNit(x.documento) === nit)
-    if (!pagadasAntes) out.push({ id: 'proveedor_nuevo', texto: 'Es la primera cuenta de cobro que se le pagaría a este NIT.' })
+    const pagadas = todas.filter((x) => x.id !== c.id && x.estado === 'pagada' && normNit(x.documento) === nit)
+    if (!pagadas.length && !conocidos.nitsPagados?.has(nit)) out.push({ id: 'proveedor_nuevo', texto: 'Nunca se le ha pagado a este NIT (ni aquí ni en Pagos a proveedores).' })
+    else {
+      // Proveedor conocido que escribe desde un correo que nunca usó: cualquiera
+      // puede enviar una cuenta con el NIT de otro, y esta es la señal.
+      const correos = new Set([...pagadas.map((x) => x.correo.toLowerCase()), ...(conocidos.correos?.get(nit) ?? [])])
+      if (correos.size && !correos.has(c.correo.toLowerCase())) {
+        out.push({ id: 'correo_nuevo', texto: `Llegó desde ${c.correo}, un correo que este NIT no había usado (antes: ${[...correos].slice(0, 3).join(', ')}).` })
+      }
+    }
   }
   const rep = repetidas(c, todas)
   if (rep.length) out.push({ id: 'repetida', texto: `Puede estar repetida: se parece a ${rep.map((x) => radicado(x.id, x.created_at)).join(', ')}.` })
