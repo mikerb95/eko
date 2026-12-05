@@ -34,7 +34,7 @@ const dos = (n: number) => String(n).padStart(2, '0')
         <p class="kicker">Capacitación en IA · Gestión administrativa</p>
         <h1>Instrucciones para <span>copiar</span></h1>
         <ol class="pasos" aria-label="Cómo usar esta página">
-          {COMO_USAR.map((p) => <li><b>{p.verbo}</b> {p.texto}</li>)}
+          {COMO_USAR.map((p) => <li><span><b>{p.verbo}</b> {p.texto}</span></li>)}
         </ol>
       </section>
 
