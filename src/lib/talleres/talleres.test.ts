@@ -23,7 +23,7 @@ import {
   MAX_PREGUNTA,
   votoValido,
 } from './reglas.ts'
-import { AREA_IDS } from '../academia/reglas.ts'
+import { AREA_IDS, AREA_SALA_IDS } from '../academia/reglas.ts'
 import { aHtml } from './formato.ts'
 import { camposOpinion, validarOpinion, MAX_RESPUESTA_OPINION, TOTAL_CAPACITACIONES } from './opinion.ts'
 import type { Taller } from './tipos.ts'
@@ -52,7 +52,8 @@ for (const t of Object.values(TALLERES)) {
         assert.ok(ej?.titulo && ej.texto, `${escena}: falta ${a}`)
         assert.ok(!/[\u2013\u2014]/.test(ej.titulo + ej.texto), `${escena}/${a}: guion largo`)
       }
-      assert.deepEqual(Object.keys(porArea).sort(), [...AREA_IDS].sort(), `${escena}: áreas de más`)
+      // Además de las de la academia, se admiten las áreas que solo existen en la sala (RPTV).
+      assert.deepEqual(Object.keys(porArea).filter((a) => !AREA_SALA_IDS.includes(a)), [], `${escena}: áreas de más`)
     }
   })
 
