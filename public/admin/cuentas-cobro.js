@@ -284,14 +284,32 @@ function subpanel(tipo, c) {
   return ''
 }
 
-function detalle() {
-  const c = E.cuentas.find((x) => x.id === abierta)
-  if (!c) return ''
-  const linea = c.eventos.map((e) => `
+// Historial completo de cada cuenta: se pide al abrirla (no viene en la carga general).
+const historiales = new Map()
+
+function historialHtml(id) {
+  const h = historiales.get(id)
+  if (h === undefined) {
+    historiales.set(id, 'cargando')
+    fetch(`${API}?historial=${id}`, { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { historiales.set(id, j?.eventos ?? null) })
+      .catch(() => { historiales.set(id, null) })
+      .finally(() => { const el = document.getElementById('cc-historial'); if (el && abierta === id) el.innerHTML = historialHtml(id) })
+    return '<p class="cc-gris">Cargando el historial…</p>'
+  }
+  if (h === 'cargando') return '<p class="cc-gris">Cargando el historial…</p>'
+  if (!h) return '<p class="cc-gris">No se pudo cargar el historial. Cierre y vuelva a abrir la cuenta.</p>'
+  return `<ol class="cc-linea">${h.map((e) => `
     <li class="ev-${esc(e.accion)}"><span class="cc-ev-punto"></span><div>
       <b>${esc(ACCION_TXT[e.accion] || e.accion)}</b><span>${esc(e.detalle)}</span>
       <small>${esc(fechaHora(e.created_at))} · ${esc(e.por)}</small>
-    </div></li>`).join('')
+    </div></li>`).join('')}</ol>`
+}
+
+function detalle() {
+  const c = E.cuentas.find((x) => x.id === abierta)
+  if (!c) return ''
   const acuseMal = c.acuse_estado.startsWith('fallido')
   return `<div class="cc-velo" data-cerrar></div>
   <aside class="cc-cajon" role="dialog" aria-modal="true" aria-label="Cuenta de cobro ${esc(c.radicado)}">
@@ -320,7 +338,7 @@ function detalle() {
       <h4>Qué sigue</h4>
       ${bloqueAcciones(c)}
       <h4>Historial</h4>
-      <ol class="cc-linea">${linea}</ol>
+      <div id="cc-historial">${historialHtml(c.id)}</div>
     </div>
   </aside>`
 }
@@ -421,7 +439,7 @@ function listaOrdenes() {
         <span class="cc-oc-barra" title="Pagado ${pesos(o.pagado)} · comprometido ${pesos(usado)} de ${pesos(o.valor)}">
           <span class="usado" style="width:${pct.toFixed(1)}%"></span><span class="pagado" style="width:${pagPct.toFixed(1)}%"></span>
         </span>
-        <span class="cc-oc-saldo"><b>${pesos(o.saldo)}</b><small>saldo de ${pesos(o.valor)}</small></span>
+        <span class="cc-oc-saldo"><b>${pesos(o.saldo)}</b><small>saldo de ${pesos(o.valor)}</small>${o.por_revisar ? `<small>${pesos(o.por_revisar)} por revisar</small>` : ''}</span>
         <span class="cc-mini-estado o-${o.estado}">${{ abierta: 'Abierta', cerrada: 'Cerrada', anulada: 'Anulada' }[o.estado]}</span>
       </button>
       ${abiertaEsta ? `<div class="cc-oc-det">
@@ -433,7 +451,7 @@ function listaOrdenes() {
     </li>`
   })
   return `<div class="cc-barra">
-      <p class="cc-gris">Las cuentas de cobro se atan solas a estas órdenes: por el número que escribe quien cobra o por su NIT y el saldo.</p>
+      <p class="cc-gris">Las cuentas de cobro se atan solas a estas órdenes: por el número que escribe quien cobra o por su NIT y el saldo. El saldo descuenta las cuentas ya revisadas; las que están por revisar se muestran aparte. Una orden registrada después de que llegó su cuenta hace que esa cuenta pase por Gerencia, salvo que la registre Gerencia.</p>
       ${!formOrden ? `<button type="button" class="btn-primary btn-sm" data-nueva-orden>${ico('mas', 16)} Nueva orden</button>` : ''}
     </div>
     ${formOrden ? formNuevaOrden(typeof formOrden === 'object' ? formOrden : null) : ''}
@@ -451,7 +469,7 @@ function ajustes() {
     <form class="cc-tarjeta" data-form="correos">
       <h4>Correos que reciben los avisos</h4>
       <label class="cc-campo"><span>Área de Finanzas</span><input name="correos_finanzas" value="${esc(c.correos_finanzas.join(', '))}" placeholder="finanzas@ekosolv.com" /><small>Cada cuenta de cobro nueva y cada decisión de Gerencia. Puede escribir varios, separados por coma.</small></label>
-      <label class="cc-campo"><span>Gerencia</span><input name="correos_gerencia" value="${esc(c.correos_gerencia.join(', '))}" placeholder="gerencia@ekosolv.com" /><small>Las cuentas que necesitan aprobación.</small></label>
+      <label class="cc-campo"><span>Gerencia</span><input name="correos_gerencia" value="${esc(c.correos_gerencia.join(', '))}" placeholder="gerencia@ekosolv.com" ${E.puedeReglas ? '' : 'disabled'} /><small>Las cuentas que necesitan aprobación.${E.puedeReglas ? '' : ' Estos correos los cambia Gerencia.'}</small></label>
       <p class="cc-gris">También reciben los avisos los usuarios del panel con rol Finanzas o Gerencia que tengan correo (los de Ajustes de Finanzas). Dentro del panel, la campana de arriba les muestra cada aviso.</p>
       <div class="cc-botones"><button type="submit" class="btn-primary">Guardar correos</button></div>
     </form>
@@ -550,6 +568,7 @@ raiz.addEventListener('click', async (ev) => {
     sp.querySelector('textarea, input:not([type=date])')?.focus()
     return
   }
+  historiales.clear()
   try {
     if (t.dataset.ocEstado) {
       const estado = t.dataset.ocEstado
@@ -613,7 +632,7 @@ raiz.addEventListener('submit', async (ev) => {
         avisar('Correo guardado. Desde ahora le llegan los avisos.')
         break
       case 'correos':
-        await enviar({ accion: 'guardar_config', correos_finanzas: fd.get('correos_finanzas'), correos_gerencia: fd.get('correos_gerencia') })
+        await enviar({ accion: 'guardar_config', correos_finanzas: fd.get('correos_finanzas'), ...(E.puedeReglas ? { correos_gerencia: fd.get('correos_gerencia') } : {}) })
         avisar('Correos guardados.')
         break
       case 'reglas':
@@ -662,6 +681,7 @@ raiz.addEventListener('submit', async (ev) => {
       }
     }
     efectos.clear()
+    historiales.clear()
     pintar()
     window.alertaCaja?.refrescar()
   } catch (e) {

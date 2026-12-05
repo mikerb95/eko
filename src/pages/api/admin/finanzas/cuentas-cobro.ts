@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import { fail, json } from '../../../../lib/apiError'
 import { defer } from '../../../../lib/defer'
 import { revisarAlertaCaja } from '../../../../lib/finanzas/accionesAlertaCaja'
-import { archivoCC, ejecutarCC, estadoCC, marcarLeidas, notificacionesDe, pagarCC, pendientesDeRol, ROLES_CC, type SesionCC } from '../../../../lib/finanzas/datosCuentasCobro'
+import { archivoCC, ejecutarCC, estadoCC, eventosCuenta, marcarLeidas, notificacionesDe, pagarCC, pendientesDeRol, ROLES_CC, type SesionCC } from '../../../../lib/finanzas/datosCuentasCobro'
 
 export const prerender = false
 
@@ -18,7 +18,8 @@ function sesion(locals: App.Locals): SesionCC | null {
 
 /**
  * GET: estado completo; `?notificaciones=1` la campana del usuario y los
- * pendientes de su rol; `?archivo=<id>&cual=cuenta|anexo|comprobante` un archivo.
+ * pendientes de su rol; `?historial=<id>` el historial completo de una cuenta;
+ * `?archivo=<id>&cual=cuenta|anexo|comprobante` un archivo.
  */
 export const GET: APIRoute = async ({ url, locals }) => {
   const s = sesion(locals)
@@ -28,6 +29,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
       const [n, pendientes] = await Promise.all([notificacionesDe(s.usuario), pendientesDeRol(s.rol)])
       return json({ ...n, pendientes })
     }
+    const hist = Number(url.searchParams.get('historial'))
+    if (hist) return json({ eventos: await eventosCuenta(hist) })
     const id = Number(url.searchParams.get('archivo'))
     if (!id) return json(await estadoCC(s))
     const a = await archivoCC(id, String(url.searchParams.get('cual') || 'cuenta'))

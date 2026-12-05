@@ -1385,6 +1385,8 @@ export const TABLAS: readonly string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS fin_cuentas_cobro_documento ON fin_cuentas_cobro (documento)`,
   `CREATE INDEX IF NOT EXISTS fin_cuentas_cobro_orden ON fin_cuentas_cobro (orden_id)`,
+  // Límites del formulario público por hora y por día (datosCuentasCobro.ts).
+  `CREATE INDEX IF NOT EXISTS fin_cuentas_cobro_creada ON fin_cuentas_cobro (created_at)`,
   // Trazabilidad: todo lo que le pasa a una cuenta de cobro o a una orden.
   `CREATE TABLE IF NOT EXISTS fin_cc_eventos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

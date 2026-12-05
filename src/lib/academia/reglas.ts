@@ -27,7 +27,19 @@ export const MODULO_IDS = MODULOS_ACADEMIA.map((m) => m.id)
 export const esArea = (v: unknown): v is string => typeof v === 'string' && AREA_IDS.includes(v)
 export const esModulo = (v: unknown): v is string => typeof v === 'string' && MODULO_IDS.includes(v)
 
-export const nombreModulo = (id: string) => MODULOS_ACADEMIA.find((m) => m.id === id)?.etiqueta ?? id
+/**
+ * Área que solo existe en la sala de las capacitaciones en vivo, no en el
+ * programa de la academia (Mike, 2026-12-04): la persona de gestión
+ * administrativa de Rafael Poveda Televisión sigue la capacitación 2 desde su
+ * celular. En los retos ve el proceso de /rptv (src/lib/talleres/retosRptv.ts).
+ */
+export const AREA_RPTV = { id: 'rptv', etiqueta: 'Gestión administrativa · RPTV' }
+
+/** Áreas que se pueden elegir al entrar a la sala: las de la academia y RPTV. */
+export const AREAS_SALA = [...AREAS_ACADEMIA, AREA_RPTV]
+export const AREA_SALA_IDS = AREAS_SALA.map((a) => a.id)
+
+export const nombreModulo = (id: string) => (id === AREA_RPTV.id ? AREA_RPTV.etiqueta : MODULOS_ACADEMIA.find((m) => m.id === id)?.etiqueta ?? id)
 
 /** Módulos que estudia una persona del área dada. */
 export function rutaDe(area: string): string[] {

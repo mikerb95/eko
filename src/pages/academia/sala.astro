@@ -18,7 +18,7 @@ export const prerender = false
 import AcademiaLayout from '../../layouts/AcademiaLayout.astro'
 import { SALA_COOKIE, SALA_YO_COOKIE, codigoSala, verificarYoSala } from '../../lib/auth'
 import { clientIp } from '../../lib/rateLimit'
-import { AREAS_ACADEMIA, AREA_IDS } from '../../lib/academia/reglas'
+import { AREAS_SALA, AREA_SALA_IDS } from '../../lib/academia/reglas'
 import { entrarASala, salaActual } from '../../lib/talleres/sala'
 import { limpiarCodigoSala, registroSala } from '../../lib/talleres/reglas'
 import { registroPorCorreo } from '../../lib/talleres/datos'
@@ -42,7 +42,7 @@ const correoYo = await verificarYoSala(Astro.cookies.get(SALA_YO_COOKIE)?.value)
 // Celular recordado + QR del día: entra solo, sin escribir nada.
 if (!asistente && t && codigoOk && correoYo) {
   const previo = await registroPorCorreo(correoYo)
-  const r = previo ? registroSala({ ...previo, correo: correoYo }, AREA_IDS) : null
+  const r = previo ? registroSala({ ...previo, correo: correoYo }, AREA_SALA_IDS) : null
   if (r && !('error' in r)) {
     await entrarASala(t, r, Astro.cookies, clientIp(Astro.request, Astro.clientAddress ?? ''), 'recordado')
     return Astro.redirect('/academia/sala')
@@ -173,7 +173,7 @@ const maquetas = [
             <span>Área</span>
             <select name="area" required disabled>
               <option value="" selected disabled>Elija su área</option>
-              {AREAS_ACADEMIA.map((a) => <option value={a.id}>{a.etiqueta}</option>)}
+              {AREAS_SALA.map((a) => <option value={a.id}>{a.etiqueta}</option>)}
             </select>
           </label>
         </div>
