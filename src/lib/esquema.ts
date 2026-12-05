@@ -1477,6 +1477,9 @@ export const COLUMNAS: readonly (readonly [tabla: string, columna: string])[] = 
   // Alerta de falta de caja (alertaCaja.ts): cuándo se le paga al proveedor lo
   // de la orden. Vacío = fecha de la orden más el plazo de pago configurado.
   ['fin_ordenes_compra', 'fecha_pago'],
+  // Rol de quien creó la orden (cuentasCobro.ts, motivo 'orden_posterior'): una
+  // orden que Finanzas crea después de recibir la cuenta va a Gerencia.
+  ['fin_ordenes_compra', 'creada_rol'],
 ]
 
 /** Tablas que deben existir al terminar. Sirve para verificar tras migrar. */

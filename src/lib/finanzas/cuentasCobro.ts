@@ -94,7 +94,9 @@ export function limpiarEnvio(b: Record<string, unknown>, hoy: string): EnvioCC {
   const documento = normNit(String(b.documento ?? '').replace(/-\d$/, ''))
   const correo = String(b.correo ?? '').trim().toLowerCase().slice(0, 160)
   const telefono = String(b.telefono ?? '').replace(/[^\d+]/g, '').slice(0, 20)
-  const numero = String(b.numero ?? '').trim().slice(0, 40)
+  // Solo letras, números y separadores: este texto viaja en la constancia que
+  // se envía al correo que escriba cualquiera, y no debe servir para mandar enlaces.
+  const numero = String(b.numero ?? '').replace(/[^\p{L}\p{N} \-_/#]/gu, '').trim().slice(0, 40)
   const fecha = String(b.fecha ?? '')
   const concepto = String(b.concepto ?? '').trim().replace(/\s+/g, ' ').slice(0, 600)
   const valor = leerPesos(b.valor)
@@ -139,6 +141,10 @@ export interface OrdenCompra {
   valor: number
   fecha: string
   estado: EstadoOC
+  /** Cuándo se registró en el panel (no la fecha de la orden, que se escribe a mano). */
+  created_at?: string
+  /** Rol de quien la registró. */
+  creada_rol?: string
 }
 
 export interface CuentaCobro {
@@ -160,9 +166,24 @@ export interface CuentaCobro {
   created_at: string
 }
 
-/** Lo que ya consumió una orden: cuentas asociadas que no están rechazadas. */
+/**
+ * Estados que comprometen el saldo de una orden: los que Finanzas ya revisó.
+ * Una cuenta recién llegada (por revisar) no lo descuenta: si no, cualquiera
+ * con el NIT de un proveedor podría llenarle la orden con cuentas falsas y
+ * dejar por fuera las legítimas. Dos cuentas por revisar que juntas pasan el
+ * saldo no se pagan las dos sin Gerencia: al pagar la primera, la segunda ya
+ * supera el saldo y la regla la manda a Gerencia (puede() se evalúa al pagar).
+ */
+const COMPROMETEN: readonly string[] = ['por_aprobar', 'aprobada', 'devuelta', 'pagada']
+
+/** Lo que ya comprometió una orden: cuentas asociadas que Finanzas ya revisó (ver COMPROMETEN). */
 export function consumido(ordenId: number, cuentas: readonly Pick<CuentaCobro, 'id' | 'orden_id' | 'estado' | 'valor'>[], salvoCuentaId?: number): number {
-  return cuentas.filter((c) => c.orden_id === ordenId && c.estado !== 'rechazada' && c.id !== salvoCuentaId).reduce((a, c) => a + c.valor, 0)
+  return cuentas.filter((c) => c.orden_id === ordenId && COMPROMETEN.includes(c.estado) && c.id !== salvoCuentaId).reduce((a, c) => a + c.valor, 0)
+}
+
+/** Lo que suman las cuentas por revisar atadas a una orden (aún no comprometen saldo). */
+export function porRevisar(ordenId: number, cuentas: readonly Pick<CuentaCobro, 'id' | 'orden_id' | 'estado' | 'valor'>[]): number {
+  return cuentas.filter((c) => c.orden_id === ordenId && c.estado === 'recibida').reduce((a, c) => a + c.valor, 0)
 }
 
 export const saldoOrden = (o: OrdenCompra, cuentas: readonly Pick<CuentaCobro, 'id' | 'orden_id' | 'estado' | 'valor'>[], salvoCuentaId?: number) =>
@@ -268,7 +289,7 @@ export function leerConfig(v: unknown): ConfigCC {
 }
 
 export interface MotivoGerencia {
-  id: 'tope' | 'sin_orden' | 'supera_orden' | 'proveedor_nuevo' | 'repetida'
+  id: 'tope' | 'sin_orden' | 'orden_posterior' | 'supera_orden' | 'proveedor_nuevo' | 'repetida'
   texto: string
 }
 
@@ -287,6 +308,13 @@ export function motivosGerencia(
   if (reglas.tope > 0 && c.valor > reglas.tope) out.push({ id: 'tope', texto: `Supera el tope de ${pesos(reglas.tope)}.` })
   const orden = c.orden_id ? ordenes.find((o) => o.id === c.orden_id) : undefined
   if (!orden && reglas.sin_orden) out.push({ id: 'sin_orden', texto: 'No tiene orden de compra.' })
+  // Una orden registrada después de que llegó la cuenta la "crea a la medida":
+  // quien paga no puede fabricarse la orden que justifica su propio pago. Si la
+  // registró Gerencia, esa ya es su visto bueno. Va con la regla "sin orden":
+  // si Gerencia la apagó, pagar con una orden tardía no es peor que sin orden.
+  if (orden && reglas.sin_orden && orden.created_at && c.created_at && orden.created_at > c.created_at && orden.creada_rol !== 'gerencia') {
+    out.push({ id: 'orden_posterior', texto: `La orden ${orden.numero} se registró después de que llegó la cuenta.` })
+  }
   if (orden && reglas.supera_orden) {
     const saldo = saldoOrden(orden, todas, c.id)
     if (c.valor > saldo) out.push({ id: 'supera_orden', texto: `Supera el saldo de la orden ${orden.numero} (${pesos(Math.max(0, saldo))}).` })

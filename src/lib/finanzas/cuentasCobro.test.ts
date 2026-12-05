@@ -9,6 +9,7 @@ import {
   listaCorreos,
   motivosGerencia,
   normOrden,
+  porRevisar,
   puede,
   radicado,
   REGLAS_DEFECTO,
@@ -130,14 +131,46 @@ test('sin número y varias con saldo: gana la de saldo exacto, si no queda sin a
   assert.deepEqual(r.candidatas, [1, 2])
 })
 
-test('el saldo descuenta las cuentas ya asociadas, salvo las rechazadas', () => {
+test('el saldo descuenta las cuentas ya revisadas; ni las rechazadas ni las por revisar', () => {
   const o = oc(1, 'OC-1', '1020304050', 3_000_000)
-  const cuentas = [cc(1, { orden_id: 1, valor: 1_000_000 }), cc(2, { orden_id: 1, valor: 1_500_000, estado: 'rechazada' }), cc(3, { orden_id: 1, valor: 500_000, estado: 'pagada' })]
+  const cuentas = [
+    cc(1, { orden_id: 1, valor: 1_000_000, estado: 'por_aprobar' }),
+    cc(2, { orden_id: 1, valor: 1_500_000, estado: 'rechazada' }),
+    cc(3, { orden_id: 1, valor: 500_000, estado: 'pagada' }),
+    cc(5, { orden_id: 1, valor: 900_000, estado: 'recibida' }),
+  ]
   assert.equal(saldoOrden(o, cuentas), 1_500_000)
   assert.equal(saldoOrden(o, cuentas, 1), 2_500_000)
+  assert.equal(porRevisar(1, cuentas), 900_000)
   const r = asociarOrden({ id: 4, documento: '1020304050', valor: 2_000_000, orden_numero: '' }, [o], cuentas)
   assert.equal(r.orden_id, null)
   assert.match(r.nota, /Ninguna orden abierta/)
+})
+
+test('cuentas falsas por revisar no le quitan el saldo de la orden a la legítima', () => {
+  const o = oc(1, 'OC-1', '1020304050', 2_000_000)
+  const falsas = [1, 2, 3].map((i) => cc(i, { orden_id: 1, valor: 2_000_000, estado: 'recibida' }))
+  assert.equal(asociarOrden({ id: 9, documento: '1020304050', valor: 2_000_000, orden_numero: '' }, [o], falsas).orden_id, 1)
+  // Si Finanzas paga una de las que se atan a la misma orden, la siguiente ya supera el saldo.
+  const pagada = cc(1, { orden_id: 1, valor: 2_000_000, estado: 'pagada' })
+  const otra = cc(2, { orden_id: 1, valor: 2_000_000, documento: '1020304050' })
+  assert.ok(motivosGerencia(otra, [pagada, otra], [o], REGLAS_DEFECTO).some((m) => m.id === 'supera_orden'))
+})
+
+test('una orden registrada después de la cuenta la manda a Gerencia, salvo que la registre Gerencia', () => {
+  const c = cc(2, { orden_id: 1, valor: 100_000, created_at: '2026-12-04T10:00:00Z' })
+  const pagada = cc(1, { estado: 'pagada', valor: 1, created_at: '2026-11-01T10:00:00Z' })
+  const reglas = { ...REGLAS_DEFECTO, proveedor_nuevo: false }
+  const tarde = { ...oc(1, 'OC-1', '1020304050', 2_000_000), created_at: '2026-12-04T11:00:00Z', creada_rol: 'finanzas' }
+  assert.deepEqual(motivosGerencia(c, [pagada, c], [tarde], reglas).map((m) => m.id), ['orden_posterior'])
+  assert.deepEqual(motivosGerencia(c, [pagada, c], [{ ...tarde, creada_rol: 'gerencia' }], reglas), [])
+  assert.deepEqual(motivosGerencia(c, [pagada, c], [{ ...tarde, created_at: '2026-12-01T09:00:00Z' }], reglas), [])
+  assert.deepEqual(motivosGerencia(c, [pagada, c], [tarde], { ...reglas, sin_orden: false }), [])
+})
+
+test('el número de la cuenta no admite enlaces ni símbolos raros', () => {
+  assert.equal(limpiarEnvio(envio({ numero: 'CC-015/2026 #3' }), HOY).numero, 'CC-015/2026 #3')
+  assert.equal(limpiarEnvio(envio({ numero: 'https://spam.io' }), HOY).numero, 'https//spamio')
 })
 
 test('las órdenes cerradas o anuladas no se usan', () => {
