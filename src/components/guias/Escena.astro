@@ -586,4 +586,94 @@ const ZOHO_MAQUETA: Record<string, string> = { 'zh-region': 'conector', 'zh-oaut
       <span class="gm-vence mq-ap" style="--d:3.4s"><span class="gm-cal"><b>12</b>meses</span>Los créditos vencen un año después de comprados</span>
     </div>
   )}
+  {/* ───────────── Cuenta y plan Team ───────────── */}
+  {id === 'tm-cuenta' && (
+    <Ventana url="claude.ai/login">
+      <div class="gm-centro gm-tm-login">
+        <Fragment set:html={chispa(false, 'gm-chispa-md')} />
+        <span class="mq-campo"><span class="mq-tipeo" style="--n:20;--t:1.1s;animation-delay:.4s,0s">gerencia@ekosolv.co</span></span>
+        <span class="mq-boton mq-pulso" style="--d:1.7s">Continue</span>
+      </div>
+      <div class="gm-tm-elige mq-ap" style="--d:2.4s">
+        <span class="gm-fila"><span><b>Pro</b><small>Para una persona</small></span></span>
+        <span class="gm-fila gm-fila-clave"><span><b>Team</b><small>Para la empresa, de 2 a 150 personas</small></span><span class="mq-boton mq-pulso" style="--d:3.2s">Select</span></span>
+      </div>
+      <span class="mq-aviso mq-ap" style="--d:3.9s">Correo de la empresa: Gmail o Hotmail no sirven</span>
+    </Ventana>
+  )}
+
+  {id === 'tm-plan' && (
+    <div class="gm-tm-planes">
+      <span class="gm-tm-cobro mq-ap" style="--d:.1s"><span>Mensual</span><span class="gm-switch gm-prende" style="--d:1.4s" /><span>Anual</span></span>
+      <div class="gm-cuenta-card mq-ap" style="--d:.3s;--c:#C96442">
+        <span class="mq-et">Puesto Standard</span>
+        <b class="gm-cifra"><span class="gm-cifra-cambia" style="--d:1.6s"><i class="antes">US$ 25</i><i class="despues">US$ 20</i></span></b>
+        <small>Por persona al mes. Incluye Claude Code y Cowork.</small>
+        <span class="gm-quien">Para casi todo el equipo</span>
+      </div>
+      <div class="gm-cuenta-card mq-ap" style="--d:.6s;--c:#7A3E2B">
+        <span class="mq-et">Puesto Premium</span>
+        <b class="gm-cifra"><span class="gm-cifra-cambia" style="--d:1.6s"><i class="antes">US$ 125</i><i class="despues">US$ 100</i></span></b>
+        <small>Por persona al mes. Cinco veces más uso.</small>
+        <span class="gm-quien">Para quien lo usa todo el día</span>
+      </div>
+      <span class="gm-tm-nota mq-ap" style="--d:2.4s">Mínimo 2 puestos · se pueden mezclar Standard y Premium · precios sin impuestos</span>
+    </div>
+  )}
+
+  {id === 'tm-instrucciones' && (
+    <Ventana url="Claude · Organization settings · Organization and access">
+      <Ruta tramos={['Organization settings', 'Organization and access']} />
+      <b class="gm-titulo mq-ap" style="--d:1s">Organization instructions</b>
+      <span class="gm-tm-texto mq-ap" style="--d:1.2s"><span class="mq-tipeo" style="--n:68;--t:2.4s;animation-delay:1.5s,0s">Somos Ekosolv, consultora ambiental. Escribe en español de Colombia…</span></span>
+      <span class="gm-cabeza mq-ap" style="--d:1.2s"><small>Hasta 3.000 caracteres</small><span class="mq-boton mq-pulso" style="--d:4.2s">Save changes</span></span>
+      <span class="mq-sello mq-ap" style="--d:4.8s">Aplica en todas las conversaciones del equipo</span>
+    </Ventana>
+  )}
+
+  {id === 'tm-miembros' && (
+    <Ventana url="Claude · Organization settings · Members">
+      <Ruta tramos={['Organization settings', 'Members', 'Add member']} />
+      <div class="mq-modal gm-modal mq-ap" style="--d:1.4s">
+        <b>Add member</b>
+        <span class="gm-et-claro">Email</span>
+        <span class="gm-campo-osc"><span class="mq-tipeo" style="--n:21;--t:1.1s;animation-delay:1.8s,0s">operaciones@ekosolv.co</span></span>
+        <span class="gm-tm-dos"><span><span class="gm-et-claro">Seat</span><span class="gm-campo-osc">Standard</span></span><span><span class="gm-et-claro">Role</span><span class="gm-campo-osc">User</span></span></span>
+        <span class="mq-boton mq-pulso" style="--d:3.3s">Add members</span>
+      </div>
+      <span class="mq-aviso mq-ap" style="--d:4s">La invitación vence a los 21 días y ocupa un puesto desde ya</span>
+    </Ventana>
+  )}
+
+  {id === 'tm-permisos' && (
+    <Ventana url="Claude · Organization settings">
+      <div class="gm-dos-col">
+        <ul class="gm-menu">
+          <li>Organization and access</li><li>Members</li>
+          <li class="gm-sel" style="--d:.5s">Data and privacy</li>
+          <li class="gm-sel" style="--d:1.6s">Plugins &amp; skills</li>
+          <li class="gm-sel" style="--d:2.7s">Connectors</li>
+          <li>Billing</li>
+        </ul>
+        <div class="gm-lista-ajustes">
+          <span class="gm-fila mq-ap" style="--d:.8s"><span>Share projects <small>Compartir proyectos dentro del equipo</small></span><span class="gm-switch gm-on" /></span>
+          <span class="gm-fila mq-ap" style="--d:1.1s"><span>Public projects <small>Proyectos abiertos a toda la organización</small></span><span class="gm-switch gm-on" /></span>
+          <span class="gm-fila mq-ap" style="--d:1.9s"><span>User-created skills <small>Que cada persona suba sus skills</small></span><span class="gm-switch gm-on" /></span>
+          <span class="gm-fila gm-fila-clave mq-ap" style="--d:3s"><span>Microsoft 365 <small>Conector para todo el equipo</small></span><span class="mq-boton mq-pulso" style="--d:3.5s">Add to your team</span></span>
+        </div>
+      </div>
+    </Ventana>
+  )}
+
+  {id === 'tm-puestos' && (
+    <Ventana url="Claude · Organization settings · Organization and access">
+      <Ruta tramos={['Organization and access', 'Total seats', 'Manage']} />
+      <div class="mq-modal gm-modal mq-ap" style="--d:1.4s">
+        <b>Seat breakdown</b>
+        <span class="gm-tm-contador"><span>Standard</span><span class="gm-tm-menos">−</span><b class="gm-cifra-cambia" style="--d:2.6s"><i class="antes">6</i><i class="despues">7</i></b><span class="gm-tm-mas mq-pulso" style="--d:2.2s">+</span></span>
+        <span class="mq-botones gm-der"><span class="mq-boton mq-sec">Next</span><span class="mq-boton mq-pulso" style="--d:3.4s">Confirm &amp; purchase</span></span>
+      </div>
+      <span class="mq-aviso mq-ap" style="--d:4s">Se cobra de inmediato, proporcional a lo que queda del periodo</span>
+    </Ventana>
+  )}
 </div>
