@@ -1,0 +1,613 @@
+---
+// Plan Team de Claude para Ekosolv: página propia (Mike, 2026-12-05), no una
+// ficha más de las guías. Sigue el proceso real en cuatro fases: crear la
+// cuenta, pagar, ajustar la organización y asignar los puestos.
+//
+// Datos verificados el 2026-12-05 contra la ayuda oficial (las URL van en
+// FUENTES, al final de la página) y claude.com/pricing. Lo que la ayuda no
+// dice (pasar de mensual a anual, qué pasa con los chats de quien se retira)
+// no se afirma aquí.
+//
+// Pública por estar bajo /academia/recursos (esRecursos en src/middleware.ts).
+export const prerender = false
+import AcademiaLayout from '../../../layouts/AcademiaLayout.astro'
+
+const nav = [
+  { href: '/academia/recursos', texto: 'Inicio' },
+  { href: '/academia/recursos/guias', texto: 'Guías de Claude' },
+  { href: '/academia/recursos/team', texto: 'Plan Team', activo: true },
+]
+
+type Paso = { t: string; ruta?: string[]; txt: string }
+type Fase = { id: string; n: number; nombre: string; titulo: string; quien: string; min: number; c: string; resumen: string; pasos: Paso[]; ojo: string[] }
+
+const FASES: Fase[] = [
+  {
+    id: 'crear',
+    n: 1,
+    nombre: 'Crear',
+    titulo: 'Abrir la cuenta de la empresa',
+    quien: 'Quien será dueño principal',
+    min: 10,
+    c: '#124E7D',
+    resumen: 'Se abre una sola vez. Quien la crea queda como dueño principal (Primary Owner) de toda la cuenta.',
+    pasos: [
+      {
+        t: 'Entre con un correo de Ekosolv',
+        ruta: ['claude.ai/login'],
+        txt: 'Escriba el correo de la empresa y abra el código o el enlace que le llega. Team no acepta Gmail, Hotmail ni Yahoo para crear la cuenta. Puede ser un correo general de la empresa, así la cuenta no queda atada a una sola persona.',
+      },
+      {
+        t: 'Elija el plan Team',
+        txt: 'Siga los pasos de registro y elija Team. Ahí mismo se escoge el cobro (mensual o anual) y los puestos: eso se explica en la fase 2.',
+      },
+      {
+        t: 'Si esa persona ya paga Pro o Max con el correo de Ekosolv',
+        ruta: ['claude.ai/upgrade'],
+        txt: 'Mejore desde ahí en vez de crear otra cuenta. Si aparece la casilla "Keep your personal account separate": sin marcarla, sus chats pasan a la organización y ya no se pueden devolver; marcada, su cuenta personal queda aparte. La suscripción personal se cancela y la parte no usada se devuelve unas 24 horas después del pago de Team.',
+      },
+      {
+        t: 'Póngale nombre al equipo',
+        ruta: ['Organization settings', 'Organization and access', 'Update'],
+        txt: 'Debajo del nombre actual toque Update, escriba "Ekosolv" y toque Save.',
+      },
+    ],
+    ojo: [
+      'Team es para equipos de 2 a 150 personas: no se puede quedar en un solo puesto.',
+      'Si la suscripción personal se pagó en la App Store de Apple, la mejora crea una organización nueva aparte, salvo que la cancele primero en el iPhone.',
+    ],
+  },
+  {
+    id: 'pagar',
+    n: 2,
+    nombre: 'Pagar',
+    titulo: 'Escoger el cobro, pagar y sacar las facturas',
+    quien: 'Primary Owner u Owner',
+    min: 10,
+    c: '#C96442',
+    resumen: 'Solo los dueños (Owner y Primary Owner) compran puestos, cambian la tarjeta y ven la facturación.',
+    pasos: [
+      {
+        t: 'Escoja mensual o anual',
+        txt: 'Con cobro anual el puesto sale más barato, pero se paga el año completo de una vez. Con cobro mensual se paga cada mes. Los precios están en la tabla de abajo y no incluyen impuestos.',
+      },
+      {
+        t: 'Escoja cuántos puestos de cada tipo',
+        txt: 'Mínimo 2 puestos. Se pueden mezclar Standard y Premium: Premium da cinco veces más uso que Standard. Compre solo los que va a asignar ya; agregar después es inmediato.',
+      },
+      {
+        t: 'Pague con la tarjeta de la empresa',
+        txt: 'Se acepta tarjeta de crédito, débito o prepagada. No se acepta transferencia bancaria. El cobro llega al inicio de cada periodo por los puestos que tenga en ese momento.',
+      },
+      {
+        t: 'Revise la dirección y el nombre de la factura',
+        ruta: ['Organization settings', 'Billing'],
+        txt: 'La dirección de facturación define qué impuestos se cobran. Para que la factura salga a nombre de Ekosolv, al agregar o cambiar la tarjeta marque "Use a different name on invoices".',
+      },
+      {
+        t: 'Descargue las facturas',
+        ruta: ['Organization settings', 'Billing', 'Invoices', 'View', 'Download invoice'],
+        txt: 'También llegan al correo de facturación con el asunto "Your receipt from Anthropic". Para cambiar ese correo hay que escribirle a Soporte, con la autorización de un Owner.',
+      },
+    ],
+    ojo: [
+      'Agregar puestos o subir a alguien a Premium se cobra de inmediato, proporcional a lo que queda del periodo.',
+      'Quitar puestos o bajar de Premium a Standard aplica en la siguiente renovación, sin devolución de dinero.',
+    ],
+  },
+  {
+    id: 'ajustar',
+    n: 3,
+    nombre: 'Ajustar',
+    titulo: 'Dejar la organización lista antes de invitar',
+    quien: 'Owner',
+    min: 20,
+    c: '#179C91',
+    resumen: 'Se hace antes de invitar al equipo, para que cada persona entre a una cuenta ya configurada.',
+    pasos: [
+      {
+        t: 'Escriba las instrucciones de la organización',
+        ruta: ['Organization settings', 'Organization and access', 'Organization instructions'],
+        txt: 'Lo que Claude debe saber en todas las conversaciones del equipo: quién es Ekosolv, el tono y lo que nunca debe hacer. Hasta 3.000 caracteres. Toque Save changes; puede tardar hasta una hora en aplicarse. Si chocan con las instrucciones personales de alguien, mandan estas.',
+      },
+      {
+        t: 'Revise el dominio permitido',
+        ruta: ['Organization settings', 'Identity and access', 'Domains'],
+        txt: 'El dominio de Ekosolv queda permitido desde el inicio. Solo agregue otro (Add or edit domains, +, Save) si alguien del equipo usa un correo con otro dominio.',
+      },
+      {
+        t: 'Controle el enlace de invitación',
+        ruta: ['Organization settings', 'Organization and access'],
+        txt: 'Viene activo. Quien entra por ese enlace ocupa un puesto, Standard por defecto. Si no quiere que nadie entre sin que usted lo invite, desactívelo; si el enlace se filtró, regenérelo y el viejo deja de servir.',
+      },
+      {
+        t: 'Decida qué se puede compartir',
+        ruta: ['Organization settings', 'Data and privacy'],
+        txt: 'Share projects permite compartir proyectos con compañeros y Public projects abrirlos a toda la organización (nunca a gente de afuera). Aun en un proyecto abierto, los chats de cada persona siguen siendo privados.',
+      },
+      {
+        t: 'Defina skills y conectores',
+        ruta: ['Organization settings', 'Plugins & skills', 'Policy'],
+        txt: 'Decida si cada persona puede subir sus propias skills. En Connectors agregue los conectores que usará todo el equipo, como Microsoft 365.',
+      },
+      {
+        t: 'Decida el uso extra y ponga tope',
+        ruta: ['Organization settings', 'Usage'],
+        txt: 'Con "Turn on usage credits", quien se acaba el uso de su puesto puede seguir con cobro aparte a tarifa de API. Si lo activa, ponga un tope mensual en Adjust limit; al llegar al tope se bloquea hasta el siguiente periodo. Si no lo quiere, déjelo apagado y apague también "Usage credit requests" al final de esa página.',
+      },
+      {
+        t: 'Reclame los créditos de API incluidos',
+        ruta: ['Organization settings', 'Billing', 'API credits', 'Link organization'],
+        txt: 'Team trae créditos mensuales para la API (platform.claude.com), compartidos y según los puestos, hasta US$500 al mes. Se pueden reclamar a los 7 días de tener el plan, vinculando una organización de la Consola.',
+      },
+    ],
+    ojo: [
+      'Los créditos de uso extra vencen a los 12 meses y no se devuelven.',
+      'Las instrucciones de la organización solo las ven y editan los dueños; el resto del equipo solo nota que Claude ya sabe quién es Ekosolv.',
+    ],
+  },
+  {
+    id: 'puestos',
+    n: 4,
+    nombre: 'Asignar puestos',
+    titulo: 'Invitar al equipo y repartir los puestos',
+    quien: 'Admin u Owner',
+    min: 15,
+    c: '#7A5AF8',
+    resumen: 'Un Admin puede invitar y quitar personas. Comprar puestos y cambiar roles es solo de los dueños.',
+    pasos: [
+      {
+        t: 'Decida quién va en Premium',
+        txt: 'Premium es para quien usa Claude todo el día (propuestas, informes largos, análisis de documentos). El resto, Standard, que ya incluye todas las funciones y Claude Code. Siempre se puede subir a alguien después.',
+      },
+      {
+        t: 'Invite a cada persona',
+        ruta: ['Organization settings', 'Members', 'Add member'],
+        txt: 'Escriba su correo de Ekosolv, elija el puesto (Standard o Premium) y el rol (casi siempre User) y toque Add members. Para varias personas a la vez use Bulk add y pegue los correos separados por coma o renglón.',
+      },
+      {
+        t: 'Siga las invitaciones pendientes',
+        ruta: ['Members', 'Pending'],
+        txt: 'La invitación vence a los 21 días y ocupa un puesto desde que se envía. Desde Pending se reenvía o se revoca con Remove from team.',
+      },
+      {
+        t: 'Cambie el tipo de puesto cuando haga falta',
+        ruta: ['Members', 'Tier'],
+        txt: 'En la columna Tier elija Standard, Premium o No seat assigned. Subir a Premium se cobra de inmediato (si no hay un Premium libre, le pide comprarlo). Bajar a Standard aplica en la renovación.',
+      },
+      {
+        t: 'Pase un Premium de una persona a otra',
+        ruta: ['Members', 'Tier'],
+        txt: 'En este orden: A queda en No seat assigned, B pasa a Premium y A vuelve a Standard. Quien queda sin puesto sigue en la organización pero no puede usar Claude.',
+      },
+      {
+        t: 'Compre más puestos',
+        ruta: ['Organization and access', 'Total seats', 'Manage', 'Add or change seats'],
+        txt: 'Sume con + en Standard o Premium, toque Next, marque la casilla de confirmación y toque Confirm & purchase. Solo dueños.',
+      },
+      {
+        t: 'Cuando alguien se va',
+        ruta: ['Members', '···', 'Remove from team'],
+        txt: 'Pierde el acceso de inmediato y el puesto queda libre para otra persona, pero se sigue pagando. Para dejar de pagarlo, reduzca puestos en Manage, Add or change seats, con el botón −: aplica en la renovación.',
+      },
+      {
+        t: 'Nombre un segundo dueño',
+        ruta: ['Members', 'Role', 'Owner'],
+        txt: 'Así la cuenta no depende de una sola persona. Para cambiar al dueño principal, el actual elige Primary Owner en el rol de la otra persona y confirma escribiendo su correo.',
+      },
+    ],
+    ojo: [
+      'Cada puesto es de una sola persona: no se comparte el usuario ni la contraseña, y el uso que sobra no pasa de un puesto a otro.',
+      'Solo puede haber un cambio de puestos programado a la vez: uno nuevo reemplaza al anterior.',
+      'Cada persona no ve qué tipo de puesto tiene; lo ven los Admin y los dueños. Con Export CSV, en Members, sale la lista con nombre, correo, rol y puesto.',
+    ],
+  },
+]
+
+const ROLES = [
+  { rol: 'Primary Owner', es: 'Dueño principal', puede: 'Todo: compra puestos, paga, configura y es el único que traspasa la cuenta. Hay uno solo.' },
+  { rol: 'Owner', es: 'Dueño', puede: 'Compra puestos, ve la facturación, configura la organización y cambia roles.' },
+  { rol: 'Admin', es: 'Administrador', puede: 'Invita y quita personas y ve el tipo de puesto de cada una. No entra a la facturación.' },
+  { rol: 'User', es: 'Usuario', puede: 'Usa Claude con la cuenta de Ekosolv. Es el rol de casi todo el equipo.' },
+]
+
+const ANTES = [
+  'Un correo de Ekosolv para el dueño de la cuenta (no Gmail ni Hotmail).',
+  'Una tarjeta de crédito, débito o prepagada de la empresa.',
+  'La lista del equipo: nombre, correo de Ekosolv y quién necesita Premium.',
+  'Quién será el segundo dueño, para que la cuenta no dependa de una persona.',
+]
+
+const PRECIOS = [
+  { tipo: 'Standard', anual: 20, mensual: 25, txt: 'Todas las funciones de Claude, Claude Code y más uso que Pro.' },
+  { tipo: 'Premium', anual: 100, mensual: 125, txt: 'Lo mismo que Standard, con cinco veces más uso.' },
+]
+
+const EJEMPLOS = [
+  { equipo: '2 Standard', mensual: 50, anual: 480 },
+  { equipo: '5 Standard', mensual: 125, anual: 1200 },
+  { equipo: '4 Standard + 1 Premium', mensual: 225, anual: 2160 },
+  { equipo: '8 Standard + 2 Premium', mensual: 450, anual: 4320 },
+]
+
+const FINAL = [
+  'La cuenta está a nombre de un correo de Ekosolv y se llama "Ekosolv".',
+  'El cobro y los puestos están elegidos y la factura sale a nombre de Ekosolv.',
+  'Las instrucciones de la organización están guardadas.',
+  'El enlace de invitación está controlado (desactivado o en manos de quien invita).',
+  'El uso extra está apagado o tiene tope mensual.',
+  'Cada persona tiene su invitación con el puesto correcto.',
+  'Hay un segundo dueño nombrado.',
+]
+
+const FUENTES = [
+  { t: 'Empezar con el plan Team', url: 'https://support.claude.com/en/articles/9267247-get-started-with-the-team-plan' },
+  { t: 'Comprar y administrar puestos', url: 'https://support.claude.com/en/articles/12004354' },
+  { t: 'Administrar miembros', url: 'https://support.claude.com/en/articles/13133750' },
+  { t: 'Roles y permisos', url: 'https://support.claude.com/en/articles/9267276' },
+  { t: 'Instrucciones de la organización', url: 'https://support.claude.com/en/articles/14546867' },
+  { t: 'Cómo se calcula la factura', url: 'https://support.claude.com/en/articles/9267289-how-is-my-team-plan-bill-calculated' },
+  { t: 'Preguntas de facturación', url: 'https://support.claude.com/en/articles/12997503-team-plan-billing-faqs' },
+  { t: 'Créditos de uso', url: 'https://support.claude.com/en/articles/12005970-manage-usage-credits-for-team-and-seat-based-enterprise-plans' },
+  { t: 'Precios de Claude', url: 'https://claude.com/pricing' },
+]
+
+const usd = (n: number) => `US$${n.toLocaleString('es-CO')}`
+const totalMin = FASES.reduce((s, f) => s + f.min, 0)
+---
+
+<AcademiaLayout titulo="Plan Team de Claude · Academia de IA · Ekosolv" inicio="/academia/recursos" etiqueta="Academia de IA" nav={nav}>
+  <section class="tm-hero">
+    <div class="tm-hero-txt">
+      <p class="ac-kicker">Plan Team de Claude</p>
+      <h1>La cuenta de Ekosolv, <span>de cero a equipo trabajando</span></h1>
+      <p class="ac-lede">Cuatro fases en orden: se crea la cuenta, se paga, se ajusta la organización y se reparten los puestos. Unos {totalMin} minutos en total, con lo que hay que tocar en cada pantalla.</p>
+    </div>
+    <ol class="tm-mapa" aria-label="Las cuatro fases">
+      {FASES.map((f) => (
+        <li style={`--c:${f.c}`}>
+          <a href={`#${f.id}`}>
+            <span class="tm-mapa-n">{f.n}</span>
+            <span class="tm-mapa-t"><b>{f.nombre}</b><small>{f.quien} · {f.min} min</small></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="tm-antes" aria-labelledby="t-antes">
+    <div class="tm-caja">
+      <h2 id="t-antes">Antes de empezar, tenga a mano</h2>
+      <ul class="tm-lista">
+        {ANTES.map((x) => <li>{x}</li>)}
+      </ul>
+    </div>
+    <div class="tm-caja">
+      <h2>Quién puede hacer qué</h2>
+      <dl class="tm-roles">
+        {ROLES.map((r) => (
+          <div>
+            <dt><b>{r.rol}</b><small>{r.es}</small></dt>
+            <dd>{r.puede}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <nav class="tm-riel" aria-label="Fases" data-riel>
+    {FASES.map((f) => (
+      <a href={`#${f.id}`} style={`--c:${f.c}`} data-riel-a={f.id}><span>{f.n}</span>{f.nombre}</a>
+    ))}
+  </nav>
+
+  {FASES.map((f) => (
+    <section class="tm-fase" id={f.id} style={`--c:${f.c}`} aria-labelledby={`t-${f.id}`} data-fase>
+      <header class="tm-cab">
+        <span class="tm-fase-n">Fase {f.n}</span>
+        <h2 id={`t-${f.id}`}>{f.titulo}</h2>
+        <p>{f.resumen}</p>
+        <span class="tm-meta"><span>{f.quien}</span><span>{f.min} min</span><span>{f.pasos.length} pasos</span></span>
+      </header>
+
+      <div class="tm-cuerpo">
+        <ol class="tm-pasos">
+          {f.pasos.map((p, k) => (
+            <li>
+              <span class="tm-paso-n">{k + 1}</span>
+              <div>
+                <h3>{p.t}</h3>
+                {p.ruta && (
+                  <p class="tm-ruta" aria-label={`Ruta: ${p.ruta.join(', ')}`}>
+                    {p.ruta.map((r, i) => (<>{i > 0 && <span class="tm-flecha" aria-hidden="true">›</span>}<code>{r}</code></>))}
+                  </p>
+                )}
+                <p>{p.txt}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div class="tm-lado">
+          {f.id === 'crear' && (
+            <figure class="tm-ventana" aria-label="Así se ve el registro">
+              <div class="tm-barra"><i /><i /><i /><span>claude.ai/login</span></div>
+              <div class="tm-pant tm-login">
+                <b class="tm-pant-t">Cree su cuenta</b>
+                <span class="tm-et">Correo de trabajo</span>
+                <span class="tm-campo">gerente@ekosolv.com</span>
+                <span class="tm-boton">Continue with email</span>
+                <span class="tm-et tm-sep">Plan</span>
+                <span class="tm-opcion"><b>Pro</b><small>Para una persona</small></span>
+                <span class="tm-opcion tm-elegida"><b>Team</b><small>De 2 a 150 personas</small></span>
+              </div>
+            </figure>
+          )}
+
+          {f.id === 'pagar' && (
+            <>
+              <div class="tm-precios">
+                {PRECIOS.map((p) => (
+                  <div class="tm-precio">
+                    <b>{p.tipo}</b>
+                    <p class="tm-cifra">{usd(p.anual)}<small>por puesto al mes, cobro anual</small></p>
+                    <p class="tm-cifra2">{usd(p.mensual)} <small>con cobro mensual</small></p>
+                    <p class="tm-precio-txt">{p.txt}</p>
+                  </div>
+                ))}
+              </div>
+              <p class="tm-tabla-t" id="t-cuanto">Cuánto sale, antes de impuestos</p>
+              <table class="tm-tabla" aria-labelledby="t-cuanto">
+                <thead><tr><th scope="col">Equipo</th><th scope="col">Mensual</th><th scope="col">Anual</th></tr></thead>
+                <tbody>
+                  {EJEMPLOS.map((e) => (
+                    <tr><th scope="row">{e.equipo}</th><td>{usd(e.mensual)}<small>cada mes</small></td><td>{usd(e.anual)}<small>una vez al año</small></td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <p class="tm-nota">Ejemplo de cobro proporcional: con 10 Standard mensuales (US$250 al mes), si el 15 de enero pasa a 5 personas a Premium, ese día se cobran US$258,06 adicionales por los 16 días que quedan del mes.</p>
+            </>
+          )}
+
+          {f.id === 'ajustar' && (
+            <figure class="tm-ventana" aria-label="Así se ve la configuración de la organización">
+              <div class="tm-barra"><i /><i /><i /><span>claude.ai/admin-settings/organization</span></div>
+              <div class="tm-pant tm-ajustes">
+                <ul class="tm-menu" aria-hidden="true">
+                  <li class="tm-activo">Organization and access</li>
+                  <li>Members</li>
+                  <li>Billing</li>
+                  <li>Usage</li>
+                  <li>Identity and access</li>
+                  <li>Data and privacy</li>
+                  <li>Connectors</li>
+                  <li>Plugins &amp; skills</li>
+                </ul>
+                <div class="tm-ajustes-der">
+                  <b class="tm-pant-t">Organization instructions</b>
+                  <span class="tm-area">Somos Ekosolv, consultora ambiental en Colombia. Escribe en español de Colombia, con trato de usted. Nunca inventes cifras, normas ni fechas: si no tienes el dato, dilo.</span>
+                  <span class="tm-pie-campo"><small>Hasta 3.000 caracteres</small><span class="tm-boton tm-boton-chico">Save changes</span></span>
+                </div>
+              </div>
+            </figure>
+          )}
+
+          {f.id === 'puestos' && (
+            <figure class="tm-ventana" aria-label="Así se ve la lista de miembros">
+              <div class="tm-barra"><i /><i /><i /><span>claude.ai/admin-settings/members</span></div>
+              <div class="tm-pant tm-miembros">
+                <div class="tm-tabs"><span class="tm-activo">Members</span><span>Pending</span><span class="tm-boton tm-boton-chico">Add member</span></div>
+                <div class="tm-filas">
+                  <div class="tm-fila tm-fila-cab"><span>Name</span><span>Role</span><span>Tier</span></div>
+                  <div class="tm-fila"><span><b>Gerencia</b><small>gerente@ekosolv.com</small></span><span>Primary Owner</span><span class="tm-tier tm-prem">Premium</span></div>
+                  <div class="tm-fila"><span><b>Finanzas</b><small>finanzas@ekosolv.com</small></span><span>Owner</span><span class="tm-tier">Standard</span></div>
+                  <div class="tm-fila"><span><b>Operaciones</b><small>Invitación pendiente</small></span><span>User</span><span class="tm-tier">Standard</span></div>
+                </div>
+                <div class="tm-menu-tier" aria-hidden="true">
+                  <span>Standard</span><span class="tm-activo">Premium</span><span>No seat assigned</span>
+                </div>
+              </div>
+            </figure>
+          )}
+
+          <div class="tm-ojo">
+            <b>Tenga en cuenta</b>
+            <ul>{f.ojo.map((o) => <li>{o}</li>)}</ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="tm-final" aria-labelledby="t-final">
+    <div>
+      <p class="ac-kicker">Para cerrar</p>
+      <h2 id="t-final">La cuenta queda lista cuando</h2>
+    </div>
+    <ul class="tm-checks">
+      {FINAL.map((x) => <li>{x}</li>)}
+    </ul>
+  </section>
+
+  <section class="tm-fuentes" aria-labelledby="t-fuentes">
+    <h2 id="t-fuentes">Fuentes oficiales</h2>
+    <p>Revisadas el 5 de diciembre de 2026. Los nombres de botones y menús van en inglés, como aparecen en la cuenta.</p>
+    <ul>
+      {FUENTES.map((x) => <li><a href={x.url} target="_blank" rel="noopener">{x.t} ↗</a></li>)}
+    </ul>
+  </section>
+</AcademiaLayout>
+
+<style>
+  .tm-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .tm-hero h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.02; margin: 12px 0 0; }
+  .tm-hero h1 span { color: var(--deep); }
+
+  /* Mapa de las cuatro fases: una línea que las une, de arriba abajo. */
+  .tm-mapa { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .tm-mapa::before { content: ''; position: absolute; left: 27px; top: 28px; bottom: 28px; width: 2px; background: linear-gradient(#124E7D, #C96442, #179C91, #7A5AF8); opacity: .35; }
+  .tm-mapa a { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px 18px 12px 12px; border-radius: 18px; background: #fff; text-decoration: none; color: var(--ink); box-shadow: 0 1px 2px rgba(14, 28, 38, .06); transition: transform .15s, box-shadow .15s, background .15s; }
+  .tm-mapa a:hover { transform: translateX(4px); background: color-mix(in oklab, var(--c) 7%, #fff); box-shadow: 0 6px 18px rgba(14, 28, 38, .08); }
+  .tm-mapa-n { width: 32px; height: 32px; margin-left: 0; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font: 600 15px/1 var(--font-mono); flex: none; }
+  .tm-mapa-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .tm-mapa-t b { font: 600 18px/1.15 var(--font-display); }
+  .tm-mapa-t small { font-size: 13px; color: var(--mute); }
+
+  .tm-antes { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; margin-top: clamp(40px, 6vw, 72px); }
+  .tm-caja { background: #fff; border-radius: var(--r-lg); padding: clamp(20px, 3vw, 28px); box-shadow: 0 1px 2px rgba(14, 28, 38, .05); }
+  .tm-caja h2 { font-size: 21px; margin: 0 0 16px; }
+  .tm-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .tm-lista li { display: flex; gap: 12px; font-size: 15.5px; line-height: 1.45; color: var(--ink-2); }
+  .tm-lista li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--forest); flex: none; margin-top: 8px; }
+  .tm-roles { margin: 0; display: grid; gap: 2px; }
+  .tm-roles div { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .tm-roles div:first-child { border-top: 0; padding-top: 0; }
+  .tm-roles dt { display: flex; flex-direction: column; gap: 2px; }
+  .tm-roles dt b { font: 600 14px/1.2 var(--font-mono); color: var(--ink); }
+  .tm-roles dt small { font-size: 12.5px; color: var(--mute); }
+  .tm-roles dd { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+
+  /* Riel de fases: queda pegado bajo la cabecera mientras se baja. */
+  .tm-riel { position: sticky; top: var(--alto-top, 64px); z-index: 5; display: flex; gap: 6px; margin: clamp(40px, 6vw, 64px) 0 0; padding: 8px; background: color-mix(in oklab, var(--paper-warm) 88%, transparent); backdrop-filter: blur(8px); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+  .tm-riel a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 999px; text-decoration: none; color: var(--ink-2); font: 500 14.5px/1 var(--font-sans); white-space: nowrap; transition: background .2s, color .2s; }
+  .tm-riel a span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--c); font: 600 12.5px/1 var(--font-mono); transition: background .2s, color .2s; }
+  .tm-riel a.tm-aqui { background: color-mix(in oklab, var(--c) 12%, #fff); color: var(--ink); }
+  .tm-riel a.tm-aqui span { background: var(--c); color: #fff; }
+
+  .tm-fase { margin-top: clamp(32px, 5vw, 56px); scroll-margin-top: calc(var(--alto-top, 64px) + 72px); }
+  .tm-cab { max-width: 760px; }
+  .tm-fase-n { display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+  .tm-fase-n::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .tm-cab h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.08; margin: 10px 0 0; }
+  .tm-cab > p { font-size: 17px; line-height: 1.5; color: var(--ink-2); margin: 10px 0 0; }
+  .tm-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .tm-meta span { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: color-mix(in oklab, var(--c) 10%, #fff); color: var(--ink-2); }
+
+  .tm-cuerpo { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(20px, 3vw, 40px); margin-top: 24px; align-items: start; }
+  .tm-pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .tm-pasos > li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; background: #fff; border-radius: 18px; padding: 18px 20px 18px 16px; box-shadow: 0 1px 2px rgba(14, 28, 38, .05); }
+  .tm-paso-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--c) 14%, #fff); color: var(--c); font: 600 13.5px/1 var(--font-mono); }
+  .tm-pasos h3 { font-size: 17.5px; line-height: 1.25; margin: 4px 0 0; }
+  .tm-pasos p { font-size: 15px; line-height: 1.55; color: var(--ink-2); margin: 8px 0 0; }
+  .tm-ruta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .tm-ruta code { font: 500 12.5px/1.3 var(--font-mono); padding: 4px 8px; border-radius: 7px; background: var(--paper-cool); color: var(--ink); overflow-wrap: anywhere; }
+  .tm-flecha { color: var(--mute); }
+
+  .tm-lado { position: sticky; top: calc(var(--alto-top, 64px) + 80px); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  /* Pantallas de referencia (maquetas en HTML, no capturas). */
+  .tm-ventana { margin: 0; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 40px -18px rgba(14, 28, 38, .28), 0 1px 2px rgba(14, 28, 38, .06); }
+  .tm-barra { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--paper-cool); }
+  .tm-barra i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); }
+  .tm-barra span { margin-left: 8px; flex: 1; min-width: 0; padding: 5px 10px; border-radius: 999px; background: #fff; font: 12px/1.2 var(--font-mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tm-pant { padding: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+  .tm-pant-t { font: 600 17px/1.2 var(--font-display); color: var(--ink); }
+  .tm-et { font: 500 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-top: 6px; }
+  .tm-sep { margin-top: 14px; }
+  .tm-campo { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink); }
+  .tm-boton { display: inline-flex; justify-content: center; padding: 10px 14px; border-radius: 10px; background: #C96442; color: #fff; font-weight: 600; }
+  .tm-boton-chico { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+  .tm-opcion { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .tm-opcion small { color: var(--mute); }
+  .tm-elegida { border-color: var(--c); background: color-mix(in oklab, var(--c) 7%, #fff); box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 25%, transparent); }
+
+  .tm-ajustes { flex-direction: row; gap: 16px; }
+  .tm-menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; width: 44%; flex: none; }
+  .tm-menu li { padding: 6px 8px; border-radius: 8px; color: var(--ink-2); font-size: 12.5px; }
+  .tm-menu .tm-activo { background: color-mix(in oklab, var(--c) 12%, #fff); color: var(--ink); font-weight: 600; }
+  .tm-ajustes-der { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .tm-area { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+  .tm-pie-campo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tm-pie-campo small { color: var(--mute); font-size: 11.5px; }
+
+  .tm-miembros { position: relative; }
+  .tm-tabs { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .tm-tabs > span:not(.tm-boton) { color: var(--mute); font-weight: 500; padding-bottom: 2px; }
+  .tm-tabs .tm-activo { color: var(--ink); box-shadow: 0 2px 0 var(--c); }
+  .tm-tabs .tm-boton { margin-left: auto; }
+  .tm-fila { display: grid; grid-template-columns: 1.4fr 1fr .9fr; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--paper-cool); }
+  .tm-fila > span { min-width: 0; }
+  .tm-fila b { display: block; font-weight: 600; color: var(--ink); }
+  .tm-fila small { display: block; color: var(--mute); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-fila-cab { font: 500 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+  .tm-tier { justify-self: start; padding: 4px 9px; border-radius: 7px; background: var(--paper-cool); font-size: 12.5px; }
+  .tm-prem { background: color-mix(in oklab, var(--c) 14%, #fff); color: #4b33b5; font-weight: 600; }
+  .tm-menu-tier { position: absolute; right: 16px; top: 112px; display: flex; flex-direction: column; padding: 6px; border-radius: 10px; background: #fff; box-shadow: 0 10px 28px -8px rgba(14, 28, 38, .3); font-size: 12.5px; }
+  .tm-menu-tier span { padding: 6px 10px; border-radius: 6px; }
+  .tm-menu-tier .tm-activo { background: color-mix(in oklab, var(--c) 12%, #fff); font-weight: 600; }
+
+  .tm-precios { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tm-precio { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(14, 28, 38, .05); }
+  .tm-precio b { font: 600 15px/1 var(--font-display); color: var(--c); }
+  .tm-cifra { font: 600 30px/1 var(--font-display); color: var(--ink); margin: 10px 0 0; }
+  .tm-cifra small, .tm-cifra2 small { display: block; font: 400 12px/1.3 var(--font-sans); color: var(--mute); margin-top: 4px; }
+  .tm-cifra2 { font: 600 16px/1.2 var(--font-sans); color: var(--ink-2); margin: 10px 0 0; }
+  .tm-cifra2 small { display: inline; }
+  .tm-precio-txt { font-size: 13px; line-height: 1.45; color: var(--ink-2); margin: 10px 0 0; }
+  .tm-tabla { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(14, 28, 38, .05); font-size: 14px; }
+  .tm-tabla-t { font: 500 11.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 6px 0 -4px; }
+  .tm-tabla th, .tm-tabla td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--paper-cool); vertical-align: top; }
+  .tm-tabla thead th { font: 500 11.5px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+  .tm-tabla tbody th { font-weight: 500; color: var(--ink); }
+  .tm-tabla td { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .tm-tabla td small { display: block; font-weight: 400; font-size: 11.5px; color: var(--mute); }
+  .tm-tabla tr:last-child th, .tm-tabla tr:last-child td { border-bottom: 0; }
+  .tm-nota { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); margin: 0; padding: 14px 16px; border-radius: 14px; background: color-mix(in oklab, var(--c) 8%, #fff); }
+
+  .tm-ojo { padding: 16px 18px; border-radius: 16px; background: color-mix(in oklab, var(--c) 8%, #fff); }
+  .tm-ojo b { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+  .tm-ojo b::before { content: '!'; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font: 700 12px/1 var(--font-mono); }
+  .tm-ojo ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+
+  .tm-final { display: grid; grid-template-columns: .8fr 1.2fr; gap: 24px; margin-top: clamp(48px, 7vw, 88px); padding: clamp(24px, 4vw, 40px); border-radius: 28px; background: var(--ink); color: #fff; }
+  .tm-final h2 { font-size: clamp(26px, 3.2vw, 36px); line-height: 1.08; margin: 10px 0 0; color: #fff; }
+  .tm-final .ac-kicker { color: #6fd3c9; }
+  .tm-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .tm-checks li { display: flex; gap: 12px; font-size: 15.5px; line-height: 1.45; color: rgba(255, 255, 255, .88); }
+  .tm-checks li::before { content: ''; width: 18px; height: 18px; border-radius: 6px; border: 2px solid #6fd3c9; flex: none; margin-top: 1px; box-sizing: border-box; }
+
+  .tm-fuentes { margin-top: 40px; }
+  .tm-fuentes h2 { font-size: 20px; margin: 0; }
+  .tm-fuentes p { font-size: 14px; color: var(--mute); margin: 6px 0 0; }
+  .tm-fuentes ul { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tm-fuentes a { display: inline-block; font-size: 13.5px; padding: 7px 12px; border-radius: 999px; background: #fff; color: var(--deep); text-decoration: none; }
+  .tm-fuentes a:hover { background: color-mix(in oklab, var(--deep) 8%, #fff); }
+
+  @media (max-width: 960px) {
+    .tm-hero, .tm-antes, .tm-cuerpo, .tm-final { grid-template-columns: 1fr; }
+    .tm-lado { position: static; }
+  }
+  @media (max-width: 520px) {
+    .tm-roles div { grid-template-columns: 1fr; gap: 4px; }
+    .tm-pasos > li { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
+    .tm-precios { grid-template-columns: 1fr; }
+    .tm-ajustes { flex-direction: column; }
+    .tm-menu { width: auto; flex-direction: row; flex-wrap: wrap; }
+    .tm-tabla th, .tm-tabla td { padding: 10px; }
+    .tm-riel { border-radius: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tm-mapa a, .tm-riel a, .tm-riel a span { transition: none; }
+  }
+</style>
+
+<script>
+  // El riel queda justo bajo la cabecera (que cambia de alto según el ancho)
+  // y marca la fase que se está leyendo.
+  const top = document.querySelector<HTMLElement>('.ac-top')
+  const fijarAlto = () => document.documentElement.style.setProperty('--alto-top', `${top?.offsetHeight ?? 64}px`)
+  fijarAlto()
+  addEventListener('resize', fijarAlto)
+
+  const enlaces = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-riel-a]')].map((a) => [a.dataset.rielA!, a]))
+  const visibles = new Set<string>()
+  const obs = new IntersectionObserver(
+    (entradas) => {
+      for (const e of entradas) (e.isIntersecting ? visibles.add : visibles.delete).call(visibles, (e.target as HTMLElement).id)
+      const actual = [...enlaces.keys()].find((id) => visibles.has(id))
+      for (const [id, a] of enlaces) a.classList.toggle('tm-aqui', id === actual)
+    },
+    { rootMargin: '-30% 0px -60% 0px' },
+  )
+  for (const s of document.querySelectorAll<HTMLElement>('[data-fase]')) obs.observe(s)
+</script>

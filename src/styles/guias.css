@@ -371,19 +371,3 @@
   .gm-dmg-app .gm-icono-app { opacity: 1; }
 }
 
-/* ---------- Cuenta y plan Team ---------- */
-.gm-tm-login { padding: .4em 0 .2em; }
-.gm-tm-elige { display: flex; flex-direction: column; gap: .45em; margin-top: .3em; }
-.gm-tm-planes { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; align-items: stretch; }
-.gm-tm-cobro { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: .6em; font-size: .85em; font-weight: 600; }
-.gm-tm-nota { grid-column: 1 / -1; text-align: center; font-size: .78em; color: var(--mq-mute); }
-.gm-tm-texto { display: block; padding: .7em .8em; min-height: 4.2em; background: #fff; border: 1px solid var(--mq-linea); border-radius: .6em; font-size: .85em; line-height: 1.4; }
-.gm-tm-dos { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; }
-.gm-tm-dos > span { display: flex; flex-direction: column; gap: .2em; }
-.gm-tm-contador { display: flex; align-items: center; gap: .7em; color: #fff; font-size: .9em; }
-.gm-tm-contador > span:first-child { margin-right: auto; }
-.gm-tm-menos, .gm-tm-mas { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #3a3a3a; font-weight: 600; }
-.gm-tm-mas { background: #fff; color: #222; }
-@media (max-width: 560px) { .gm-tm-planes { grid-template-columns: 1fr; } }
-.gm-tm-resto { display: block; margin-top: .25em; }
-.gm-tm-planes .gm-cuenta-card > b.gm-cifra { font: 600 1.9em/1 var(--font-display, sans-serif); }

@@ -82,7 +82,7 @@ export interface GuiaClaude {
 export const GRUPOS: { id: GrupoGuia; titulo: string; texto: string }[] = [
   { id: 'conectar', titulo: 'Conectar Claude', texto: 'Con sus datos reales: contabilidad, clientes, correo y archivos.' },
   { id: 'usar', titulo: 'Sacarle provecho', texto: 'Enseñarle cómo trabaja Ekosolv y dejarlo trabajando solo.' },
-  { id: 'empezar', titulo: 'Para empezar', texto: 'Crear la cuenta del equipo, instalar la aplicación y entender cómo se paga la API.' },
+  { id: 'empezar', titulo: 'Para empezar', texto: 'Instalar la aplicación y entender cómo se paga la API. La cuenta del equipo tiene su propia página: Plan Team.' },
 ]
 
 export const GUIAS: GuiaClaude[] = [
@@ -320,55 +320,6 @@ export const GUIAS: GuiaClaude[] = [
     ],
     ojo: 'Que la tarea entregue borradores y resúmenes, no que envíe correos ni cambie registros sola. Lo que entrega, se revisa.',
     fuente: { texto: 'Ayuda de Claude: tareas programadas en Cowork', url: 'https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork' },
-  },
-  {
-    id: 'team',
-    grupo: 'empezar',
-    titulo: 'Crear la cuenta de Ekosolv y configurar el plan Team',
-    paraQue: 'Abrir la cuenta de la empresa, comprar los puestos, invitar al equipo y decidir qué puede usar cada persona.',
-    quien: 'Quien será dueño de la cuenta (Owner)',
-    minutos: 15,
-    color: '#C96442',
-    pasos: [
-      {
-        titulo: 'Cree la cuenta con el correo de Ekosolv',
-        hacer: 'Abra claude.ai/login, escriba un correo de Ekosolv y siga los pasos hasta elegir el plan Team. Tiene que ser un correo de la empresa: Team no acepta Gmail, Hotmail ni Yahoo. Quien crea la cuenta queda como dueño principal (Primary Owner).',
-        escena: 'tm-cuenta',
-        seg: 9,
-      },
-      {
-        titulo: 'Elija el cobro y los puestos',
-        hacer: 'Al registrarse elige si paga cada mes o cada año. El puesto Standard cuesta US$25 al mes con cobro mensual o US$20 con cobro anual; el Premium, US$125 o US$100, con cinco veces más uso. El mínimo son 2 puestos y se pueden mezclar. Los precios no incluyen impuestos.',
-        escena: 'tm-plan',
-        seg: 9,
-      },
-      {
-        titulo: 'Escriba las instrucciones de la organización',
-        hacer: 'En Organization settings > Organization and access (Configuración de la organización > Organización y acceso), sección Organization instructions, escriba lo que Claude debe saber en todas las conversaciones: quién es Ekosolv, el tono y lo que nunca debe hacer. Hasta 3.000 caracteres. Toque Save changes; puede tardar hasta una hora en aplicarse.',
-        escena: 'tm-instrucciones',
-        seg: 9,
-      },
-      {
-        titulo: 'Invite al equipo',
-        hacer: 'En Organization settings > Members toque Add member, escriba el correo de Ekosolv de cada persona, elija el puesto (Standard o Premium) y el rol, y toque Add members. Con Bulk add pega varios correos a la vez. La invitación vence a los 21 días y ocupa un puesto desde que se envía.',
-        escena: 'tm-miembros',
-        seg: 9,
-      },
-      {
-        titulo: 'Decida qué puede usar el equipo',
-        hacer: 'En Data and privacy (Datos y privacidad) decida si las personas pueden compartir proyectos con compañeros (Share projects) y abrirlos a toda la organización (Public projects). Aun en un proyecto abierto, los chats de cada persona siguen siendo privados. En Plugins & skills, pestaña Policy, decida si cada persona puede subir sus propias skills. En Connectors agregue los conectores para todo el equipo, como Microsoft 365.',
-        escena: 'tm-permisos',
-        seg: 10,
-      },
-      {
-        titulo: 'Agregue puestos cuando haga falta',
-        hacer: 'En Organization and access, junto a Total seats, toque Manage y después Add or change seats. Sume con +, toque Next y Confirm & purchase. El puesto nuevo se cobra de inmediato, proporcional a lo que queda del periodo. Si quita puestos, el cambio aplica en la siguiente renovación y no se devuelve dinero.',
-        escena: 'tm-puestos',
-        seg: 9,
-      },
-    ],
-    ojo: 'Cada puesto es de una sola persona: no se comparte el usuario ni la contraseña. Solo el Owner y el Primary Owner compran puestos y ven la facturación; un Admin puede invitar y quitar personas, y un User solo usa Claude. Dele el rol Owner a una segunda persona de confianza para que la cuenta no dependa de una sola.',
-    fuente: { texto: 'Ayuda de Claude: empezar con el plan Team', url: 'https://support.claude.com/en/articles/9267247-get-started-with-the-team-plan' },
   },
   {
     id: 'windows',

@@ -20,7 +20,7 @@ import { GRUPOS, GUIAS, SEG_PASO } from '../../../lib/talleres/guiasClaude'
 const nav = [
   { href: '/academia/recursos', texto: 'Inicio' },
   { href: '/academia/recursos/guias', texto: 'Guías de Claude', activo: true },
-  { href: '/academia/recursos/guias#team', texto: 'Plan Team' },
+  { href: '/academia/recursos/team', texto: 'Plan Team' },
 ]
 const dos = (n: number) => String(n).padStart(2, '0')
 const totalPasos = GUIAS.reduce((s, g) => s + g.pasos.length, 0)
@@ -66,6 +66,14 @@ const ORBITA = [
               </a>
             </li>
           ))}
+          {gr.id === 'empezar' && (
+            <li>
+              <a href="/academia/recursos/team" style="--c:#C96442">
+                <span class="ac-punto" aria-hidden="true" />
+                <span><b>Plan Team: crear, pagar, ajustar y asignar puestos</b><small>Página aparte · 4 fases · 55 min</small></span>
+              </a>
+            </li>
+          )}
         </ul>
       </div>
     ))}
