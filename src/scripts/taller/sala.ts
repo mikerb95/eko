@@ -68,6 +68,8 @@ interface RetosSala {
   hechos: string[]
   caso: string
   skill: { id: string; nombre: string; para: string; url: string } | null
+  /** Ejemplo del campo "¿Qué caso trajo?" (solo RPTV lo cambia). */
+  ejemploCaso?: string
 }
 
 /** Paso de una práctica guiada (escena conectar), con su maqueta animada. */
@@ -454,7 +456,7 @@ function montar(raiz: HTMLElement) {
 
     const caso = document.createElement('form')
     caso.className = 'sl-form sl-caso'
-    caso.innerHTML = `<label><span>¿Qué caso trajo? (una línea)</span><input name="caso" maxlength="200" autocomplete="off" placeholder="Ej.: auto de la CAR para la planta de Funza" /></label><button type="submit" class="ac-btn ac-btn-sec">Guardar</button><p class="sl-estado" role="status"></p>`
+    caso.innerHTML = `<label><span>¿Qué caso trajo? (una línea)</span><input name="caso" maxlength="200" autocomplete="off" placeholder="${r.ejemploCaso || 'Ej.: auto de la CAR para la planta de Funza'}" /></label><button type="submit" class="ac-btn ac-btn-sec">Guardar</button><p class="sl-estado" role="status"></p>`
     const inCaso = caso.querySelector('input')!
     inCaso.value = r.caso
     const estCaso = caso.querySelector<HTMLElement>('.sl-estado')!

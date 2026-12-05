@@ -3,7 +3,7 @@ import { fail, json } from '../../../lib/apiError'
 import { SALA_COOKIE, codigoSala } from '../../../lib/auth'
 import { hoyEnBogota } from '../../../lib/agente/diasHabiles'
 import { AREA_SALA_IDS, nombreModulo } from '../../../lib/academia/reglas'
-import { retosParaArea } from '../../../lib/talleres/retosRptv'
+import { esAreaRptv, retosParaArea } from '../../../lib/talleres/retosRptv'
 import { MAX_INSTRUCCION, MIN_INSTRUCCION, PRACTICAS_DIA, validarInstruccion } from '../../../lib/academia/practica'
 import { practicar, PracticaNoDisponible } from '../../../lib/academia/motorPractica'
 import { correoValido, INTENTOS_CODIGO, interaccionDe, limpiarCodigoSala, interaccionPublica, PREGUNTAS_DIA, registroSala, validarPregunta, votoValido, MAX_PREGUNTA } from '../../../lib/talleres/reglas'
@@ -104,6 +104,7 @@ export const GET: APIRoute = async ({ cookies }) => {
               hechos: avance.retos,
               caso: avance.caso,
               skill: SKILL_AREA[asistente.area] ? { ...SKILL_AREA[asistente.area]!, url: rutaSkill(asistente.area) } : null,
+              ejemploCaso: esAreaRptv(asistente.area) ? 'Ej.: informe de huella de noviembre' : '',
             }
           : null,
       turno: turno ? { ...turno, aviso: avisoTurno(turno) } : null,

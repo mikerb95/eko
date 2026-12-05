@@ -15,17 +15,20 @@ import { AREA_RPTV } from '../academia/reglas.ts'
 import { DATOS_PERSONALES, PASOS_SKILL } from '../rptv/contenido.ts'
 import type { Reto } from './tipos.ts'
 
+/** Qué practica cada paso (va como etiqueta encima del título). */
+const CONCEPTOS = ['Configuración', 'El Excel', 'Reglas', 'Tablero', 'Skill', 'Uso semanal']
+
 export const esAreaRptv = (area: string) => area === AREA_RPTV.id
 
 /** El reto como lo ve RPTV: mismo id, contenido del paso de /rptv en esa posición. */
 export function retoRptv(reto: Reto, indice: number): Reto {
   const p = PASOS_SKILL[indice]
   if (!p) return reto
-  const pasos = [p.donde, `Copie la instrucción de abajo y péguela en Claude (${p.etiqueta.toLowerCase()}).`]
+  const pasos = [p.donde, indice === 0 ? 'Copie el texto de abajo y péguelo ahí.' : 'Copie la instrucción de abajo y péguela en Claude.']
   if (indice === 1) pasos.push(DATOS_PERSONALES)
   return {
     id: reto.id,
-    concepto: `Paso ${indice + 1}`,
+    concepto: CONCEPTOS[indice] ?? reto.concepto,
     titulo: p.titulo,
     meta: `Listo cuando: ${p.listo}`,
     pasos,
